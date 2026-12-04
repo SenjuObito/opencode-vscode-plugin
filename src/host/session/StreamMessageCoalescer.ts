@@ -63,6 +63,7 @@ export class StreamMessageCoalescer {
 	private tabId: string | null = null;
 	private engineEpoch = '';
 	private tabEpoch = 0;
+	private errorTextSupplier: (() => string | null) | null = null;
 	private sessionId: string | null = null;
 	/** The tab's record ledger (set by the session that owns this coalescer). */
 	private transcriptLog: TranscriptLog | null = null;
@@ -73,6 +74,10 @@ export class StreamMessageCoalescer {
 
 	setTabId(tabId: string | null): void {
 		this.tabId = tabId;
+	}
+
+	setErrorTextSupplier(supplier: (() => string | null) | null): void {
+		this.errorTextSupplier = supplier;
 	}
 
 	setEpochs(engineEpoch: string, tabEpoch: number): void {
@@ -250,6 +255,7 @@ export class StreamMessageCoalescer {
 	private publishTranscript(): void {
 		const log = this.transcriptLog;
 		if (!log || !this.eventSink || !this.tabId) return;
+		log.syncError(this.errorTextSupplier ? this.errorTextSupplier() : null);
 		const full = log.consumeFullReload();
 		const changes = log.drainChanges();
 		if (full) {

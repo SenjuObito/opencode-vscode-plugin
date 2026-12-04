@@ -152,6 +152,15 @@ export class OpenCodeSession {
 		this.callbackHandler.setCallback(this.adapter);
 		this.adapter.coalescer.setTranscriptLog(this.transcriptLog);
 		this.adapter.coalescer.setEpochs(this.engineEpoch, 0);
+		this.adapter.coalescer.setErrorTextSupplier(() => {
+			const error = this.state.getError();
+			if (typeof error === 'string' && error.trim()) return error;
+			const messages = this.state.getMessages();
+			for (let i = messages.length - 1; i >= 0; i -= 1) {
+				if (messages[i]?.type === 'error') return messages[i].content ?? null;
+			}
+			return null;
+		});
 	}
 
 	/** This tab's record ledger (dual-written while the transport migrates). */

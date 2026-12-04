@@ -251,6 +251,28 @@ export class TranscriptLog {
 		return fresh.length;
 	}
 
+	/** Mirror the session's terminal error into the ledger. */
+	syncError(text: string | null): void {
+		const present = typeof text === 'string' && text.trim().length > 0;
+		const existing = this.byId.get('session-error');
+		if (!present) {
+			if (existing) this.remove(['session-error']);
+			return;
+		}
+		if (existing) {
+			const current = existing.parts.length > 0 ? textOf(existing.parts[0].text) : '';
+			if (current === text) return;
+		}
+		this.upsert({
+			id: 'session-error',
+			role: 'error',
+			status: 'complete',
+			createdAt: existing ? existing.createdAt : Date.now(),
+			completedAt: 0,
+			parts: [{ id: 'session-error:text', type: 'text', text }],
+		});
+	}
+
 	consumePull(): { revision: number; records: TranscriptRecord[]; loadedFrom: number; hasEarlier: boolean } | null {
 		if (!this.pendingPull) return null;
 		const records = this.pendingPull;
