@@ -79,6 +79,18 @@ function reportDifference(tabId: string | null, doc: TranscriptDoc): void {
   });
 }
 
+interface OpenChunkState {
+  records: TranscriptOpenPayload['records'];
+  total: number;
+  revision: number;
+  engineEpoch: string;
+  tabEpoch: number;
+  loadedFrom: number;
+  hasEarlier: boolean;
+}
+
+const openChunks = new Map<string, OpenChunkState>();
+
 export function registerTranscriptCallbacks(): void {
   const onTranscriptOpen = (payload: HostEventPayload | undefined, env?: HostEventEnvelope): void => {
     const tabId = resolveTabId(env);
@@ -90,7 +102,34 @@ export function registerTranscriptCallbacks(): void {
     const revision = Number(payload?.revision);
     const loadedFrom = Number(payload?.loadedFrom);
     const hasEarlier = payload?.hasEarlier === true || payload?.hasEarlier === 'true';
-    const records = parseJsonArray(payload?.records);
+    const records = parseJsonArray(payload?.records) as TranscriptOpenPayload['records'];
+    const chunkTotal = Number(payload?.chunkTotal);
+    const chunkIndex = Number(payload?.chunkIndex);
+    if (Number.isSafeInteger(chunkTotal) && chunkTotal > 1 && tabId) {
+      const engineEpoch = typeof payload?.engineEpoch === 'string' ? payload.engineEpoch : '';
+      const tabEpoch = Number(payload?.tabEpoch);
+      let acc = openChunks.get(tabId);
+      if (!acc || acc.revision !== revision || acc.total !== chunkTotal || acc.engineEpoch !== engineEpoch) {
+        acc = { records: [], total: chunkTotal, revision, engineEpoch, tabEpoch, loadedFrom, hasEarlier };
+        openChunks.set(tabId, acc);
+      }
+      acc.records.push(...records);
+      if (chunkIndex !== chunkTotal - 1) {
+        return;
+      }
+      openChunks.delete(tabId);
+      doc.applyOpen({
+        engineEpoch: acc.engineEpoch,
+        tabEpoch: acc.tabEpoch,
+        revision: acc.revision,
+        loadedFrom: acc.loadedFrom,
+        hasEarlier: acc.hasEarlier,
+        records: acc.records,
+      });
+      getTabStore().touchTab(tabId);
+      reportDifference(tabId, doc);
+      return;
+    }
     doc.applyOpen({
       engineEpoch: typeof payload?.engineEpoch === 'string' ? payload.engineEpoch : '',
       tabEpoch: Number(payload?.tabEpoch),

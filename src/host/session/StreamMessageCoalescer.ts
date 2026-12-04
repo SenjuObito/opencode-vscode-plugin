@@ -259,6 +259,34 @@ export class StreamMessageCoalescer {
 		const full = log.consumeFullReload();
 		const changes = log.drainChanges();
 		if (full) {
+			const allRecords = log.records();
+			const fullJson = JSON.stringify(allRecords);
+			const chunkSize = 200;
+			if (fullJson.length > 256_000 && allRecords.length > chunkSize) {
+				const total = Math.ceil(allRecords.length / chunkSize);
+				for (let i = 0; i < total; i += 1) {
+					const chunk = allRecords.slice(i * chunkSize, (i + 1) * chunkSize);
+					this.eventSink(new TabEvent({
+						type: 'transcript.open',
+						tabId: this.tabId,
+						epoch: 0,
+						sessionId: this.sessionId,
+						seq: null,
+						payload: {
+							engineEpoch: this.engineEpoch,
+							tabEpoch: this.tabEpoch,
+							revision: log.revision(),
+							loadedFrom: log.loadedFrom(),
+							hasEarlier: log.hasEarlier(),
+							chunkIndex: i,
+							chunkTotal: total,
+							records: chunk,
+						},
+						legacy: false,
+					}));
+				}
+				return;
+			}
 			this.eventSink(new TabEvent({
 				type: 'transcript.open',
 				tabId: this.tabId,
@@ -271,7 +299,7 @@ export class StreamMessageCoalescer {
 					revision: log.revision(),
 					loadedFrom: log.loadedFrom(),
 					hasEarlier: log.hasEarlier(),
-					records: log.records(),
+					records: allRecords,
 				},
 				legacy: false,
 			}));
