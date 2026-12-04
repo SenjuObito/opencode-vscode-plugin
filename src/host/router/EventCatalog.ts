@@ -113,7 +113,6 @@ const FUNCTION_BY_TYPE: Record<string, string> = {
 	'settings.model.confirmed': 'onModelConfirmed',
 	'permission.denied': 'onPermissionDenied',
 	'session.revert.failed': 'onRevertError',
-	'session.hydrated': 'onSessionHydrated',
 	'session.share.failed': 'onShareError',
 	'session.share.done': 'onShareSuccess',
 	'font.system.list': 'onSystemFontListReceived',
