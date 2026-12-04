@@ -121,34 +121,8 @@ describe('TabTranscript', () => {
     expect(transcript.windowStart()).toBe(8);
   });
 
-  it('replaces only the tail', () => {
-    const transcript = new TabTranscript();
-    transcript.applySnapshot([user('a', 'u1'), assistant('b', 'u2'), assistant('c', 'u3')]);
 
-    transcript.applyTail([assistant('c2', 'u3')], 2);
 
-    expect(contents(transcript.getSnapshot())).toEqual(['a', 'b', 'c2']);
-  });
-
-  it('replaces the whole transcript when the tail is longer than it', () => {
-    const transcript = new TabTranscript();
-    transcript.applySnapshot([user('a', 'u1')]);
-
-    transcript.applyTail([assistant('b', 'u2'), assistant('c', 'u3')], 0);
-
-    expect(contents(transcript.getSnapshot())).toEqual(['b', 'c']);
-  });
-
-  it('keeps the prepended page when a tail arrives', () => {
-    const transcript = new TabTranscript();
-    transcript.applySnapshot([user('a', 'u1'), assistant('b', 'u2')], 0);
-    transcript.prependPage([user('older', 'u0')]);
-
-    transcript.applyTail([assistant('c', 'u3')], 2);
-
-    expect(contents(transcript.getSnapshot())).toEqual(['older', 'a', 'b', 'c']);
-    expect(transcript.baseIndex()).toBe(0);
-  });
 
   it('removes messages by provider id', () => {
     const transcript = new TabTranscript();

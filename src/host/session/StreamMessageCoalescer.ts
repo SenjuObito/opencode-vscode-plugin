@@ -16,8 +16,6 @@ const MEDIUM_INTERVAL_MS = 500;
 const LARGE_INTERVAL_MS = 2_000;
 const XLARGE_INTERVAL_MS = 5_000;
 const HEARTBEAT_INTERVAL_MS = 10_000;
-const LONG_CONVERSATION_THRESHOLD = 300;
-const LONG_CONVERSATION_TAIL_SIZE = 180;
 
 export interface CoalescerTarget {
 	/** 推 `updateMessages(json, seq)` 或 `updateMessageTail(json, baseIndex, seq)`。 */
@@ -38,8 +36,6 @@ export interface CoalescerTarget {
 
 interface MessageTransport {
 	messages: ChatMessage[];
-	baseIndex: number;
-	tailUpdate: boolean;
 }
 
 export class StreamMessageCoalescer {
@@ -63,7 +59,7 @@ export class StreamMessageCoalescer {
 	private pendingBaseIndex = 0;
 	private lastSnapshot: ChatMessage[] | null = null;
 	private lastSnapshotBaseIndex = 0;
-	private lastDeliveredSnapshot: ChatMessage[] | null = null;
+
 	private tabId: string | null = null;
 	private sessionId: string | null = null;
 	/** The tab's record ledger (set by the session that owns this coalescer). */
@@ -129,7 +125,7 @@ export class StreamMessageCoalescer {
 		// 定时推送若还挂着，取消它，让 flush 的全量投递成为流的最后一次推送。
 		this.clearUpdate();
 		this.updateScheduled = false;
-		this.lastDeliveredSnapshot = null;
+
 		this.target.onStreamEnded?.();
 	}
 
@@ -147,7 +143,7 @@ export class StreamMessageCoalescer {
 		this.pendingLive = null;
 		this.lastSnapshot = null;
 		this.lastSnapshotBaseIndex = 0;
-		this.lastDeliveredSnapshot = null;
+
 		this.lastUpdateAtMs = 0;
 		this.lastPayloadChars = 0;
 		this.lastPushedSequence = ++this.updateSequence;
@@ -296,12 +292,7 @@ export class StreamMessageCoalescer {
 		this.lastSnapshotBaseIndex = baseIndex;
 		console.log('[StreamMessageCoalescer] sendToWebView called, seq:', sequence, 'lastPushed:', this.lastPushedSequence, 'messages:', messages.length, 'baseIndex:', baseIndex);
 
-		const transport = selectMessageTransport(messages, this.lastDeliveredSnapshot);
-		const tailUpdate = transport.tailUpdate;
-		// 尾部增量的 baseIndex 一律使用全局序号（窗口基址 + 局部偏移），
-		// webview 据此对齐自己的列表窗口。
-		const tailBaseIndex = baseIndex + transport.baseIndex;
-		const transportMessages = transport.messages;
+		const transportMessages = messages;
 
 		let json: string;
 		let liveJson: string | null = null;
@@ -327,33 +318,22 @@ export class StreamMessageCoalescer {
 			return;
 		}
 		this.lastPushedSequence = sequence;
-		console.log('[StreamMessageCoalescer] sendToWebView SENDING: seq', sequence, 'tailUpdate:', tailUpdate);
+		console.log('[StreamMessageCoalescer] sendToWebView SENDING: seq', sequence);
 
 		try {
 			if (this.eventSink && this.tabId) {
 				// Named data plane: the payload is an object, so the webview routes
 				// by `tabId` and applies it to that tab's store. Background tabs no
 				// longer depend on a later replay.
-				const baseForEvent = tailUpdate ? tailBaseIndex : baseIndex;
 				this.eventSink(new TabEvent({
-					type: tailUpdate ? 'message.tail' : 'message.snapshot',
+					type: 'message.snapshot',
 					tabId: this.tabId,
 					epoch: 0,
 					sessionId: this.sessionId,
 					seq: sequence,
-					payload: { json, sequence, baseIndex: baseForEvent, live: liveJson },
+					payload: { json, sequence, baseIndex, live: liveJson },
 					legacy: false,
 				}));
-			} else if (tailUpdate) {
-				this.target.callUpdateMessages('updateMessageTail', [
-					json,
-					String(tailBaseIndex),
-					String(sequence),
-					// 第四位是 legacy 的 targetSessionId（无 tab 时才走这条），
-					// 第五位才是草稿。legacy 通道一律传字符串：空串表示本帧没有草稿。
-					'',
-					liveJson ?? '',
-				]);
 			} else {
 				// 全量快照现在承载的是宿主「窗口」而非完整历史，第三个参数
 				// 把窗口基址（全局序号）告知 webview，webview 侧据此做窗口
@@ -365,7 +345,6 @@ export class StreamMessageCoalescer {
 					liveJson ?? '',
 				]);
 			}
-			this.lastDeliveredSnapshot = messages;
 			// 用量按「窗口 + 草稿」的完整序列计算：正在生成的那条也带 usage。
 			this.target.pushUsageUpdate(live != null ? [...messages, live] : messages);
 			// Record-level transcript, dual-written beside the legacy frame.
@@ -421,36 +400,7 @@ export class StreamMessageCoalescer {
 	}
 }
 
-function selectMessageTransport(
-	messages: ChatMessage[],
-	previousMessages: ChatMessage[] | null,
-): MessageTransport {
-	const longConversation = messages.length > LONG_CONVERSATION_THRESHOLD;
-	const candidateBaseIndex = longConversation
-		? Math.max(0, messages.length - LONG_CONVERSATION_TAIL_SIZE)
-		: 0;
-	const stablePrefix =
-		previousMessages != null &&
-		messages.length >= previousMessages.length &&
-		hasSamePrefix(previousMessages, messages, candidateBaseIndex);
-	const tailUpdate = longConversation && stablePrefix;
-	const baseIndex = tailUpdate ? candidateBaseIndex : 0;
-	const transportMessages = tailUpdate ? messages.slice(baseIndex) : messages;
-	return { messages: transportMessages, baseIndex, tailUpdate };
+function selectMessageTransport(messages: ChatMessage[], _previousMessages: ChatMessage[] | null): MessageTransport {
+	return { messages };
 }
 
-function hasSamePrefix(
-	previousMessages: ChatMessage[],
-	messages: ChatMessage[],
-	prefixLength: number,
-): boolean {
-	if (previousMessages.length < prefixLength) {
-		return false;
-	}
-	for (let i = 0; i < prefixLength; i++) {
-		if (previousMessages[i] !== messages[i]) {
-			return false;
-		}
-	}
-	return true;
-}

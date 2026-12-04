@@ -84,17 +84,6 @@ export function applyPrependToTab(tab: SessionTabData, messages: ClaudeMessage[]
   tab.transcript.prependPage(messages);
 }
 
-/** Apply a tail update to a tab's transcript (background tab). */
-export function applyTailToTab(
-  tab: SessionTabData,
-  messages: ClaudeMessage[],
-  baseIndex = 0,
-  live: ClaudeMessage | null = null,
-): void {
-  if (messages.length === 0) return;
-  tab.transcript.applyTail(messages, baseIndex, live);
-}
-
 /** Parse a JSON payload that may arrive as a string or an object. */
 export function parseEventJson<T>(value: unknown): T | null {
   if (value == null) return null;

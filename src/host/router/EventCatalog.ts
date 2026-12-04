@@ -27,7 +27,6 @@ const FUNCTION_BY_TYPE: Record<string, string> = {
 	'transcript.stage': 'onTranscriptStage',
 	'transcript.pull': 'onTranscriptPull',
 	'message.snapshot': 'updateMessages',
-	'message.tail': 'updateMessageTail',
 	'message.prepended': 'updateMessagesPrepend',
 	'history.window': 'onHistoryWindowInfo',
 	'message.added': 'addUserMessage',

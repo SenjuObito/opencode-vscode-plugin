@@ -212,69 +212,6 @@ export function registerMessageCallbacks(
     }
   };
 
-  const processMessageTail = (
-    json: string,
-    baseIndexArg: string | number,
-    sequenceArg?: string | number,
-    targetSessionId?: string | null,
-    live: ClaudeMessage | null = null,
-  ) => {
-    if (isTransitionBlocked(targetSessionId)) return;
-    const sequence = parseSequence(sequenceArg);
-    const minAcceptedSequence = window.__minAcceptedUpdateSequence ?? 0;
-    if (sequence != null && sequence < minAcceptedSequence) return;
-
-    if (isStreamingRef.current && window.__lastStreamActivityAt !== undefined) {
-      window.__lastStreamActivityAt = Date.now();
-    }
-
-    const baseIndex = typeof baseIndexArg === 'number'
-      ? baseIndexArg
-      : Number(baseIndexArg);
-    if (!Number.isSafeInteger(baseIndex) || baseIndex < 0) return;
-
-    try {
-      const tail = JSON.parse(json) as ClaudeMessage[];
-      if (!Array.isArray(tail)) return;
-      if (sequence != null) {
-        window.__minAcceptedUpdateSequence = Math.max(minAcceptedSequence, sequence);
-      }
-
-      getTabStore().mutateActiveTranscript((transcript) => {
-        transcript.applyTail(tail, baseIndex, live);
-        if (transcript.consumeCompactionBoundary()) {
-          streamingContentRef.current = '';
-          streamingThinkingRef.current = '';
-          streamingMessageIndexRef.current = -1;
-        }
-        // Turn footers are derived from the tail's records; while a turn is
-        // still streaming its footer waits for the settle path.
-        transcript.rebuildMetadata((messages) => reconstructTurnMetadata(
-          messages,
-          { skipTrailingTurn: isStreamingRef.current },
-        ));
-        if (!isStreamingRef.current) return;
-        const currentTurnId = streamingTurnIdRef.current;
-        const index = transcript.patchAssistant(currentTurnId, (message) => {
-          const backendContent = typeof message.content === 'string' ? message.content : '';
-          if (streamingContentRef.current && streamingContentRef.current.length >= backendContent.length) {
-            return patchAssistantForStreaming({
-              ...message,
-              content: streamingContentRef.current,
-              isStreaming: true,
-              __turnId: currentTurnId,
-            });
-          }
-          if (backendContent) streamingContentRef.current = backendContent;
-          return { ...message, isStreaming: true, __turnId: currentTurnId };
-        });
-        if (index >= 0) streamingMessageIndexRef.current = index;
-      });
-    } catch (error) {
-      console.error('[Frontend] Failed to parse message tail:', error);
-    }
-  };
-
   window.updateMessages = (json, sequenceArg, baseIndexArg, targetSessionIdArg, liveArg) => {
     const live = (liveArg ?? null) as ClaudeMessage | null;
     // Port of idea's guard: a transition only blocks the outgoing session.
@@ -341,17 +278,6 @@ export function registerMessageCallbacks(
 
     processUpdateMessages(json, sequence, baseIndexArg, targetSessionId, live);
   };
-
-  window.updateMessageTail = (json, baseIndexArg, sequenceArg, targetSessionIdArg, liveArg) => {
-    processMessageTail(
-      json,
-      baseIndexArg,
-      sequenceArg,
-      targetSessionIdArg,
-      (liveArg ?? null) as ClaudeMessage | null,
-    );
-  };
-
 
   const pendingMessages = (window as unknown as Record<string, unknown>).__pendingUpdateMessages;
   if (typeof pendingMessages === 'string' && pendingMessages.length > 0) {

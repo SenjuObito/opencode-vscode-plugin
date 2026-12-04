@@ -21,7 +21,6 @@ import type { HostEventEnvelope } from '../../../utils/hostEventTypes';
 import {
   appendDeltaToTab,
   applySnapshotToTab,
-  applyTailToTab,
   eventTabId,
   isActiveTabEvent,
   parseEventJson,
@@ -663,28 +662,6 @@ export function registerStreamingCallbacks(options: UseWindowCallbacksOptions): 
         json,
         String(data.sequence ?? ''),
         String(data.baseIndex ?? 0),
-        env?.sessionId ?? null,
-        live,
-      );
-    },
-    'message.tail': (payload: unknown, env?: HostEventEnvelope) => {
-      const data = payloadOf(payload);
-      const json = typeof data.json === 'string' ? data.json : '';
-      if (!json) return;
-      const messages = parseEventJson<ClaudeMessage[]>(json);
-      if (!messages) return;
-      const live = parseEventJson<ClaudeMessage>(data.live);
-      const tailBase = Number(payloadOf(payload).baseIndex);
-      if (updateBackgroundTab(env, (tab) => applyTailToTab(
-        tab,
-        messages,
-        Number.isSafeInteger(tailBase) && tailBase >= 0 ? tailBase : 0,
-        live,
-      ))) return;
-      window.updateMessageTail?.(
-        json,
-        String(data.baseIndex ?? 0),
-        String(data.sequence ?? ''),
         env?.sessionId ?? null,
         live,
       );

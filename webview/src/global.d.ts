@@ -40,13 +40,6 @@ interface Window {
     live?: unknown,
   ) => void;
   /** Replace a long conversation's tail without resending its unchanged prefix. */
-  updateMessageTail?: (
-    json: string,
-    baseIndex: string | number,
-    sequence?: string | number,
-    targetSessionId?: string | null,
-    live?: unknown,
-  ) => void;
   /** Whether a revert/undo boundary is currently active on the frontend. */
   __hasActiveRevert?: boolean;
 
