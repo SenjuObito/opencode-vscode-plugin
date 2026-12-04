@@ -53,6 +53,26 @@ export function processOutputLine(
 		return;
 	}
 
+	if (line.startsWith('[RECORD_REMOVED]')) {
+		callback.onMessage('record_removed', line.substring('[RECORD_REMOVED]'.length).trim());
+		return;
+	}
+
+	if (line.startsWith('[RECORD]')) {
+		callback.onMessage('record', line.substring('[RECORD]'.length).trim());
+		return;
+	}
+
+	if (line.startsWith('[PART_DELTA]')) {
+		callback.onMessage('part_delta', line.substring('[PART_DELTA]'.length).trim());
+		return;
+	}
+
+	if (line.startsWith('[PART]')) {
+		callback.onMessage('part', line.substring('[PART]'.length).trim());
+		return;
+	}
+
 	if (line.startsWith('[SEND_ERROR]')) {
 		// 用户主动中断时抑制 SEND_ERROR，避免 UI 弹出错误提示。
 		if (context.wasAborted) {

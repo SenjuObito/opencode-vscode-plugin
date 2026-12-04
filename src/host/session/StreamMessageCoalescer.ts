@@ -7,6 +7,7 @@
 import { ChatMessage } from './types';
 import { convertMessageToJson, convertMessagesToJson } from '../util/MessageJsonConverter';
 import { TabEvent, TabEventSink } from '../tab/TabEvent';
+import { TranscriptLog } from './TranscriptLog';
 
 const UPDATE_INTERVAL_MS = 50;
 const STREAMING_MIN_INTERVAL_MS = 150;
@@ -65,6 +66,12 @@ export class StreamMessageCoalescer {
 	private lastDeliveredSnapshot: ChatMessage[] | null = null;
 	private tabId: string | null = null;
 	private sessionId: string | null = null;
+	/** The tab's record ledger (set by the session that owns this coalescer). */
+	private transcriptLog: TranscriptLog | null = null;
+
+	setTranscriptLog(log: TranscriptLog | null): void {
+		this.transcriptLog = log;
+	}
 
 	setTabId(tabId: string | null): void {
 		this.tabId = tabId;
@@ -230,6 +237,54 @@ export class StreamMessageCoalescer {
 		}, delayMs);
 	}
 
+	/**
+	 * Dual-write the record-level transcript beside the legacy snapshot.
+	 *
+	 * <p>`open` replaces the view's document; `stage` folds one drain of facts
+	 * keyed by `baseRevision`. A view whose revision does not match asks for a
+	 * full copy instead of guessing.</p>
+	 */
+	private publishTranscript(): void {
+		const log = this.transcriptLog;
+		if (!log || !this.eventSink || !this.tabId) return;
+		const full = log.consumeFullReload();
+		const changes = log.drainChanges();
+		if (full) {
+			this.eventSink(new TabEvent({
+				type: 'transcript.open',
+				tabId: this.tabId,
+				epoch: 0,
+				sessionId: this.sessionId,
+				seq: null,
+				payload: {
+					revision: log.revision(),
+					loadedFrom: log.loadedFrom(),
+					hasEarlier: log.hasEarlier(),
+					records: log.records(),
+				},
+				legacy: false,
+			}));
+			return;
+		}
+		if (changes.upserts.length === 0 && changes.removed.length === 0) return;
+		const ops: Array<Record<string, unknown>> = [];
+		for (const record of changes.upserts) ops.push({ op: 'upsert', record });
+		for (const id of changes.removed) ops.push({ op: 'drop', id });
+		this.eventSink(new TabEvent({
+			type: 'transcript.stage',
+			tabId: this.tabId,
+			epoch: 0,
+			sessionId: this.sessionId,
+			seq: null,
+			payload: {
+				baseRevision: changes.baseRevision,
+				revision: changes.revision,
+				ops,
+			},
+			legacy: false,
+		}));
+	}
+
 	private sendToWebView(
 		messages: ChatMessage[],
 		sequence: number,
@@ -313,6 +368,8 @@ export class StreamMessageCoalescer {
 			this.lastDeliveredSnapshot = messages;
 			// 用量按「窗口 + 草稿」的完整序列计算：正在生成的那条也带 usage。
 			this.target.pushUsageUpdate(live != null ? [...messages, live] : messages);
+			// Record-level transcript, dual-written beside the legacy frame.
+			this.publishTranscript();
 		} catch (err) {
 			console.warn(`[StreamMessageCoalescer] Failed to push updateMessages: ${(err as Error).message}`);
 		}

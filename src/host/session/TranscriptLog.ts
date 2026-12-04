@@ -1,0 +1,402 @@
+/**
+ * One tab's record ledger (transcript protocol v1), host side.
+ *
+ * <p>Id-keyed row table plus a version. The only writes are upsert / merge /
+ * append / remove / prepend: there is deliberately no "replace the list"
+ * operation, so a lossy server page can never overwrite it. Order is the
+ * engine's creation order, not arrival order.</p>
+ */
+
+export interface TranscriptPart {
+	id?: string;
+	type?: string;
+	text?: string;
+	messageID?: string;
+	callID?: string;
+	tool?: string;
+	state?: Record<string, unknown>;
+	mime?: string;
+	filename?: string;
+	url?: string;
+	[key: string]: unknown;
+}
+
+export interface TranscriptRecord {
+	id: string;
+	role: string;
+	parentID?: string | null;
+	turnId?: number;
+	createdAt: number;
+	completedAt: number;
+	status: 'streaming' | 'complete' | 'aborted' | 'error';
+	model?: string | null;
+	tokens?: Record<string, unknown> | null;
+	cost?: number | null;
+	summary?: boolean;
+	agent?: string | null;
+	parts: TranscriptPart[];
+}
+
+export interface TranscriptChanges {
+	baseRevision: number;
+	revision: number;
+	upserts: TranscriptRecord[];
+	removed: string[];
+}
+
+function textOf(value: unknown): string {
+	return typeof value === 'string' ? value : '';
+}
+
+function numberOf(value: unknown): number {
+	return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+}
+
+function recordFromEngineEntry(entry: Record<string, unknown> | null | undefined): TranscriptRecord | null {
+	if (!entry) return null;
+	const info = entry.info && typeof entry.info === 'object'
+		? entry.info as Record<string, unknown>
+		: {};
+	const id = textOf(info.id);
+	if (!id) return null;
+	const time = info.time && typeof info.time === 'object'
+		? info.time as Record<string, unknown>
+		: {};
+	const created = numberOf(time.created);
+	const completed = numberOf(time.completed);
+	const parts = Array.isArray(entry.parts) ? entry.parts as TranscriptPart[] : [];
+	return {
+		id,
+		role: textOf(info.role),
+		parentID: typeof info.parentID === 'string' ? info.parentID : null,
+		createdAt: created,
+		completedAt: completed,
+		status: completed > 0 ? 'complete' : 'streaming',
+		model: typeof info.modelID === 'string' ? info.modelID : null,
+		tokens: info.tokens && typeof info.tokens === 'object'
+			? info.tokens as Record<string, unknown>
+			: null,
+		cost: typeof info.cost === 'number' ? info.cost : null,
+		summary: info.summary === true,
+		agent: typeof info.agent === 'string' ? info.agent : null,
+		parts: parts.map((part) => ({ ...part })),
+	};
+}
+
+export class TranscriptLog {
+	private readonly byId = new Map<string, TranscriptRecord>();
+	private order: string[] = [];
+	private readonly dirtyUpserts = new Set<string>();
+	private readonly dirtyRemovals = new Set<string>();
+	private fullReloadPending = true;
+	private revisionValue = 0;
+	private deliveredRevision = 0;
+	private loadedFromValue = 0;
+	private hasEarlierValue = false;
+
+	revision(): number {
+		return this.revisionValue;
+	}
+
+	size(): number {
+		return this.order.length;
+	}
+
+	loadedFrom(): number {
+		return this.loadedFromValue;
+	}
+
+	hasEarlier(): boolean {
+		return this.hasEarlierValue;
+	}
+
+	ids(): string[] {
+		return this.order.slice();
+	}
+
+	records(): TranscriptRecord[] {
+		return this.order
+			.map((id) => this.byId.get(id))
+			.filter((record): record is TranscriptRecord => Boolean(record))
+			.map((record) => ({ ...record, parts: record.parts.map((part) => ({ ...part })) }));
+	}
+
+	get(id: string): TranscriptRecord | undefined {
+		return this.byId.get(id);
+	}
+
+	upsert(record: Partial<TranscriptRecord> & { id?: string }): void {
+		const id = textOf(record?.id);
+		if (!id) return;
+		const existing = this.byId.get(id);
+		if (existing) {
+			applyHeader(existing, record);
+		} else {
+			const fresh: TranscriptRecord = {
+				id,
+				role: textOf(record.role),
+				parentID: typeof record.parentID === 'string' ? record.parentID : null,
+				turnId: typeof record.turnId === 'number' ? record.turnId : undefined,
+				createdAt: numberOf(record.createdAt),
+				completedAt: numberOf(record.completedAt),
+				status: normalizeStatus(record.status),
+				model: typeof record.model === 'string' ? record.model : null,
+				tokens: record.tokens && typeof record.tokens === 'object'
+					? record.tokens as Record<string, unknown>
+					: null,
+				cost: typeof record.cost === 'number' ? record.cost : null,
+				summary: record.summary === true,
+				agent: typeof record.agent === 'string' ? record.agent : null,
+				parts: [],
+			};
+			if (Array.isArray(record.parts)) {
+				for (const part of record.parts) fresh.parts.push({ ...part });
+			}
+			this.byId.set(id, fresh);
+			this.insertInEngineOrder(fresh);
+		}
+		this.dirtyRemovals.delete(id);
+		this.dirtyUpserts.add(id);
+		this.revisionValue += 1;
+	}
+
+	mergePart(messageId: string, part: TranscriptPart | null | undefined): void {
+		if (!messageId || !part) return;
+		const record = this.ensureRecord(messageId);
+		mergePartInto(record, part);
+		this.dirtyRemovals.delete(messageId);
+		this.dirtyUpserts.add(messageId);
+		this.revisionValue += 1;
+	}
+
+	appendDelta(messageId: string, partId: string | null, kind: string, text: string): void {
+		if (!messageId || !text) return;
+		const record = this.ensureRecord(messageId);
+		appendDeltaInto(record, partId, kind, text);
+		this.dirtyRemovals.delete(messageId);
+		this.dirtyUpserts.add(messageId);
+		this.revisionValue += 1;
+	}
+
+	remove(ids: Iterable<string>): void {
+		let changed = false;
+		for (const id of ids) {
+			if (!this.byId.delete(id)) continue;
+			const index = this.order.indexOf(id);
+			if (index >= 0) this.order.splice(index, 1);
+			this.dirtyUpserts.delete(id);
+			this.dirtyRemovals.add(id);
+			changed = true;
+		}
+		if (changed) this.revisionValue += 1;
+	}
+
+	/** Seed the ledger from a cold history page (engine entries). */
+	resetFromEngineEntries(entries: Array<Record<string, unknown>> | null | undefined, earlier: boolean): void {
+		this.byId.clear();
+		this.order = [];
+		this.dirtyUpserts.clear();
+		this.dirtyRemovals.clear();
+		this.loadedFromValue = 0;
+		const parsed: TranscriptRecord[] = [];
+		for (const entry of entries ?? []) {
+			const record = recordFromEngineEntry(entry);
+			if (!record || this.byId.has(record.id)) continue;
+			this.byId.set(record.id, record);
+			parsed.push(record);
+		}
+		parsed.sort((a, b) => {
+			const left = a.createdAt > 0 ? a.createdAt : Number.MAX_SAFE_INTEGER;
+			const right = b.createdAt > 0 ? b.createdAt : Number.MAX_SAFE_INTEGER;
+			return left - right;
+		});
+		this.order = parsed.map((record) => record.id);
+		this.loadedFromValue = this.order.length;
+		this.hasEarlierValue = earlier;
+		this.fullReloadPending = true;
+		this.revisionValue += 1;
+		this.deliveredRevision = this.revisionValue;
+	}
+
+	/** Prepend an older page of engine entries. */
+	prependEngineEntries(entries: Array<Record<string, unknown>> | null | undefined, earlier: boolean): number {
+		if (!entries || entries.length === 0) {
+			this.hasEarlierValue = earlier;
+			return 0;
+		}
+		const fresh: TranscriptRecord[] = [];
+		for (const entry of entries) {
+			const record = recordFromEngineEntry(entry);
+			if (!record || this.byId.has(record.id)) continue;
+			fresh.push(record);
+		}
+		if (fresh.length === 0) {
+			this.hasEarlierValue = earlier;
+			return 0;
+		}
+		fresh.sort((a, b) => {
+			const left = a.createdAt > 0 ? a.createdAt : Number.MAX_SAFE_INTEGER;
+			const right = b.createdAt > 0 ? b.createdAt : Number.MAX_SAFE_INTEGER;
+			return left - right;
+		});
+		for (const record of fresh) {
+			this.byId.set(record.id, record);
+			this.dirtyUpserts.add(record.id);
+		}
+		this.order = [...fresh.map((record) => record.id), ...this.order];
+		this.loadedFromValue += fresh.length;
+		this.hasEarlierValue = earlier;
+		this.revisionValue += 1;
+		return fresh.length;
+	}
+
+	/** Clear the ledger for a session that is being replaced. */
+	reset(): void {
+		this.byId.clear();
+		this.order = [];
+		this.dirtyUpserts.clear();
+		this.dirtyRemovals.clear();
+		this.loadedFromValue = 0;
+		this.hasEarlierValue = false;
+		this.fullReloadPending = true;
+		this.revisionValue += 1;
+	}
+
+	drainChanges(): TranscriptChanges {
+		const baseRevision = this.deliveredRevision;
+		const upserts: TranscriptRecord[] = [];
+		for (const id of this.dirtyUpserts) {
+			const record = this.byId.get(id);
+			if (record) upserts.push({ ...record, parts: record.parts.map((part) => ({ ...part })) });
+		}
+		const removed = [...this.dirtyRemovals];
+		this.dirtyUpserts.clear();
+		this.dirtyRemovals.clear();
+		this.deliveredRevision = this.revisionValue;
+		return { baseRevision, revision: this.revisionValue, upserts, removed };
+	}
+
+	consumeFullReload(): boolean {
+		const pending = this.fullReloadPending;
+		this.fullReloadPending = false;
+		return pending;
+	}
+
+	private ensureRecord(id: string): TranscriptRecord {
+		const existing = this.byId.get(id);
+		if (existing) return existing;
+		const fresh: TranscriptRecord = {
+			id,
+			role: '',
+			parentID: null,
+			createdAt: 0,
+			completedAt: 0,
+			status: 'streaming',
+			model: null,
+			tokens: null,
+			cost: null,
+			summary: false,
+			agent: null,
+			parts: [],
+		};
+		this.byId.set(id, fresh);
+		this.order.push(id);
+		return fresh;
+	}
+
+	private insertInEngineOrder(record: TranscriptRecord): void {
+		const created = record.createdAt;
+		if (created <= 0 || this.order.length === 0) {
+			this.order.push(record.id);
+			return;
+		}
+		let index = this.order.length;
+		for (let i = this.order.length - 1; i >= 0; i -= 1) {
+			const candidate = this.byId.get(this.order[i]);
+			if (candidate && candidate.createdAt > 0 && candidate.createdAt <= created) {
+				index = i + 1;
+				break;
+			}
+			index = i;
+		}
+		this.order.splice(index, 0, record.id);
+	}
+}
+
+function normalizeStatus(status: unknown): TranscriptRecord['status'] {
+	if (status === 'complete' || status === 'aborted' || status === 'error') return status;
+	return 'streaming';
+}
+
+function applyHeader(record: TranscriptRecord, header: Partial<TranscriptRecord>): void {
+	if (typeof header.role === 'string' && header.role) record.role = header.role;
+	if (typeof header.parentID === 'string') record.parentID = header.parentID;
+	if (typeof header.turnId === 'number') record.turnId = header.turnId;
+	if (typeof header.createdAt === 'number') record.createdAt = header.createdAt;
+	if (typeof header.completedAt === 'number') record.completedAt = header.completedAt;
+	if (header.status) record.status = normalizeStatus(header.status);
+	if (typeof header.model === 'string') record.model = header.model;
+	if (header.tokens && typeof header.tokens === 'object') {
+		record.tokens = { ...(header.tokens as Record<string, unknown>) };
+	}
+	if (typeof header.cost === 'number') record.cost = header.cost;
+	if (typeof header.summary === 'boolean') record.summary = header.summary;
+	if (typeof header.agent === 'string') record.agent = header.agent;
+	// `parts == null` means the engine only sent the header: keep what we have.
+	if (Array.isArray(header.parts)) {
+		for (const part of header.parts) mergePartInto(record, part);
+	}
+}
+
+function mergePartInto(record: TranscriptRecord, part: TranscriptPart): void {
+	const partId = textOf(part.id);
+	if (!partId) {
+		record.parts.push({ ...part });
+		return;
+	}
+	const type = textOf(part.type);
+	if (type === 'text' || type === 'reasoning') {
+		for (let i = record.parts.length - 1; i >= 0; i -= 1) {
+			const candidate = record.parts[i];
+			const candidateId = textOf(candidate.id);
+			if (!candidateId.includes(':implicit:')) continue;
+			if (textOf(candidate.type) !== type) continue;
+			const implicitText = textOf(candidate.text);
+			if (implicitText.length > textOf(part.text).length) {
+				part = { ...part, text: implicitText };
+			}
+			record.parts.splice(i, 1);
+		}
+	}
+	const index = record.parts.findIndex((candidate) => textOf(candidate.id) === partId);
+	if (index >= 0) {
+		record.parts[index] = { ...part };
+	} else {
+		record.parts.push({ ...part });
+	}
+}
+
+function appendDeltaInto(record: TranscriptRecord, partId: string | null, kind: string, text: string): void {
+	let target: TranscriptPart | undefined;
+	if (partId) {
+		target = record.parts.find((part) => textOf(part.id) === partId);
+	} else {
+		const wanted = kind === 'reasoning' ? 'reasoning' : 'text';
+		for (let i = record.parts.length - 1; i >= 0; i -= 1) {
+			if (textOf(record.parts[i].type) === wanted) {
+				target = record.parts[i];
+				break;
+			}
+		}
+	}
+	if (!target) {
+		target = {
+			id: partId ?? `${record.id}:implicit:${kind}`,
+			type: kind === 'reasoning' ? 'reasoning' : 'text',
+			text: '',
+		};
+		record.parts.push(target);
+	}
+	const field = kind === 'reasoning' && !('text' in target) ? 'thinking' : 'text';
+	target[field] = `${textOf(target[field])}${text}`;
+}

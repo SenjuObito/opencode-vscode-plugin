@@ -2,6 +2,8 @@ import type { ClaudeMessage } from '../types';
 import { getRawUuid, mergeRawBlocksDuringStreaming } from '../hooks/windowCallbacks/messageSync';
 import { collectToolResultIds, getRawContentBlocks, getTextLenFromRaw, rawHasContent, toolResultIdsOf } from '../utils/messageRaw';
 
+const EMPTY_MESSAGES: ClaudeMessage[] = [];
+
 /**
  * One tab's transcript.
  *
@@ -132,6 +134,17 @@ export class TabTranscript {
 
   size(): number {
     return this.order.length + this.local.length + (this.pendingAssistant ? 1 : 0);
+  }
+
+  /** Optimistic bubbles the host has not echoed yet. */
+  localMessages(): ClaudeMessage[] {
+    if (this.local.length === 0) return EMPTY_MESSAGES;
+    return this.local.map((entry) => entry.message);
+  }
+
+  /** Terminal error rows, which the record stream does not carry. */
+  errorMessages(): ClaudeMessage[] {
+    return this.remoteArray().filter((message) => message.type === 'error');
   }
 
   pagedCount(): number {

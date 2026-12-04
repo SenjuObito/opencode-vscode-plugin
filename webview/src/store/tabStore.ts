@@ -255,6 +255,11 @@ export class TabStore {
     });
   }
 
+  /** Wake the store after a mutable record document changed. */
+  touchTab(tabId: string | null | undefined): void {
+    this.updateTab(tabId, () => { });
+  }
+
   /**
    * Write the transcript of the tab that owns `sessionId`.
    *

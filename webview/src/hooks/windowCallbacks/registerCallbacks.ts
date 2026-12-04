@@ -29,6 +29,7 @@ import {
 import { buildResetTransientUiState } from './resetTransientState';
 import { startModeRequest } from './settingsBootstrap';
 import { registerMessageCallbacks } from './registerCallbacks/messageCallbacks';
+import { registerTranscriptCallbacks } from './registerCallbacks/transcriptCallbacks';
 import { registerStreamingCallbacks } from './registerCallbacks/streamingCallbacks';
 import { registerSessionCallbacks } from './registerCallbacks/sessionCallbacks';
 import { registerUsageModeCallbacks } from './registerCallbacks/usageModeCallbacks';
@@ -155,6 +156,7 @@ export function registerWindowCallbacks(
   // =========================================================================
 
   registerMessageCallbacks(options, resetTransientUiState, requestHistoryRenderCommit);
+  registerTranscriptCallbacks();
   registerStreamingCallbacks(options);
   registerSessionCallbacks(options, tRef);
   registerUsageModeCallbacks(options);

@@ -9,6 +9,7 @@ import { HandlerContext } from '../router/HandlerContext';
 import { SessionState, createMessage, normalizePermissionMode, normalizeRequestedReasoningEffort } from './SessionState';
 import { CallbackHandler } from './CallbackHandler';
 import { MessageHandler } from './MessageHandler';
+import { TranscriptLog } from './TranscriptLog';
 import { MarkerStreamContext, processOutputLine } from './MarkerParser';
 import { SessionCallbackAdapter, JsTarget } from './SessionCallbackAdapter';
 import { SessionHistoryWindow } from './SessionHistoryWindow';
@@ -119,6 +120,8 @@ export class OpenCodeSession {
 	};
 	/** 当前正在进行的请求 ID，用于精准 abort */
 	private activeRequestId: string | null = null;
+	/** This tab's record ledger (engine facts, id-keyed). */
+	private readonly transcriptLog = new TranscriptLog();
 
 	constructor(options: OpenCodeSessionOptions) {
 		this.context = options.context;
@@ -134,7 +137,7 @@ export class OpenCodeSession {
 		};
 
 		this.callbackHandler = new CallbackHandler();
-		this.messageHandler = new MessageHandler(this.state, this.callbackHandler);
+		this.messageHandler = new MessageHandler(this.state, this.callbackHandler, this.transcriptLog);
 		this.adapter = new SessionCallbackAdapter({
 			jsTarget: this.view,
 			eventSink: options.eventSink,
@@ -145,6 +148,12 @@ export class OpenCodeSession {
 			permissionClosedHandler: (kind, content) => this.permissionClosedHandler?.(kind, content),
 		});
 		this.callbackHandler.setCallback(this.adapter);
+		this.adapter.coalescer.setTranscriptLog(this.transcriptLog);
+	}
+
+	/** This tab's record ledger (dual-written while the transport migrates). */
+	getTranscriptLog(): TranscriptLog {
+		return this.transcriptLog;
 	}
 
 	hasActiveRequest(): boolean {
@@ -494,6 +503,7 @@ export class OpenCodeSession {
 	/** 从历史恢复：全量装入状态并推送 updateMessages。 */
 	restoreMessages(messages: unknown[]): void {
 		const seq = this.adapter.coalescer.resetStreamState();
+		this.transcriptLog.reset();
 		this.state.clearMessages();
 		for (const m of messages) {
 			this.state.addMessage(m as ChatMessage);

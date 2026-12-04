@@ -193,6 +193,12 @@ export class HistoryHandler extends BaseMessageHandler {
 						settled = true;
 						return;
 					}
+					// The same page goes into the record ledger, in the past
+					// direction, so the older rows exist whichever source renders.
+					session.getTranscriptLog().prependEngineEntries(
+						collector.getEntries() as unknown as Array<Record<string, unknown>>,
+						collector.getHasEarlier(),
+					);
 					const added = session.prependHistoryMessages(messages);
 					historyWindow.finishEarlier(generation, {
 						loadedCount: added,
@@ -621,6 +627,12 @@ export class HistoryHandler extends BaseMessageHandler {
 							collector.reconcileFallback();
 							const messages = convertSdkMessages(collector.getEntries());
 							if (messages.length > 0) {
+								// Seed the record ledger from the engine's own page so
+								// switching to the record document does not lose history.
+								session.getTranscriptLog().resetFromEngineEntries(
+									collector.getEntries() as unknown as Array<Record<string, unknown>>,
+									collector.getHasEarlier(),
+								);
 								session.restoreMessages(messages);
 								// 这一页就是该 tab 的历史窗口：游标、已加载条数/轮数
 								// 必须一起落盘，否则「还有更早」既算不出来也翻不回去。

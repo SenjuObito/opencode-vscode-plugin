@@ -9,6 +9,7 @@ import type { TabScrollState } from '../../hooks/useScrollBehavior';
 import type { PermissionMode, ReasoningEffort } from '../ChatInputBox/types';
 import type { TabType } from '../StatusPanel/types';
 import type { TabTranscript } from '../../store/tabTranscript';
+import type { TranscriptDoc } from '../../store/transcriptDoc';
 
 export interface SessionTabData {
   id: string;
@@ -23,6 +24,8 @@ export interface SessionTabData {
    * second message array: a second copy is a copy that can drift.</p>
    */
   transcript: TabTranscript;
+  /** Record-level transcript document (protocol v1, dual-written). */
+  recordDoc?: TranscriptDoc;
   /**
    * Host-owned outbox projection for this tab.
    *

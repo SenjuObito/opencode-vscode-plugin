@@ -712,6 +712,29 @@ export class ChatWindow {
 			}
 			this.options.loadEarlierMessages(sessionId);
 		});
+		// 视图落后于记录账本：用宿主内存里的账本回一份完整文档，不读引擎。
+		this.commandRouter.register('transcript.request', (_cmd, record) => {
+			if (!record) return;
+			const session = record.getSession();
+			if (!session) return;
+			const log = session.getTranscriptLog();
+			log.consumeFullReload();
+			log.drainChanges();
+			record.getEventSink()(new TabEvent({
+				type: 'transcript.open',
+				tabId: record.getTabId().value,
+				epoch: record.getEpoch(),
+				sessionId: record.getSessionIdString(),
+				seq: null,
+				payload: {
+					revision: log.revision(),
+					loadedFrom: log.loadedFrom(),
+					hasEarlier: log.hasEarlier(),
+					records: log.records(),
+				},
+				legacy: false,
+			}));
+		});
 		// per-tab 权限模式：webview 切模式时按会话定向写入该 tab。
 		this.commandRouter.register('settings.mode', (cmd, record) => {
 			const mode = cmd.string('mode');

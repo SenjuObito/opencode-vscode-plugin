@@ -16,6 +16,7 @@ import {
 import { ChatMessage, MessageType } from './types';
 import { SessionState, createMessage } from './SessionState';
 import { CallbackHandler } from './CallbackHandler';
+import { TranscriptLog } from './TranscriptLog';
 import { MessageParser } from './MessageParser';
 import { MessageMerger } from './MessageMerger';
 import { ReplayDeduplicator } from './ReplayDeduplicator';
@@ -39,6 +40,8 @@ export interface MessageCallback {
 
 export class MessageHandler implements MessageCallback {
 	private readonly state: SessionState;
+	/** Record ledger fed by the engine's own facts (shadow until switched). */
+	private readonly transcriptLog: TranscriptLog | null;
 	private readonly callbackHandler: CallbackHandler;
 	private readonly messageParser = new MessageParser();
 	private readonly messageMerger = new MessageMerger();
@@ -59,9 +62,10 @@ export class MessageHandler implements MessageCallback {
 	private textSegmentActive = false;
 	private thinkingSegmentActive = false;
 
-	constructor(state: SessionState, callbackHandler: CallbackHandler) {
+	constructor(state: SessionState, callbackHandler: CallbackHandler, transcriptLog?: TranscriptLog) {
 		this.state = state;
 		this.callbackHandler = callbackHandler;
+		this.transcriptLog = transcriptLog ?? null;
 	}
 
 	/**
@@ -118,6 +122,18 @@ export class MessageHandler implements MessageCallback {
 
 	onMessage(type: string, content: string): void {
 		switch (type) {
+			case 'record':
+				this.handleRecord(content);
+				break;
+			case 'part':
+				this.handlePart(content);
+				break;
+			case 'part_delta':
+				this.handlePartDelta(content);
+				break;
+			case 'record_removed':
+				this.handleRecordRemoved(content);
+				break;
 			case 'user':
 				this.handleUserMessage(content);
 				break;
@@ -487,6 +503,63 @@ export class MessageHandler implements MessageCallback {
 	private handleSessionId(content: string): void {
 		this.state.setSessionId(content);
 		this.callbackHandler.notifySessionIdReceived(content);
+	}
+
+	// ===== Record-level facts (transcript ledger) =====
+
+	private handleRecord(content: string): void {
+		if (!this.transcriptLog || !content) return;
+		try {
+			const payload = JSON.parse(content) as Record<string, unknown>;
+			const record = payload?.record;
+			if (record && typeof record === 'object') {
+				this.transcriptLog.upsert(record as Record<string, unknown> & { id?: string });
+			}
+		} catch {
+			// A malformed fact must not fail the turn.
+		}
+	}
+
+	private handlePart(content: string): void {
+		if (!this.transcriptLog || !content) return;
+		try {
+			const payload = JSON.parse(content) as Record<string, unknown>;
+			const part = payload?.part;
+			if (!part || typeof part !== 'object') return;
+			const messageID = typeof payload.messageID === 'string' && payload.messageID
+				? payload.messageID
+				: (typeof (part as Record<string, unknown>).messageID === 'string'
+					? (part as Record<string, unknown>).messageID as string : '');
+			if (messageID) this.transcriptLog.mergePart(messageID, part as Record<string, unknown>);
+		} catch {
+			// ignore malformed part fact
+		}
+	}
+
+	private handlePartDelta(content: string): void {
+		if (!this.transcriptLog || !content) return;
+		try {
+			const payload = JSON.parse(content) as Record<string, unknown>;
+			const messageID = typeof payload.messageID === 'string' ? payload.messageID : '';
+			if (!messageID) return;
+			const partID = typeof payload.partID === 'string' && payload.partID ? payload.partID : null;
+			const kind = typeof payload.kind === 'string' ? payload.kind : 'text';
+			const text = typeof payload.text === 'string' ? payload.text : '';
+			if (text) this.transcriptLog.appendDelta(messageID, partID, kind, text);
+		} catch {
+			// ignore malformed delta fact
+		}
+	}
+
+	private handleRecordRemoved(content: string): void {
+		if (!this.transcriptLog || !content) return;
+		try {
+			const payload = JSON.parse(content) as Record<string, unknown>;
+			const ids = Array.isArray(payload.messageIDs) ? payload.messageIDs : [];
+			this.transcriptLog.remove(ids.filter((id): id is string => typeof id === 'string' && id.length > 0));
+		} catch {
+			// ignore malformed removal fact
+		}
 	}
 
 	private handleUserMessage(content: string): void {

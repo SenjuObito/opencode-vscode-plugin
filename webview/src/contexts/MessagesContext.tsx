@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import type { ClaudeMessage, SubagentHistoryResponse, TodoItem } from '../types';
 import { getTabStore } from '../store/tabStore';
+import { messagesFromRecordDoc } from '../store/recordDocAdapter';
 import { isTabTurnActive } from '../store/tabRuntime';
 import type { HistoryWindowState } from '../store/historyWindow';
 
@@ -168,7 +169,16 @@ export function MessagesProvider({ children }: { children: ReactNode }) {
     [tabStore],
   );
 
-  const messages = activeTab.transcript.getSnapshot();
+  const messages = (() => {
+    const doc = activeTab.recordDoc;
+    if (doc && doc.hasOpened && doc.size() > 0) {
+      return messagesFromRecordDoc(doc, {
+        local: activeTab.transcript.localMessages(),
+        errors: activeTab.transcript.errorMessages(),
+      });
+    }
+    return activeTab.transcript.getSnapshot();
+  })();
   const subagentHistories = activeTab.subagentHistories ?? EMPTY_SUBAGENT_HISTORIES;
   const status = activeTab.status ?? DEFAULT_STATUS;
   const loading = activeTab.loading ?? false;
