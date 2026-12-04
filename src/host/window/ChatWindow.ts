@@ -1280,6 +1280,8 @@ export class ChatWindow {
 		// 回放的是「已确认窗口 + 草稿」：切回一个还在生成的 tab 时，草稿必须
 		// 同时到达，否则视图只能靠位置/文本把它接回列表（重复显示的来源）。
 		const replayWindow = state.getMessageWindow();
+		// The view gets the ledger document, not a legacy window snapshot.
+		session.getTranscriptLog().requireFullReload();
 		coalescer.enqueue(replayWindow.confirmed, state.getWindowBaseIndex(), replayWindow.live);
 		coalescer.flush();
 

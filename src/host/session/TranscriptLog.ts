@@ -311,6 +311,10 @@ export class TranscriptLog {
 		return { baseRevision, revision: this.revisionValue, upserts, removed };
 	}
 
+	requireFullReload(): void {
+		this.fullReloadPending = true;
+	}
+
 	consumeFullReload(): boolean {
 		const pending = this.fullReloadPending;
 		this.fullReloadPending = false;

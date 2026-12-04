@@ -358,18 +358,8 @@ export class StreamMessageCoalescer {
 
 		try {
 			if (this.eventSink && this.tabId) {
-				// Named data plane: the payload is an object, so the webview routes
-				// by `tabId` and applies it to that tab's store. Background tabs no
-				// longer depend on a later replay.
-				this.eventSink(new TabEvent({
-					type: 'message.snapshot',
-					tabId: this.tabId,
-					epoch: 0,
-					sessionId: this.sessionId,
-					seq: sequence,
-					payload: { json, sequence, baseIndex, live: liveJson },
-					legacy: false,
-				}));
+				// The record ledger is the data plane; publishTranscript below
+				// sends `open`/`stage`. No legacy snapshot is emitted here.
 			} else {
 				// 全量快照现在承载的是宿主「窗口」而非完整历史，第三个参数
 				// 把窗口基址（全局序号）告知 webview，webview 侧据此做窗口
