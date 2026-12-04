@@ -713,10 +713,8 @@ const App = () => {
         const targetSessionId = wireSessionId || currentSessionIdRef.current;
         const currentKey = `${targetSessionId}:${hasRevert}:${messageId}`;
         if (changed || (hasRevert && lastLoadedRevertStateRef.current !== currentKey)) {
+          // Removals are record-level facts; the boundary itself is UI state.
           lastLoadedRevertStateRef.current = currentKey;
-          if (targetSessionId) {
-            loadHistorySession(targetSessionId);
-          }
         }
       } catch (err) {
         console.warn('[App] malformed revert.changed payload', err, args);
