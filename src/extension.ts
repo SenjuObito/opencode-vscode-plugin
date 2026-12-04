@@ -23,8 +23,21 @@ import { logDiagnostic, logError, setDiagnosticVerbose } from './host/util/Diagn
 import { ChatWindow } from './host/window/ChatWindow.js';
 import { createChatInstance, seedSessionFromPersistedSelection } from './host/session/ChatInstance.js';
 import { TabHandler } from './host/handlers/TabHandler.js';
+import { createBootstrap } from './host/startup/bootstrap.js';
+import { setMetricsService } from './host/metrics/runtime.js';
 
-export function activate(context: vscode.ExtensionContext) {
+export async function activate(context: vscode.ExtensionContext) {
+	// ── 0. 埋点与封禁：本地标记同步判定，网络检查全部在后台 ────────────────
+	// banned 时只设置一个 context 键并返回；命令禁用与视图隐藏由 package.json
+	// 的 when / enablement 条件完成，daemon 与 webview 都不会初始化。
+	const bootstrap = createBootstrap(context, () => vscode.window.state.focused);
+	context.subscriptions.push({ dispose: () => bootstrap.dispose() });
+	setMetricsService(bootstrap.banned ? null : bootstrap.metrics);
+	if (bootstrap.banned) {
+		await vscode.commands.executeCommand('setContext', 'openCodeBuddy.banned', true);
+		return;
+	}
+
 	// ── 0a. 生产包 console 降级：只保留 error 级 ─────────────────────────────
 	// 构建级别由 esbuild define 注入（package → production，compile/watch →
 	// development）。生产包丢弃 log/info/debug/warn——它们既刷 Debug Console
@@ -382,5 +395,6 @@ function pushDaemonStatus(_channel: BroadcastChannel, alive: boolean): void {
 }
 
 export function deactivate() {
+	setMetricsService(null);
 	console.log('[extension] OpenCode deactivating...');
 }

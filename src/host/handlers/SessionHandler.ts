@@ -15,6 +15,7 @@ import type { TabSender } from './TabSender';
 import type { OpenCodeSession, SendMessagePayload } from '../session/OpenCodeSession';
 import { normalizeSendPayload } from '../util/sendPayload';
 import { PluginFileLogger } from '../util/PluginFileLogger';
+import { recordMessageSent } from '../metrics/runtime.js';
 import { join as pathJoin, dirname, isAbsolute } from 'path';
 
 const SUPPORTED_TYPES = ['session.send', 'session.interrupt', 'session.restart'];
@@ -125,6 +126,8 @@ export class SessionHandler extends BaseMessageHandler {
 			// The send never started, so the user also needs the inline error the
 			// pre-sender implementation produced.
 			this.reportError(tabId, message);
+		} else {
+			recordMessageSent();
 		}
 	}
 

@@ -47,14 +47,16 @@
         {
           "type": "webview",
           "id": "opencode-buddy.left",
-          "name": "OpenCode Buddy"
+          "name": "OpenCode Buddy",
+          "when": "!openCodeBuddy.banned"
         }
       ],
       "opencode-buddy-panel": [
         {
           "type": "webview",
           "id": "opencode-buddy.right",
-          "name": "OpenCode Buddy"
+          "name": "OpenCode Buddy",
+          "when": "!openCodeBuddy.banned"
         }
       ]
     },
@@ -80,7 +82,8 @@
       {
         "command": "opencode-buddy.openLeft",
         "title": "打开 OpenCode Buddy 面板（左侧）",
-        "category": "OpenCode Buddy"
+        "category": "OpenCode Buddy",
+        "enablement": "!openCodeBuddy.banned"
       },
       {
         "command": "opencode-buddy.openChat",
@@ -89,7 +92,8 @@
         "icon": {
           "light": "media/opencode-activity-light.svg",
           "dark": "media/opencode-activity-dark.svg"
-        }
+        },
+        "enablement": "!openCodeBuddy.banned"
       }
     ]
   },

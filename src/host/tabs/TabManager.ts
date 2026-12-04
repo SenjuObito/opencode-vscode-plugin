@@ -18,6 +18,7 @@ import { SettingsService } from '../settings/SettingsService';
 import { OpenCodeDaemonBridge } from '../provider/OpenCodeDaemonBridge';
 import { ChatInstance, ChatInstanceDeps } from '../session/ChatInstance';
 import { BridgeMessage } from '../types';
+import { recordSessionCreated } from '../metrics/runtime.js';
 import { buildWebviewHtml, parseWirePayload, readWebviewHtml } from '../webview/OpenCodeViewProvider';
 import { WebviewBroadcaster } from '../router/WebviewBroadcaster';
 import { logDiagnostic, logVerbose } from '../util/DiagnosticLogger';
@@ -97,6 +98,7 @@ export class TabManager {
 		const tabId = `tab_${Date.now()}_${++this.tabCounter}`;
 		const tab = this.spawnTab(tabId);
 		this.tabs.set(tabId, tab);
+		recordSessionCreated();
 		return tabId;
 	}
 
