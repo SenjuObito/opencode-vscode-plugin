@@ -89,6 +89,7 @@ export class TranscriptLog {
 	private readonly dirtyUpserts = new Set<string>();
 	private readonly dirtyRemovals = new Set<string>();
 	private fullReloadPending = true;
+	private pendingPull: TranscriptRecord[] | null = null;
 	private revisionValue = 0;
 	private deliveredRevision = 0;
 	private loadedFromValue = 0;
@@ -241,13 +242,25 @@ export class TranscriptLog {
 		});
 		for (const record of fresh) {
 			this.byId.set(record.id, record);
-			this.dirtyUpserts.add(record.id);
 		}
 		this.order = [...fresh.map((record) => record.id), ...this.order];
 		this.loadedFromValue += fresh.length;
 		this.hasEarlierValue = earlier;
+		this.pendingPull = fresh;
 		this.revisionValue += 1;
 		return fresh.length;
+	}
+
+	consumePull(): { revision: number; records: TranscriptRecord[]; loadedFrom: number; hasEarlier: boolean } | null {
+		if (!this.pendingPull) return null;
+		const records = this.pendingPull;
+		this.pendingPull = null;
+		return {
+			revision: this.revisionValue,
+			records,
+			loadedFrom: this.loadedFromValue,
+			hasEarlier: this.hasEarlierValue,
+		};
 	}
 
 	/** Clear the ledger for a session that is being replaced. */

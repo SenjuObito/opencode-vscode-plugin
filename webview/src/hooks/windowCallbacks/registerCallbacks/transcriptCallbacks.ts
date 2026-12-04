@@ -92,6 +92,8 @@ export function registerTranscriptCallbacks(): void {
     const hasEarlier = payload?.hasEarlier === true || payload?.hasEarlier === 'true';
     const records = parseJsonArray(payload?.records);
     doc.applyOpen({
+      engineEpoch: typeof payload?.engineEpoch === 'string' ? payload.engineEpoch : '',
+      tabEpoch: Number(payload?.tabEpoch),
       revision: Number.isSafeInteger(revision) ? revision : 0,
       loadedFrom: Number.isSafeInteger(loadedFrom) ? loadedFrom : 0,
       hasEarlier,
@@ -110,6 +112,8 @@ export function registerTranscriptCallbacks(): void {
     const revision = Number(payload?.revision);
     const ops = parseJsonArray(payload?.ops) as TranscriptStageOp[];
     const outcome = doc.applyStage({
+      engineEpoch: typeof payload?.engineEpoch === 'string' ? payload.engineEpoch : '',
+      tabEpoch: Number(payload?.tabEpoch),
       baseRevision: Number.isSafeInteger(baseRevision) ? baseRevision : -1,
       revision: Number.isSafeInteger(revision) ? revision : -1,
       ops,
@@ -119,7 +123,11 @@ export function registerTranscriptCallbacks(): void {
       // applying half of a frame.
       cardDebugLog('[TranscriptDoc] diverged, requesting full copy', { tabId, have: doc.revision });
       if (tabId) {
-        sendTabCommand(tabId, 'transcript.request', { haveRevision: doc.revision });
+        sendTabCommand(tabId, 'transcript.request', {
+          haveRevision: doc.revision,
+          haveEngineEpoch: doc.engineEpoch,
+          haveTabEpoch: doc.tabEpoch,
+        });
       }
       return;
     }
@@ -133,21 +141,14 @@ export function registerTranscriptCallbacks(): void {
     const doc = docFor(tabId);
     if (!doc) return;
     const records = parseJsonArray(payload?.records) as TranscriptOpenPayload['records'];
-    const loadedFrom = Number(payload?.loadedFrom);
-    const hasEarlier = payload?.hasEarlier === true || payload?.hasEarlier === 'true';
-    // A pull is a past-direction insert: known ids are skipped, order is engine
-    // order, and the window boundary only reports how much is loaded.
-    for (const record of records) {
-      if (!record || typeof record.id !== 'string' || !record.id) continue;
-      if (doc.get(record.id)) continue;
-      doc.applyStage({
-        baseRevision: doc.revision,
-        revision: doc.revision + 1,
-        ops: [{ op: 'upsert', record }],
-      });
-    }
-    doc.loadedFrom = Number.isSafeInteger(loadedFrom) ? loadedFrom : doc.loadedFrom;
-    doc.hasEarlier = hasEarlier;
+    doc.applyPull({
+      engineEpoch: typeof payload?.engineEpoch === 'string' ? payload.engineEpoch : '',
+      tabEpoch: Number(payload?.tabEpoch),
+      revision: Number(payload?.revision),
+      loadedFrom: Number(payload?.loadedFrom),
+      hasEarlier: payload?.hasEarlier === true || payload?.hasEarlier === 'true',
+      records,
+    });
     if (tabId) getTabStore().touchTab(tabId);
     reportDifference(tabId, doc);
   };

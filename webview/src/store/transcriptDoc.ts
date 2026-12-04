@@ -44,6 +44,8 @@ export type TranscriptStageOp =
   | { op: 'parts'; messageID: string; parts: TranscriptPart[] };
 
 export interface TranscriptOpenPayload {
+  engineEpoch?: string;
+  tabEpoch?: number;
   revision: number;
   loadedFrom: number;
   hasEarlier: boolean;
@@ -51,6 +53,8 @@ export interface TranscriptOpenPayload {
 }
 
 export interface TranscriptStagePayload {
+  engineEpoch?: string;
+  tabEpoch?: number;
   baseRevision: number;
   revision: number;
   ops: TranscriptStageOp[];
@@ -79,6 +83,8 @@ function mergeParts(current: TranscriptPart[], incoming: TranscriptPart[]): Tran
 
 export class TranscriptDoc {
   revision = 0;
+  engineEpoch = '';
+  tabEpoch = 0;
   loadedFrom = 0;
   hasEarlier = false;
   /**
@@ -107,6 +113,8 @@ export class TranscriptDoc {
       ? payload.revision : 0;
     this.revision = revision;
     this.hasOpened = true;
+    this.engineEpoch = typeof payload?.engineEpoch === 'string' ? payload.engineEpoch : '';
+    this.tabEpoch = Number.isSafeInteger(Number(payload?.tabEpoch)) ? Number(payload?.tabEpoch) : 0;
     this.loadedFrom = Number.isSafeInteger(payload?.loadedFrom) ? payload.loadedFrom : 0;
     this.hasEarlier = payload?.hasEarlier === true;
     this.order = [];
@@ -121,6 +129,32 @@ export class TranscriptDoc {
   }
 
   /**
+   * Apply a past page as its own frame.
+   */
+  applyPull(payload: TranscriptOpenPayload & { records?: TranscriptRecord[] }): void {
+    if (!this.hasOpened) return;
+    const records = Array.isArray(payload?.records) ? payload.records : [];
+    const fresh: TranscriptRecord[] = [];
+    for (const record of records) {
+      if (!record || typeof record.id !== 'string' || !record.id) continue;
+      if (this.byId.has(record.id)) continue;
+      this.byId.set(record.id, record);
+      fresh.push(record);
+    }
+    fresh.sort((a, b) => {
+      const left = typeof a.createdAt === 'number' && a.createdAt > 0 ? a.createdAt : Number.MAX_SAFE_INTEGER;
+      const right = typeof b.createdAt === 'number' && b.createdAt > 0 ? b.createdAt : Number.MAX_SAFE_INTEGER;
+      return left - right;
+    });
+    this.order = [...fresh.map((record) => record.id), ...this.order];
+    this.loadedFrom = Number.isSafeInteger(payload?.loadedFrom) ? payload.loadedFrom : this.loadedFrom;
+    this.hasEarlier = payload?.hasEarlier === true;
+    if (Number.isSafeInteger(payload?.revision)) {
+      this.revision = Math.max(this.revision, payload.revision);
+    }
+  }
+
+  /**
    * Fold a stage into the document.
    *
    * <p>`stale` means the host sent a frame this document has already passed;
@@ -128,6 +162,11 @@ export class TranscriptDoc {
    * an open instead of guessing.</p>
    */
   applyStage(payload: TranscriptStagePayload): StageOutcome {
+    const engineEpoch = typeof payload?.engineEpoch === 'string' ? payload.engineEpoch : '';
+    const tabEpoch = Number.isSafeInteger(Number(payload?.tabEpoch)) ? Number(payload?.tabEpoch) : 0;
+    if (!this.hasOpened || engineEpoch !== this.engineEpoch || tabEpoch !== this.tabEpoch) {
+      return 'diverged';
+    }
     const baseRevision = Number.isSafeInteger(payload?.baseRevision) ? payload.baseRevision : -1;
     const revision = Number.isSafeInteger(payload?.revision) ? payload.revision : -1;
     if (revision < 0) return 'diverged';

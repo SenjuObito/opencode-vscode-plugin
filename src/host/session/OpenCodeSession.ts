@@ -122,6 +122,8 @@ export class OpenCodeSession {
 	private activeRequestId: string | null = null;
 	/** This tab's record ledger (engine facts, id-keyed). */
 	private readonly transcriptLog = new TranscriptLog();
+	/** Identity of this session incarnation (updated when the ledger is rebuilt). */
+	private engineEpoch = crypto.randomUUID();
 
 	constructor(options: OpenCodeSessionOptions) {
 		this.context = options.context;
@@ -149,11 +151,16 @@ export class OpenCodeSession {
 		});
 		this.callbackHandler.setCallback(this.adapter);
 		this.adapter.coalescer.setTranscriptLog(this.transcriptLog);
+		this.adapter.coalescer.setEpochs(this.engineEpoch, 0);
 	}
 
 	/** This tab's record ledger (dual-written while the transport migrates). */
 	getTranscriptLog(): TranscriptLog {
 		return this.transcriptLog;
+	}
+
+	getEngineEpoch(): string {
+		return this.engineEpoch;
 	}
 
 	hasActiveRequest(): boolean {
@@ -504,6 +511,8 @@ export class OpenCodeSession {
 	restoreMessages(messages: unknown[]): void {
 		const seq = this.adapter.coalescer.resetStreamState();
 		this.transcriptLog.reset();
+		this.engineEpoch = crypto.randomUUID();
+		this.adapter.coalescer.setEpochs(this.engineEpoch, 0);
 		this.state.clearMessages();
 		for (const m of messages) {
 			this.state.addMessage(m as ChatMessage);

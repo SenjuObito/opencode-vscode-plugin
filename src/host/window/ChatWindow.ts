@@ -727,6 +727,8 @@ export class ChatWindow {
 				sessionId: record.getSessionIdString(),
 				seq: null,
 				payload: {
+					engineEpoch: session.getEngineEpoch(),
+					tabEpoch: record.getEpoch(),
 					revision: log.revision(),
 					loadedFrom: log.loadedFrom(),
 					hasEarlier: log.hasEarlier(),

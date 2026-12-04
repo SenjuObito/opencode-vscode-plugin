@@ -61,6 +61,8 @@ export class StreamMessageCoalescer {
 	private lastSnapshotBaseIndex = 0;
 
 	private tabId: string | null = null;
+	private engineEpoch = '';
+	private tabEpoch = 0;
 	private sessionId: string | null = null;
 	/** The tab's record ledger (set by the session that owns this coalescer). */
 	private transcriptLog: TranscriptLog | null = null;
@@ -71,6 +73,11 @@ export class StreamMessageCoalescer {
 
 	setTabId(tabId: string | null): void {
 		this.tabId = tabId;
+	}
+
+	setEpochs(engineEpoch: string, tabEpoch: number): void {
+		this.engineEpoch = engineEpoch ?? '';
+		this.tabEpoch = Number.isFinite(tabEpoch) ? tabEpoch : 0;
 	}
 
 	getTabId(): string | null {
@@ -253,6 +260,8 @@ export class StreamMessageCoalescer {
 				sessionId: this.sessionId,
 				seq: null,
 				payload: {
+					engineEpoch: this.engineEpoch,
+					tabEpoch: this.tabEpoch,
 					revision: log.revision(),
 					loadedFrom: log.loadedFrom(),
 					hasEarlier: log.hasEarlier(),
@@ -261,6 +270,25 @@ export class StreamMessageCoalescer {
 				legacy: false,
 			}));
 			return;
+		}
+		const pull = log.consumePull();
+		if (pull) {
+			this.eventSink(new TabEvent({
+				type: 'transcript.pull',
+				tabId: this.tabId,
+				epoch: 0,
+				sessionId: this.sessionId,
+				seq: null,
+				payload: {
+					engineEpoch: this.engineEpoch,
+					tabEpoch: this.tabEpoch,
+					revision: pull.revision,
+					loadedFrom: pull.loadedFrom,
+					hasEarlier: pull.hasEarlier,
+					records: pull.records,
+				},
+				legacy: false,
+			}));
 		}
 		if (changes.upserts.length === 0 && changes.removed.length === 0) return;
 		const ops: Array<Record<string, unknown>> = [];
@@ -273,6 +301,8 @@ export class StreamMessageCoalescer {
 			sessionId: this.sessionId,
 			seq: null,
 			payload: {
+				engineEpoch: this.engineEpoch,
+				tabEpoch: this.tabEpoch,
 				baseRevision: changes.baseRevision,
 				revision: changes.revision,
 				ops,
