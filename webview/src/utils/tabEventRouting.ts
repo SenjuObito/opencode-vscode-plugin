@@ -59,11 +59,11 @@ export function updateBackgroundTab(
  * <p>The transcript owns the merge (text and matching raw blocks), so this only
  * states the fact: a delta arrived for this tab's open turn.</p>
  */
-export function appendDeltaToTab(tab: SessionTabData, delta: string): void {
-  if (!delta) return;
+export function appendDeltaToTab(tab: SessionTabData, _delta: string): void {
+  // The delta is already carried by the record document sent by the host; the
+  // tab only needs to show that a turn is live.
   tab.streamingActive = true;
   tab.loading = true;
-  tab.transcript.appendDelta(delta, tab.transcript.streamingAssistantTurn());
 }
 
 /** Replace a tab's transcript with a host snapshot (background tab). */
@@ -73,9 +73,6 @@ export function applySnapshotToTab(
   live: ClaudeMessage | null = null,
 ): void {
   tab.transcript.applySnapshot(messages, 0, live);
-  // Background tabs keep no delta buffers; discard the boundary flag so a later
-  // foreground read cannot reset the active tab's buffers with it.
-  tab.transcript.consumeCompactionBoundary();
 }
 
 /** Prepend an older page to a tab's transcript. */
