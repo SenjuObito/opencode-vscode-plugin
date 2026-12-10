@@ -62,6 +62,8 @@ export class MessageHandler implements MessageCallback {
 	private streamEndedThisTurn = false;
 	private errorReportedThisTurn = false;
 	private lastReportedError: string | null = null;
+	/** Engine turn identity this handler is currently settling. */
+	private activeTurnID: string | null = null;
 
 	// 流式分段状态（围绕 tool 调用切分 text/thinking）
 	private textSegmentActive = false;
@@ -529,12 +531,15 @@ export class MessageHandler implements MessageCallback {
 	 * host's provisional prompt row to that identity, preserving its content.
 	 */
 	private handleTurnStart(content: string): void {
-		if (!this.transcriptLog || !content) return;
+		if (!content) return;
 		try {
 			const payload = JSON.parse(content) as Record<string, unknown>;
 			const requestId = getString(payload, 'requestId');
 			const turnID = getString(payload, 'turnID');
-			if (!requestId || !turnID) return;
+			if (!turnID) return;
+			this.activeTurnID = turnID;
+			this.transcriptLog?.beginTurn(turnID);
+			if (!this.transcriptLog || !requestId) return;
 			if (this.transcriptLog.adoptPendingUserMessage(requestId, turnID)) {
 				this.notifyTranscriptFact();
 			}
@@ -549,7 +554,14 @@ export class MessageHandler implements MessageCallback {
 			const payload = JSON.parse(content) as Record<string, unknown>;
 			const record = payload?.record;
 			if (record && typeof record === 'object') {
-				if (getString(record, 'role') === 'user') {
+				const role = getString(record, 'role');
+				const recordTurnID = getString(record, 'turnID');
+				// Engines without `[TURN_START]` still get turn scoping: their
+				// first streaming assistant row opens the turn.
+				if (role === 'assistant' && recordTurnID && getString(record, 'status') === 'streaming') {
+					this.transcriptLog.beginTurn(recordTurnID);
+				}
+				if (role === 'user') {
 					const engineId = getString(record, 'id');
 					if (engineId) this.transcriptLog.confirmPendingUserMessage(engineId);
 				}
@@ -777,6 +789,14 @@ export class MessageHandler implements MessageCallback {
 
 		this.ensureRawBlocksConsistency();
 		this.finalizeTurnDuration();
+
+		// Settle the record ledger before the view re-renders: the turn's
+		// terminal status and end time are host facts, not a projection guess.
+		const settleStatus: 'aborted' | 'error' | 'complete' = this.state.getError()
+			? 'error'
+			: 'complete';
+		this.transcriptLog?.settleTurn(this.activeTurnID, settleStatus, Date.now());
+		this.notifyTranscriptFact();
 
 		// 流结束 = 这条 assistant 不再被生成，交回已确认窗口。必须先于
 		// notifyMessageUpdate：视图看到它出现在窗口里，就会把自己持有的草稿
@@ -1255,11 +1275,24 @@ export class MessageHandler implements MessageCallback {
 
 		let sessionId: string | null = null;
 		let reason: string | null = null;
+		let payloadTurnID: string | null = null;
 		try {
-			const obj = JSON.parse(content) as { sessionId?: unknown; sessionID?: unknown; reason?: unknown };
+			const obj = JSON.parse(content) as {
+				sessionId?: unknown;
+				sessionID?: unknown;
+				reason?: unknown;
+				turnID?: unknown;
+				turnId?: unknown;
+			};
 			const rawId = typeof obj.sessionId === 'string' ? obj.sessionId : obj.sessionID;
 			sessionId = typeof rawId === 'string' && rawId.trim() !== '' ? rawId.trim() : null;
 			reason = typeof obj.reason === 'string' ? obj.reason : null;
+			const rawTurn = typeof obj.turnID === 'string' || typeof obj.turnID === 'number'
+				? obj.turnID
+				: obj.turnId;
+			payloadTurnID = typeof rawTurn === 'string' || typeof rawTurn === 'number'
+				? String(rawTurn).trim() || null
+				: null;
 		} catch {
 			// 非 JSON：仍按「本会话回合结束」处理，宁多收尾不漏收尾。
 		}
@@ -1287,6 +1320,13 @@ export class MessageHandler implements MessageCallback {
 				this.state.getError(),
 			);
 		}
+
+		const settleStatus: 'aborted' | 'error' | 'complete' = reason === 'aborted'
+			? 'aborted'
+			: reason === 'error' ? 'error' : 'complete';
+		this.transcriptLog?.settleTurn(this.activeTurnID ?? payloadTurnID, settleStatus, Date.now());
+		this.notifyTranscriptFact();
+		this.activeTurnID = null;
 
 		this.callbackHandler.notifyTurnEnd(content);
 	}

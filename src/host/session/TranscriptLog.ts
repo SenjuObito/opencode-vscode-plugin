@@ -109,6 +109,15 @@ export class TranscriptLog {
 	 * echo and is never used to guess a v2 prompt.
 	 */
 	private readonly pendingPromptByRequestId = new Map<string, string>();
+	/**
+	 * Turns the engine has started but not settled yet.
+	 *
+	 * <p>A record's own `status` only says that one engine message finished, not
+	 * that the prompt turn is over. While a turn is open, its assistant rows are
+	 * kept `streaming` so the view cannot project a final duration from an
+	 * intermediate tool step.</p>
+	 */
+	private readonly openTurns = new Set<string>();
 	private pendingPull: TranscriptRecord[] | null = null;
 	private revisionValue = 0;
 	private deliveredRevision = 0;
@@ -121,6 +130,70 @@ export class TranscriptLog {
 
 	size(): number {
 		return this.order.length;
+	}
+
+	/**
+	 * Mark one prompt turn as open. Its assistant rows stay `streaming` even if
+	 * the engine finishes an intermediate message first.
+	 */
+	beginTurn(turnID: string | null | undefined): void {
+		const id = textOf(turnID);
+		if (id) this.openTurns.add(id);
+	}
+
+	/**
+	 * Settle a prompt turn and write its terminal status/time into every
+	 * assistant row that belongs to it.
+	 *
+	 * <p>This is the host-side fact the view projects its duration from. A
+	 * missing `turnID` falls back to the last still-streaming assistant row so
+	 * engines that do not emit `[TURN_START]` settle on their own stream end.</p>
+	 */
+	settleTurn(
+		turnID: string | null | undefined,
+		status: TranscriptRecord['status'],
+		completedAt: number,
+	): void {
+		let target = textOf(turnID);
+		if (!target) {
+			for (let i = this.order.length - 1; i >= 0; i -= 1) {
+				const record = this.byId.get(this.order[i]);
+				if (record?.role === 'assistant' && record.status === 'streaming') {
+					target = textOf(record.turnID) || record.id;
+					break;
+				}
+			}
+		}
+		if (!target) return;
+
+		const endAt = Math.max(0, completedAt);
+		let changed = false;
+		for (const id of this.order) {
+			const record = this.byId.get(id);
+			if (!record || record.role !== 'assistant') continue;
+			const ownsTurn = record.turnID === target
+				|| record.id === target
+				|| (typeof record.turnId === 'number' && String(record.turnId) === target);
+			if (!ownsTurn) continue;
+			if (record.turnID) this.openTurns.delete(record.turnID);
+			let recordChanged = false;
+			if (record.status === 'streaming'
+				|| (status === 'aborted' && record.status !== 'aborted')
+				|| (status === 'error' && record.status !== 'error')) {
+				record.status = status;
+				recordChanged = true;
+			}
+			if (record.completedAt === 0 && endAt > 0) {
+				record.completedAt = endAt;
+				recordChanged = true;
+			}
+			if (!recordChanged) continue;
+			this.dirtyRemovals.delete(id);
+			this.dirtyUpserts.add(id);
+			changed = true;
+		}
+		this.openTurns.delete(target);
+		if (changed) this.revisionValue += 1;
 	}
 
 	loadedFrom(): number {
@@ -238,24 +311,31 @@ export class TranscriptLog {
 		const id = textOf(record?.id);
 		if (!id) return;
 		const existing = this.byId.get(id);
-		const incoming = {
-			role: textOf(record.role),
-			createdAt: numberOf(record.createdAt),
-			completedAt: numberOf(record.completedAt),
-			status: textOf(record.status),
-		};
+		const turnID = textOf(record.turnID) || existing?.turnID || '';
+		const role = textOf(record.role) || existing?.role || '';
+		const openAssistant = role === 'assistant' && Boolean(turnID) && this.openTurns.has(turnID);
+		// One engine message finishing is not one prompt turn finishing. While
+		// the turn is open, keep its assistant rows streaming so the view never
+		// projects a final duration from an intermediate tool step.
+		const header = openAssistant
+			? { ...record, status: 'streaming' as const, completedAt: 0 }
+			: record;
 		if (existing) {
-			applyHeader(existing, record);
+			if (openAssistant) {
+				existing.status = 'streaming';
+				existing.completedAt = 0;
+			}
+			applyHeader(existing, header);
 		} else {
 			const fresh: TranscriptRecord = {
 				id,
-				role: textOf(record.role),
-				parentID: typeof record.parentID === 'string' ? record.parentID : null,
-				turnID: typeof record.turnID === 'string' ? record.turnID : null,
-				turnId: typeof record.turnId === 'number' ? record.turnId : undefined,
-				createdAt: numberOf(record.createdAt),
-				completedAt: numberOf(record.completedAt),
-				status: normalizeStatus(record.status),
+				role: textOf(header.role),
+				parentID: typeof header.parentID === 'string' ? header.parentID : null,
+				turnID: typeof header.turnID === 'string' ? header.turnID : null,
+				turnId: typeof header.turnId === 'number' ? header.turnId : undefined,
+				createdAt: numberOf(header.createdAt),
+				completedAt: numberOf(header.completedAt),
+				status: normalizeStatus(header.status),
 				model: typeof record.model === 'string' ? record.model : null,
 				tokens: record.tokens && typeof record.tokens === 'object'
 					? record.tokens as Record<string, unknown>
@@ -315,6 +395,7 @@ export class TranscriptLog {
 		this.dirtyRemovals.clear();
 		this.pendingPromptIds.length = 0;
 		this.pendingPromptByRequestId.clear();
+		this.openTurns.clear();
 		this.loadedFromValue = 0;
 		const parsed: TranscriptRecord[] = [];
 		for (const entry of entries ?? []) {
@@ -412,6 +493,7 @@ export class TranscriptLog {
 		this.dirtyRemovals.clear();
 		this.pendingPromptIds.length = 0;
 		this.pendingPromptByRequestId.clear();
+		this.openTurns.clear();
 		this.loadedFromValue = 0;
 		this.hasEarlierValue = false;
 		this.fullReloadPending = true;
@@ -536,8 +618,20 @@ function applyHeader(record: TranscriptRecord, header: Partial<TranscriptRecord>
 	if (typeof header.turnID === 'string') record.turnID = header.turnID;
 	if (typeof header.turnId === 'number') record.turnId = header.turnId;
 	if (typeof header.createdAt === 'number') record.createdAt = header.createdAt;
-	if (typeof header.completedAt === 'number') record.completedAt = header.completedAt;
-	if (header.status) record.status = normalizeStatus(header.status);
+	// A late stateless header must not erase the terminal time the turn
+	// settlement already wrote.
+	if (typeof header.completedAt === 'number') {
+		if (!(header.completedAt === 0 && record.completedAt > 0)) {
+			record.completedAt = header.completedAt;
+		}
+	}
+	if (header.status) {
+		const next = normalizeStatus(header.status);
+		// Once a row is terminal, a late `streaming` header must not reopen it.
+		if (!(next === 'streaming' && record.status !== 'streaming')) {
+			record.status = next;
+		}
+	}
 	if (typeof header.model === 'string') record.model = header.model;
 	if (header.tokens && typeof header.tokens === 'object') {
 		record.tokens = { ...(header.tokens as Record<string, unknown>) };

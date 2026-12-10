@@ -187,6 +187,36 @@ describe('messagesFromRecordDoc', () => {
     expect(messages[1].durationMs).toBe(600);
   });
 
+  it('ignores a synthesized tool row when deciding the segment terminal', () => {
+    const doc = new TranscriptDoc();
+    doc.applyOpen({
+      revision: 1,
+      loadedFrom: 3,
+      hasEarlier: false,
+      records: [
+        record({ id: 'u1', role: 'user', turnID: 'u1', createdAt: 1_000, completedAt: 0, parts: [{ id: 'u1p', type: 'text', text: 'question' }] }),
+        record({ id: 'a1', turnID: 'u1', createdAt: 1_100, completedAt: 0, status: 'streaming', parts: [{ id: 'a1p', type: 'text', text: 'first' }] }),
+        record({
+          id: 'shell:u2',
+          role: 'user',
+          turnID: 'u1',
+          createdAt: 1_200,
+          completedAt: 0,
+          status: 'complete',
+          parts: [
+            { id: 'u2p', type: 'text', text: '!pwd' },
+            { id: 'sh1', type: 'tool', callID: 'sh1', tool: 'bash', state: { status: 'completed', input: { command: 'pwd' }, output: '/tmp' } },
+          ],
+        }),
+      ],
+    });
+
+    const messages = messagesFromRecordDoc(doc);
+
+    expect(messages[1].isStreaming).toBe(true);
+    expect(messages[1].durationMs).toBeUndefined();
+  });
+
   it('keeps the segment streaming when its last record is still streaming', () => {
     const doc = new TranscriptDoc();
     doc.applyOpen({

@@ -295,11 +295,15 @@ function mergeAssistantRecords(
     if (Array.isArray(record.parts)) parts.push(...record.parts);
     completedAt = Math.max(completedAt, numberOf(record.completedAt));
   }
-  // A turn segment is terminal when its last record is terminal. An older
-  // tool-call record can still carry a stale `streaming` marker after the turn
-  // settled; OR-ing all rows would freeze the whole reply and suppress its
-  // duration permanently.
-  const terminalStatus = last?.status ?? 'complete';
+  // Synthesized `:tools` rows are execution cards, not the engine answer. Only
+  // a real assistant row may decide the segment's terminal status; the host has
+  // already kept those rows streaming until the turn settles.
+  const assistantRows = records.filter(
+    (record) => record.role === 'assistant' && !record.id.endsWith(':tools'),
+  );
+  const terminalStatus = assistantRows[assistantRows.length - 1]?.status
+    ?? last?.status
+    ?? 'complete';
   const streaming = terminalStatus === 'streaming';
   const aborted = terminalStatus === 'aborted';
   const errored = terminalStatus === 'error';

@@ -18,7 +18,6 @@ import {
 } from '../toolBlocks';
 import { ContentBlockRenderer } from './ContentBlockRenderer';
 import { formatTime } from '../../utils/helpers';
-import { cardDebugLog } from '../../utils/bridge';
 import { copyToClipboard } from '../../utils/copyUtils';
 import { quoteToChatInput } from '../../utils/quoteUtils';
 import { READ_TOOL_NAMES, EDIT_TOOL_NAMES, BASH_TOOL_NAMES, SEARCH_TOOL_NAMES, AGENT_TOOL_NAMES, isToolName, isNonRenderedToolUse } from '../../utils/toolConstants';
@@ -503,39 +502,12 @@ export const MessageItem = memo(function MessageItem({
   const isLastAssistantMessage = message.type === 'assistant' && isLast;
   const isMessageStreaming = streamingActive && isLastAssistantMessage;
   const isTurnActive = isLastAssistantMessage && (Boolean(loading) || streamingActive);
-  // The footer belongs to this projected message. A completed assistant row
-  // must not be hidden because another turn/tab is still streaming globally.
+  // The record ledger owns the turn terminal: while a turn is open the host
+  // keeps its assistant rows streaming, so `message.isStreaming` is already the
+  // authoritative hide signal. A background stream must not hide the duration
+  // of an already completed row.
   const isAssistantStreamingForFooter = isMessageStreaming && message.isStreaming !== false;
   const isAssistantTurnActiveForFooter = isTurnActive && message.isStreaming !== false;
-  const durationProbeSignatureRef = useRef('');
-  useEffect(() => {
-    if (message.type !== 'assistant') return;
-    const payload = {
-      id: message.id ?? null,
-      turnID: message.__turnID ?? null,
-      durationMs: message.durationMs ?? null,
-      messageIsStreaming: message.isStreaming ?? null,
-      isLast,
-      streamingActive,
-      loading,
-      isAssistantStreamingForFooter,
-      isAssistantTurnActiveForFooter,
-    };
-    const signature = JSON.stringify(payload);
-    if (signature === durationProbeSignatureRef.current) return;
-    durationProbeSignatureRef.current = signature;
-    cardDebugLog('[turn-duration] ui.footer', signature);
-  }, [
-    message.id,
-    message.__turnID,
-    message.durationMs,
-    message.isStreaming,
-    isLast,
-    streamingActive,
-    loading,
-    isAssistantStreamingForFooter,
-    isAssistantTurnActiveForFooter,
-  ]);
 
   // Cache markdown content extraction for better performance
   const markdownContent = useMemo(() => {
