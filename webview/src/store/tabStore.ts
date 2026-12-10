@@ -2,6 +2,7 @@ import type { SessionTabData } from '../components/ChatHeader/types';
 import type { ClaudeMessage } from '../types';
 import type { TabDraft } from './tabDraftStore';
 import { TabTranscript } from './tabTranscript';
+import { messagesFromRecordDoc } from './recordDocAdapter';
 
 type Updater<T> = T | ((previous: T) => T);
 
@@ -222,12 +223,19 @@ export class TabStore {
    * never has to copy a transcript into another piece of state.</p>
    */
   getActiveTabMessages(): ClaudeMessage[] {
-    return this.getActiveTab().transcript.getSnapshot();
+    const tab = this.getActiveTab();
+    return tab.recordDoc?.hasOpened
+      ? messagesFromRecordDoc(tab.recordDoc)
+      : tab.transcript.getSnapshot();
   }
 
-  /** The transcript of one tab. */
+  /** The record document projection for one tab (legacy harness before open). */
   getTabMessages(tabId: string | null | undefined): ClaudeMessage[] {
-    return this.findById(tabId)?.transcript.getSnapshot() ?? [];
+    const tab = this.findById(tabId);
+    if (!tab) return [];
+    return tab.recordDoc?.hasOpened
+      ? messagesFromRecordDoc(tab.recordDoc)
+      : tab.transcript.getSnapshot();
   }
 
   /**
@@ -251,6 +259,28 @@ export class TabStore {
   mutateActiveTranscript(operation: (transcript: TabTranscript) => void): void {
     this.updateActiveTab((tab) => {
       operation(tab.transcript);
+      return { ...tab };
+    });
+  }
+
+  /**
+   * Clear both message owners for a tab.
+   *
+   * <p>The record document is the render source; clearing only the legacy
+   * transcript would leave the previous conversation on screen.</p>
+   */
+  clearTabMessages(tabId: string | null | undefined): boolean {
+    return this.updateTab(tabId, (tab) => {
+      tab.transcript.clear();
+      tab.recordDoc?.reset();
+      return { ...tab };
+    });
+  }
+
+  clearActiveTabMessages(): void {
+    this.updateActiveTab((tab) => {
+      tab.transcript.clear();
+      tab.recordDoc?.reset();
       return { ...tab };
     });
   }

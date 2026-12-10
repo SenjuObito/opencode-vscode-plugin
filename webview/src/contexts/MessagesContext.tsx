@@ -8,6 +8,7 @@ import type { HistoryWindowState } from '../store/historyWindow';
 export const DEFAULT_STATUS = 'ready';
 
 const EMPTY_SUBAGENT_HISTORIES: Record<string, SubagentHistoryResponse> = {};
+const EMPTY_MESSAGES: ClaudeMessage[] = [];
 
 export interface MessagesContextValue {
   /** Read-only projection of the active tab's transcript. */
@@ -171,13 +172,7 @@ export function MessagesProvider({ children }: { children: ReactNode }) {
 
   const messages = (() => {
     const doc = activeTab.recordDoc;
-    if (doc && doc.hasOpened && doc.size() > 0) {
-      return messagesFromRecordDoc(doc, {
-        local: activeTab.transcript.localMessages(),
-        errors: activeTab.transcript.errorMessages(),
-      });
-    }
-    return activeTab.transcript.getSnapshot();
+    return doc && doc.hasOpened ? messagesFromRecordDoc(doc) : EMPTY_MESSAGES;
   })();
   const subagentHistories = activeTab.subagentHistories ?? EMPTY_SUBAGENT_HISTORIES;
   const status = activeTab.status ?? DEFAULT_STATUS;

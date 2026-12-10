@@ -73,6 +73,7 @@ function renderMessageItem(
     detailedOutputEnabled?: boolean;
     isLast?: boolean;
     loading?: boolean;
+    streamingActive?: boolean;
   } = {},
 ) {
   return render(
@@ -81,7 +82,7 @@ function renderMessageItem(
       messageIndex={0}
       messageKey="message-0"
       isLast={options.isLast ?? false}
-      streamingActive={false}
+      streamingActive={options.streamingActive ?? false}
       loading={options.loading ?? false}
       isThinking={false}
       t={t}
@@ -173,6 +174,42 @@ describe('MessageItem copy button visibility', () => {
 });
 
 describe('MessageItem token usage display', () => {
+  it('shows the completed turn duration while a background stream is active', () => {
+    const message: ClaudeMessage = {
+      type: 'assistant',
+      content: 'Hello',
+      durationMs: 16000,
+      isStreaming: false,
+      raw: {
+        message: {
+          content: [{ type: 'text', text: 'Hello' }],
+        },
+      } as any,
+    };
+
+    renderMessageItem(message, { isLast: true, streamingActive: true });
+
+    expect(screen.getByText('0:16')).toBeTruthy();
+  });
+
+  it('hides the duration while the projected message itself is streaming', () => {
+    const message: ClaudeMessage = {
+      type: 'assistant',
+      content: 'Hello',
+      durationMs: 16000,
+      isStreaming: true,
+      raw: {
+        message: {
+          content: [{ type: 'text', text: 'Hello' }],
+        },
+      } as any,
+    };
+
+    renderMessageItem(message, { isLast: true, streamingActive: true });
+
+    expect(screen.queryByText('0:16')).toBeNull();
+  });
+
   it('hides token usage and cost when detailed output is disabled by default', () => {
     const message: ClaudeMessage = {
       type: 'assistant',

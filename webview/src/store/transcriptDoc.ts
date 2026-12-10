@@ -26,6 +26,8 @@ export interface TranscriptRecord {
   id: string;
   role: string;
   parentID?: string | null;
+  /** Prompt identity shared by every assistant record of one user turn. */
+  turnID?: string | null;
   turnId?: number | null;
   createdAt?: number | null;
   completedAt?: number | null;
@@ -208,16 +210,6 @@ export class TranscriptDoc {
 
   records(): TranscriptRecord[] {
     return this.order.map((id) => this.byId.get(id)).filter((record): record is TranscriptRecord => Boolean(record));
-  }
-
-  /** Ids that exist here but not in the legacy list, and the reverse. */
-  difference(legacyIds: Set<string>): { missingInLegacy: string[]; extraInLegacy: string[] } {
-    const missingInLegacy = this.order.filter((id) => !legacyIds.has(id));
-    const extraInLegacy: string[] = [];
-    legacyIds.forEach((id) => {
-      if (!this.byId.has(id)) extraInLegacy.push(id);
-    });
-    return { missingInLegacy, extraInLegacy };
   }
 
   private upsert(record: TranscriptRecord): void {

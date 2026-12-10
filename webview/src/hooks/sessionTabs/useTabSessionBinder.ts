@@ -774,7 +774,7 @@ export function useTabSessionBinder(options: UseTabSessionBinderOptions) {
         currentActive &&
         currentActive.sessionId === null &&
         (!messages || messages.length === 0) &&
-        currentActive.transcript.size() === 0;
+        (currentActive.recordDoc?.size() ?? 0) === 0;
 
       const resolvedTitle = title || t('common.historySession', { defaultValue: '历史会话' });
 
@@ -851,7 +851,7 @@ export function useTabSessionBinder(options: UseTabSessionBinderOptions) {
 
       syncHostActiveTabTo(activeTabIdRef.current);
 
-      mutateTranscript((transcript) => transcript.clear());
+      getTabStore().clearActiveTabMessages();
       restoreScrollState?.(null);
       setLoading?.(false);
       setStreamingActive?.(false);

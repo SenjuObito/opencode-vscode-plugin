@@ -79,6 +79,7 @@ export class TabSender {
 			return { ok: true };
 		}
 
+		session.recordPendingUserMessage(requestId, text);
 		session.send(payload).catch((ex: unknown) => {
 			this.reportError(tabId, `发送失败: ${errorText(ex)}`);
 		});

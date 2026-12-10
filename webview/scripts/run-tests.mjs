@@ -28,7 +28,7 @@ const GROUPS = [
   ['src/components/CollapsibleTextBlock.test.ts'],
   ['src/components/ContextUsageDialog.test.tsx'],
   ['src/components/MarkdownBlock.test.tsx'],
-  ['src/components/MessageAnchorRail.test.ts'],
+  ['src/components/MessageAnchorRail.test.ts', 'src/components/MessageAnchorRail.render.test.ts'],
   ['src/components/MessageList'],
   ['src/components/StatusNoticeBar.test.tsx'],
 ];

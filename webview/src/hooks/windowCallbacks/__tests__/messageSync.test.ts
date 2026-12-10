@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { MutableRefObject } from 'react';
 import type { ClaudeMessage } from '../../../types';
 import {
-  OPTIMISTIC_MESSAGE_TIME_WINDOW,
   getStreamEndHandlingMode,
   getRawUuid,
   getMessageTimestampMs,
@@ -14,16 +12,6 @@ import {
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-const ref = <T>(value: T): MutableRefObject<T> => ({ current: value });
-
-const findLastAssistantIndex = (msgs: ClaudeMessage[]): number =>
-  msgs.reduce((acc, m, i) => (m.type === 'assistant' ? i : acc), -1);
-
-const patchAssistantForStreaming = (msg: ClaudeMessage): ClaudeMessage => ({
-  ...msg,
-  isStreaming: true,
-});
 
 const makeMsg = (
   type: ClaudeMessage['type'],

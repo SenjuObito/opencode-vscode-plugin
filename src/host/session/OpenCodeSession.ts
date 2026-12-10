@@ -120,6 +120,8 @@ export class OpenCodeSession {
 	};
 	/** 当前正在进行的请求 ID，用于精准 abort */
 	private activeRequestId: string | null = null;
+	/** Host prompt row whose provisional identity is still pending. */
+	private pendingUserRecordId: string | null = null;
 	/** This tab's record ledger (engine facts, id-keyed). */
 	private readonly transcriptLog = new TranscriptLog();
 	/** Identity of this session incarnation (updated when the ledger is rebuilt). */
@@ -151,6 +153,7 @@ export class OpenCodeSession {
 		});
 		this.callbackHandler.setCallback(this.adapter);
 		this.adapter.coalescer.setTranscriptLog(this.transcriptLog);
+		this.messageHandler.setTranscriptFactListener(() => this.adapter.coalescer.requestTranscriptPublish());
 		this.adapter.coalescer.setEpochs(this.engineEpoch, 0);
 		this.adapter.coalescer.setErrorTextSupplier(() => {
 			const error = this.state.getError();
@@ -166,6 +169,21 @@ export class OpenCodeSession {
 	/** This tab's record ledger (dual-written while the transport migrates). */
 	getTranscriptLog(): TranscriptLog {
 		return this.transcriptLog;
+	}
+
+	/**
+	 * Write the prompt into the ledger before the engine names it.
+	 *
+	 * <p>The view renders the ledger, so the prompt must exist there when it is
+	 * sent. The engine's user record replaces the provisional row by identity in
+	 * send order; if the engine never echoes, the prompt still keeps its place.</p>
+	 */
+	recordPendingUserMessage(requestId: string | null, text: string): void {
+		if (!text || !text.trim()) return;
+		const id = requestId && requestId.trim() ? `local-${requestId}` : `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+		this.pendingUserRecordId = id;
+		this.transcriptLog.beginPendingUserMessage(id, text, requestId);
+		this.adapter.coalescer.requestTranscriptPublish();
 	}
 
 	getEngineEpoch(): string {
@@ -276,6 +294,11 @@ export class OpenCodeSession {
 		await this.daemon.request('opencode.send', params, {
 			onStart: (requestId) => {
 				this.activeRequestId = requestId;
+				const recordId = this.pendingUserRecordId;
+				if (recordId) {
+					this.transcriptLog.aliasPendingRequest(requestId, recordId);
+					this.pendingUserRecordId = null;
+				}
 			},
 			onLine: (line) => this.processLine(line),
 			onStderr: (stderr) => {
@@ -516,10 +539,12 @@ export class OpenCodeSession {
 		this.messageHandler.finishCompaction(status, options);
 	}
 
-	/** 从历史恢复：全量装入状态并推送 updateMessages。 */
+	/** 从历史恢复：全量装入状态并发布记录文档。 */
 	restoreMessages(messages: unknown[]): void {
 		const seq = this.adapter.coalescer.resetStreamState();
-		this.transcriptLog.reset();
+		// The caller seeds the ledger from the engine page first. A full
+		// re-publish is enough; resetting here used to wipe those records.
+		this.transcriptLog.requestFullReload();
 		this.engineEpoch = crypto.randomUUID();
 		this.adapter.coalescer.setEpochs(this.engineEpoch, 0);
 		this.state.clearMessages();
@@ -527,8 +552,7 @@ export class OpenCodeSession {
 			this.state.addMessage(m as ChatMessage);
 		}
 		this.adapter.notifyMessagesCleared(seq);
-		this.adapter.onMessageUpdate(this.state.getMessageWindow());
-		this.adapter.getCoalescer().flush();
+		this.adapter.coalescer.requestTranscriptPublish();
 
 		// 恢复历史 Token 统计
 		this.republishUsageFromHistory();
@@ -545,7 +569,9 @@ export class OpenCodeSession {
 	prependHistoryMessages(messages: unknown[]): number {
 		const stored = this.state.prependMessages(messages as ChatMessage[]);
 		if (stored.length > 0) {
-			this.adapter.onMessagesPrepended(stored);
+			// The ledger already received the same page via prependEngineEntries;
+			// publish its transcript.pull instead of a legacy snapshot.
+			this.adapter.coalescer.requestTranscriptPublish();
 		}
 		return stored.length;
 	}

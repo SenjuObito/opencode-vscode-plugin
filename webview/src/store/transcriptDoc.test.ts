@@ -157,18 +157,4 @@ describe('TranscriptDoc', () => {
     expect(doc.revision).toBe(5);
     expect(doc.size()).toBe(0);
   });
-
-  it('names differences against the legacy list instead of guessing', () => {
-    const doc = new TranscriptDoc();
-    doc.applyOpen({
-      revision: 1,
-      loadedFrom: 1,
-      hasEarlier: false,
-      records: [record('a', 100), record('b', 200)],
-    });
-
-    const difference = doc.difference(new Set(['a', 'c']));
-    expect(difference.missingInLegacy).toEqual(['b']);
-    expect(difference.extraInLegacy).toEqual(['c']);
-  });
 });

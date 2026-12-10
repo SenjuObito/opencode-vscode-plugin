@@ -38,12 +38,10 @@ export function useTabBarState(options: UseTabBarStateOptions) {
     setCustomSessionTitle,
     updateHistoryTitle,
     revertBoundaryId,
-    taskEvents,
-    filteredFileChanges,
+    contextInfo,
     permissionMode,
     selectedModel,
     reasoningEffort,
-    contextInfo,
     usagePercentage,
     usageUsedTokens,
     usageMaxTokens,
@@ -100,10 +98,13 @@ export function useTabBarState(options: UseTabBarStateOptions) {
     activeTabIdRef.current = activeTabId;
   }, [activeTabId]);
 
-  // Sync the fields the view owns onto the active tab (user choices: model,
-  // mode, effort, usage mirrors). Binding fields are NOT mirrored here: the
-  // tab's `sessionId`/`title`/`isShared` are written by their events and by
-  // activation, so a stale projection can never overwrite them.
+  // Mirror the per-tab choices the view owns (user choices: model, mode,
+  // effort, usage mirrors). Session facts (`taskEvents`, `contextInfo`) are
+  // written by their event owners, and derived outputs (`filteredFileChanges`)
+  // are recomputed from the newly active tab's messages — neither is a window
+  // projection that belongs here. The tab-switch boundary copy is handled by
+  // `saveCurrentTabSnapshot`/`selectTab`, so this effect must never carry a
+  // value that changes identity on every render.
   useEffect(() => {
     setTabs((prev) => {
       const active = prev.find((t) => t.id === activeTabId);
@@ -114,12 +115,9 @@ export function useTabBarState(options: UseTabBarStateOptions) {
       const nextUsageMaxTokens = usageMaxTokens !== undefined ? usageMaxTokens : active.usageMaxTokens;
       if (
         active.revertBoundaryId === revertBoundaryId &&
-        active.taskEvents === taskEvents &&
-        active.filteredFileChanges === filteredFileChanges &&
         active.permissionMode === permissionMode &&
         active.selectedModel === selectedModel &&
         active.reasoningEffort === reasoningEffort &&
-        active.contextInfo === contextInfo &&
         active.usagePercentage === nextUsagePercentage &&
         active.usageUsedTokens === nextUsageUsedTokens &&
         active.usageMaxTokens === nextUsageMaxTokens
@@ -132,12 +130,9 @@ export function useTabBarState(options: UseTabBarStateOptions) {
           return {
             ...tab,
             revertBoundaryId,
-            taskEvents,
-            filteredFileChanges,
             permissionMode,
             selectedModel,
             reasoningEffort,
-            contextInfo,
             usagePercentage: nextUsagePercentage,
             usageUsedTokens: nextUsageUsedTokens,
             usageMaxTokens: nextUsageMaxTokens,
@@ -149,12 +144,9 @@ export function useTabBarState(options: UseTabBarStateOptions) {
   }, [
     activeTabId,
     revertBoundaryId,
-    taskEvents,
-    filteredFileChanges,
     permissionMode,
     selectedModel,
     reasoningEffort,
-    contextInfo,
     usagePercentage,
     usageUsedTokens,
     usageMaxTokens,

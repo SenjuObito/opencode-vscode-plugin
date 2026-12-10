@@ -282,33 +282,12 @@ export class TabTranscript {
    * plain `content` field once attachments are expanded.</p>
    */
   assignProviderId(content: string, uuid: string): void {
-    const matches = (message: ClaudeMessage): boolean => {
-      if (message.type !== 'user' || getRawUuid(message)) return false;
-      if ((message.content ?? '') === content) return true;
-      const rawText = getRawContentBlocks(message.raw)
-        .filter((block) => (block as { type?: string; text?: string })?.type === 'text')
-        .map((block) => String((block as { text?: string }).text ?? ''))
-        .join('\n');
-      return rawText === content;
-    };
-
-    const stamp = (message: ClaudeMessage): ClaudeMessage => {
-      const raw: ClaudeMessage['raw'] =
-        typeof message.raw === 'object' && message.raw
-          ? { ...message.raw, uuid }
-          : {
-              uuid,
-              message: {
-                content: [{ type: 'text' as const, text: message.content || content }],
-              },
-            };
-      return { ...message, raw };
-    };
-
-    const localIndex = this.local.findIndex((entry) => matches(entry.message));
+    const localIndex = this.local.findIndex((entry) => userMessageMatchesContent(entry.message, content));
     if (localIndex >= 0) {
       this.local = this.local.map((entry, index) => (
-        index === localIndex ? { ...entry, providerId: uuid, message: stamp(entry.message) } : entry
+        index === localIndex
+          ? { ...entry, providerId: uuid, message: stampUserMessageUuid(entry.message, uuid, content) }
+          : entry
       ));
       this.snapshot = null;
       return;
@@ -316,8 +295,8 @@ export class TabTranscript {
 
     for (let i = this.order.length - 1; i >= 0; i--) {
       const message = this.byId.get(this.order[i]);
-      if (!message || !matches(message)) continue;
-      this.replaceMessageAt(i, stamp(message));
+      if (!message || !userMessageMatchesContent(message, content)) continue;
+      this.replaceMessageAt(i, stampUserMessageUuid(message, uuid, content));
       return;
     }
   }
@@ -472,6 +451,42 @@ export class TabTranscript {
 
 function contentKey(message: ClaudeMessage): string {
   return `${message.type}|${(message.content ?? '').trim().slice(0, 200)}`;
+}
+
+/**
+ * Does this row carry the prompt the host echoed back?
+ *
+ * <p>The ack can arrive while the bubble is still optimistic (local). Matching
+ * falls back to the raw text blocks because the host echoes the rendered
+ * prompt, which can differ from the plain `content` field once attachments
+ * are expanded.</p>
+ */
+export function userMessageMatchesContent(message: ClaudeMessage, content: string): boolean {
+  if (message.type !== 'user' || getRawUuid(message)) return false;
+  if ((message.content ?? '') === content) return true;
+  const rawText = getRawContentBlocks(message.raw)
+    .filter((block) => (block as { type?: string; text?: string })?.type === 'text')
+    .map((block) => String((block as { text?: string }).text ?? ''))
+    .join('\n');
+  return rawText === content;
+}
+
+/** Stamp the host record id onto a prompt the host just acknowledged. */
+export function stampUserMessageUuid(
+  message: ClaudeMessage,
+  uuid: string,
+  content: string,
+): ClaudeMessage {
+  const raw: ClaudeMessage['raw'] =
+    typeof message.raw === 'object' && message.raw
+      ? { ...message.raw, uuid }
+      : {
+          uuid,
+          message: {
+            content: [{ type: 'text' as const, text: message.content || content }],
+          },
+        };
+  return { ...message, raw };
 }
 
 function providerIdOf(message: ClaudeMessage): string | null {

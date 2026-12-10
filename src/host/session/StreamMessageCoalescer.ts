@@ -99,6 +99,8 @@ export class StreamMessageCoalescer {
 
 	private updateTimer: NodeJS.Timeout | null = null;
 	private heartbeatTimer: NodeJS.Timeout | null = null;
+	private transcriptTimer: NodeJS.Timeout | null = null;
+	private transcriptPublishScheduled = false;
 
 	constructor(target: CoalescerTarget, eventSink?: TabEventSink) {
 		this.target = target;
@@ -189,6 +191,26 @@ export class StreamMessageCoalescer {
 	dispose(): void {
 		this.clearUpdate();
 		this.clearHeartbeat();
+		this.clearTranscriptPublish();
+	}
+
+	/**
+	 * Publish ledger changes without waiting for a legacy snapshot.
+	 *
+	 * <p>A record fact owns its row. The stage must follow the fact, not the
+	 * legacy `updateMessages` cadence: a user prompt has no live assistant row,
+	 * so coupling them made a sent bubble wait for a reply that might never
+	 * arrive.</p>
+	 */
+	requestTranscriptPublish(): void {
+		if (this.target.isDisposed() || this.transcriptPublishScheduled) return;
+		this.transcriptPublishScheduled = true;
+		this.transcriptTimer = setTimeout(() => {
+			this.transcriptTimer = null;
+			this.transcriptPublishScheduled = false;
+			if (this.target.isDisposed()) return;
+			this.publishTranscript();
+		}, 50);
 	}
 
 	// =========================================================================
@@ -451,6 +473,14 @@ export class StreamMessageCoalescer {
 			clearTimeout(this.updateTimer);
 			this.updateTimer = null;
 		}
+	}
+
+	private clearTranscriptPublish(): void {
+		if (this.transcriptTimer) {
+			clearTimeout(this.transcriptTimer);
+			this.transcriptTimer = null;
+		}
+		this.transcriptPublishScheduled = false;
 	}
 }
 

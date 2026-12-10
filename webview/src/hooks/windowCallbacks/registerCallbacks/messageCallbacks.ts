@@ -364,7 +364,8 @@ export function registerMessageCallbacks(
   window.patchMessageUuid = (content, uuid) => {
     if (isActiveTabTransitioning()) return;
     if (!content || !uuid) return;
-    getTabStore().mutateActiveTranscript((transcript) => {
+    const tabStore = getTabStore();
+    tabStore.mutateActiveTranscript((transcript) => {
       transcript.assignProviderId(content, uuid);
     });
   };
@@ -405,7 +406,7 @@ export function registerMessageCallbacks(
         tab.historyWindow = null;
       });
     }
-    getTabStore().mutateActiveTranscript((transcript) => transcript.clear());
+    getTabStore().clearActiveTabMessages();
   };
 
   window.addErrorMessage = (message) => {

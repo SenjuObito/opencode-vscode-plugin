@@ -2,8 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import HistoryView from './components/history/HistoryView';
 import SettingsView from './components/settings';
-import { sendBridgeEvent, sendHostCommand, sendWindowCommand } from './utils/bridge';
+import { sendBridgeEvent, sendHostCommand, sendWindowCommand, cardDebugLog } from './utils/bridge';
 import { createTabId, getTabStore } from './store/tabStore';
+import { messagesFromRecordDoc } from './store/recordDocAdapter';
 import { uploadAttachments } from './utils/attachmentTransport';
 import { expandQuoteTokens } from './components/ChatInputBox/utils/quoteRegistry';
 import { registerHostEvents, unregisterHostEvents } from './utils/hostEventRegistry';
@@ -89,6 +90,42 @@ const App = () => {
     setSseTodos,
     sseTodos,
   } = useMessages();
+
+  // Temporary duration diagnostics: capture the exact facts the projection
+  // receives and what it rendered when a turn is settled. Remove once the
+  // missing-duration path is identified.
+  const durationProbeSignatureRef = useRef('');
+  useEffect(() => {
+    if (streamingActive) return;
+    const tab = getTabStore().getActiveTab();
+    const doc = tab?.recordDoc;
+    if (!doc) return;
+    const records = doc.records()
+      .filter((record) => record.role === 'user' || record.role === 'assistant')
+      .slice(-12)
+      .map((record) => ({
+        id: record.id,
+        role: record.role,
+        turnID: record.turnID ?? null,
+        createdAt: record.createdAt ?? 0,
+        completedAt: record.completedAt ?? 0,
+        status: record.status ?? null,
+        parts: Array.isArray(record.parts) ? record.parts.length : 0,
+      }));
+    const projected = messages
+      .filter((message) => message.type === 'assistant')
+      .slice(-8)
+      .map((message) => ({
+        id: message.id ?? null,
+        turnID: message.__turnID ?? null,
+        durationMs: message.durationMs ?? null,
+        isStreaming: message.isStreaming ?? null,
+      }));
+    const signature = JSON.stringify({ tabId: tab?.id ?? null, records, projected });
+    if (signature === durationProbeSignatureRef.current) return;
+    durationProbeSignatureRef.current = signature;
+    cardDebugLog('[turn-duration] webview.snapshot', signature);
+  }, [messages, streamingActive]);
 
   // task_events live in TaskEventProvider (SubagentContext) so their updates do
   // not re-render every MessagesContext consumer.
@@ -1300,7 +1337,9 @@ const App = () => {
         }}
         onOpenSearch={() => setSearchOpen(true)}
         onExportTab={(tab) => {
-          const tabMessages = tab.id === activeTabId ? messages : tab.transcript.getSnapshot();
+          const tabMessages = tab.id === activeTabId
+            ? messages
+            : (tab.recordDoc ? messagesFromRecordDoc(tab.recordDoc) : []);
           const title = tab.title || t('common.newSession', { defaultValue: '新会话' });
           const md = convertMessagesToMarkdown(tabMessages, title);
           // The host shows the save dialog and writes the file; its success

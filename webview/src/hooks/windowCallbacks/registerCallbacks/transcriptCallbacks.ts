@@ -45,40 +45,12 @@ function docFor(tabId: string | null): TranscriptDoc | null {
   return tab.recordDoc;
 }
 
-function legacyIdsOf(tabId: string | null): Set<string> {
-  const ids = new Set<string>();
-  if (!tabId) return ids;
-  const messages = getTabStore().getTabMessages(tabId);
-  for (const message of messages) {
-    const raw = message?.raw as Record<string, unknown> | undefined;
-    const id = typeof raw?.id === 'string' && raw.id
-      ? raw.id
-      : (typeof raw?.uuid === 'string' ? raw.uuid : undefined);
-    if (id) ids.add(id);
-  }
-  return ids;
-}
-
 /**
- * Report the ledger against the legacy list once per applied frame.
- *
- * <p>During the dual-write phase this is the only consumer: it proves the two
- * representations agree, without letting either drive the UI.</p>
+ * The record document is the sole transcript owner. The legacy-vs-ledger diff
+ * read projected ids, which are synthetic (`turn:`) after aggregation, so it
+ * could never agree with engine ids and only caused full-copy churn. It is
+ * retired with the legacy channel.
  */
-function reportDifference(tabId: string | null, doc: TranscriptDoc): void {
-  const difference = doc.difference(legacyIdsOf(tabId));
-  if (difference.missingInLegacy.length === 0 && difference.extraInLegacy.length === 0) {
-    return;
-  }
-  cardDebugLog('[TranscriptDoc] difference', {
-    tabId,
-    revision: doc.revision,
-    ledger: doc.size(),
-    missingInLegacy: difference.missingInLegacy.slice(0, 5),
-    extraInLegacy: difference.extraInLegacy.slice(0, 5),
-  });
-}
-
 interface OpenChunkState {
   records: TranscriptOpenPayload['records'];
   total: number;
@@ -127,8 +99,7 @@ export function registerTranscriptCallbacks(): void {
         records: acc.records,
       });
       getTabStore().touchTab(tabId);
-      reportDifference(tabId, doc);
-      return;
+        return;
     }
     doc.applyOpen({
       engineEpoch: typeof payload?.engineEpoch === 'string' ? payload.engineEpoch : '',
@@ -140,7 +111,6 @@ export function registerTranscriptCallbacks(): void {
     });
     cardDebugLog('[TranscriptDoc] open', { tabId, revision: doc.revision, records: doc.size() });
     if (tabId) getTabStore().touchTab(tabId);
-    reportDifference(tabId, doc);
   };
 
   const onTranscriptStage = (payload: HostEventPayload | undefined, env?: HostEventEnvelope): void => {
@@ -172,7 +142,6 @@ export function registerTranscriptCallbacks(): void {
     }
     if (outcome === 'stale') return;
     if (tabId) getTabStore().touchTab(tabId);
-    reportDifference(tabId, doc);
   };
 
   const onTranscriptPull = (payload: HostEventPayload | undefined, env?: HostEventEnvelope): void => {
@@ -189,7 +158,6 @@ export function registerTranscriptCallbacks(): void {
       records,
     });
     if (tabId) getTabStore().touchTab(tabId);
-    reportDifference(tabId, doc);
   };
 
   registerHostEvents({

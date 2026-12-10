@@ -134,7 +134,7 @@ export function useSessionManagement({
       setIsThinking(false);
       setStreamingActive(false);
     }
-    mutateTranscript((transcript) => transcript.clear());
+    getTabStore().clearActiveTabMessages();
     // The indicator belongs to the tab that is switching: another tab's reset
     // or a load finishing elsewhere must not hide it.
     getTabStore().setHistoryLoading(transitionTabId, nextSessionId !== null);

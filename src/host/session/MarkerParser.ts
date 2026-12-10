@@ -119,6 +119,13 @@ export function processOutputLine(
 		return;
 	}
 
+	if (line.startsWith('[TURN_START]')) {
+		// Control-plane turn identity: session + request + engine prompt id.
+		// It carries no user content; the host adopts its own pending prompt.
+		callback.onMessage('turn_start', line.substring('[TURN_START]'.length).trim());
+		return;
+	}
+
 	if (line.startsWith('[STREAM_START]')) {
 		callback.onMessage('stream_start', '');
 		return;

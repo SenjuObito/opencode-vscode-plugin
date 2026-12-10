@@ -120,11 +120,12 @@ export const MessageAnchorRail = memo(function MessageAnchorRail({
     }));
   }, [messages, messageKeys, collapsedCount]);
 
-  useEffect(() => {
-    const anchorIds = new Set(anchors.map((anchor) => anchor.id));
-    setActiveAnchorId((current) => current && !anchorIds.has(current) ? null : current);
-    setTooltipAnchorId((current) => current && !anchorIds.has(current) ? null : current);
-  }, [anchors]);
+  // Clamp the stored ids at render time instead of writing state from an
+  // effect. Mirroring `anchors` in an effect re-rendered the rail on every
+  // transcript identity change, which is the update loop this avoids.
+  const anchorIds = useMemo(() => new Set(anchors.map((anchor) => anchor.id)), [anchors]);
+  const effectiveActiveAnchorId = activeAnchorId && anchorIds.has(activeAnchorId) ? activeAnchorId : null;
+  const effectiveTooltipAnchorId = tooltipAnchorId && anchorIds.has(tooltipAnchorId) ? tooltipAnchorId : null;
 
   // Scroll to a specific anchor message
   const scrollToAnchor = useCallback((messageId: string) => {
@@ -146,13 +147,24 @@ export const MessageAnchorRail = memo(function MessageAnchorRail({
     setActiveAnchorId(messageId);
   }, [containerRef, messageNodeMap]);
 
+  // The observer is rebuilt only when the set of anchor ids changes, not on
+  // every array identity: `anchors` is recomputed whenever the transcript
+  // changes, and a stable key keeps the observer from being torn down and
+  // re-observed mid-stream.
+  const anchorKey = useMemo(() => anchors.map((anchor) => anchor.id).join('\u0000'), [anchors]);
+  const anchorsRef = useRef(anchors);
+  useEffect(() => {
+    anchorsRef.current = anchors;
+  }, [anchors]);
+
   // Use IntersectionObserver to track which anchor message is visible.
   // This replaces the old scroll-handler + getBoundingClientRect() loop
   // which caused layout thrashing (N forced layout reads per scroll frame).
   useEffect(() => {
     const container = containerRef.current;
     const nodeMap = messageNodeMap.current;
-    if (!container || !nodeMap || anchors.length === 0) return;
+    const currentAnchors = anchorsRef.current;
+    if (!container || !nodeMap || currentAnchors.length === 0) return;
 
     // Track which anchor IDs are currently intersecting the viewport
     const visibleSet = new Set<string>();
@@ -171,7 +183,7 @@ export const MessageAnchorRail = memo(function MessageAnchorRail({
 
         // Pick the first visible anchor (topmost in DOM order)
         // by iterating anchors in order and checking membership
-        for (const anchor of anchors) {
+        for (const anchor of anchorsRef.current) {
           if (visibleSet.has(anchor.id)) {
             setActiveAnchorId((prev) => (prev === anchor.id ? prev : anchor.id));
             return;
@@ -188,9 +200,9 @@ export const MessageAnchorRail = memo(function MessageAnchorRail({
     );
 
     // Observe all user-message nodes that have anchors
-    const anchorIds = new Set(anchors.map((a) => a.id));
+    const currentIds = new Set(currentAnchors.map((a) => a.id));
     for (const [id, node] of nodeMap) {
-      if (anchorIds.has(id)) {
+      if (currentIds.has(id)) {
         observer.observe(node);
       }
     }
@@ -198,7 +210,7 @@ export const MessageAnchorRail = memo(function MessageAnchorRail({
     return () => {
       observer.disconnect();
     };
-  }, [containerRef, messageNodeMap, anchors]);
+  }, [containerRef, messageNodeMap, anchorKey]);
 
   if (anchors.length === 0) return null;
 
@@ -206,8 +218,8 @@ export const MessageAnchorRail = memo(function MessageAnchorRail({
     <div className="messages-anchor-rail" role="navigation" aria-label="Message anchors">
       <div className="messages-anchor-track" aria-hidden="true" />
       {anchors.map((anchor, index) => {
-        const isActive = activeAnchorId === anchor.id;
-        const showTooltip = tooltipAnchorId === anchor.id && anchor.preview;
+        const isActive = effectiveActiveAnchorId === anchor.id;
+        const showTooltip = effectiveTooltipAnchorId === anchor.id && anchor.preview;
         return (
           <div
             key={anchor.id}

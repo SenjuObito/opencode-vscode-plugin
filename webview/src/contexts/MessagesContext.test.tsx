@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { MessagesProvider, useMessages, DEFAULT_STATUS } from './MessagesContext';
 import { getTabStore, resetTabStore } from '../store/tabStore';
 import { TabTranscript } from '../store/tabTranscript';
+import { TranscriptDoc } from '../store/transcriptDoc';
 import type { SessionTabData } from '../components/ChatHeader/types';
-import type { ClaudeMessage } from '../types';
 import type { ReactNode } from 'react';
 
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -32,15 +32,33 @@ describe('MessagesContext', () => {
     expect(result.current.turnActive).toBe(false);
   });
 
-  it('reflects transcript writes made through mutateTranscript', () => {
-    const { result } = renderHook(() => useMessages(), { wrapper });
-    const next: ClaudeMessage[] = [
-      { type: 'user', content: 'hello', timestamp: '2026-05-07T00:00:00.000Z' },
-    ];
-    act(() => {
-      result.current.mutateTranscript((transcript) => transcript.applySnapshot(next));
+  it('reads the active tab record document, not the legacy transcript', () => {
+    const doc = new TranscriptDoc();
+    doc.applyOpen({
+      revision: 1,
+      loadedFrom: 0,
+      hasEarlier: false,
+      records: [{
+        id: 'u1',
+        role: 'user',
+        createdAt: Date.parse('2026-05-07T00:00:00.000Z'),
+        parts: [{ id: 'p1', type: 'text', text: 'hello' }],
+      }],
     });
-    expect(result.current.messages).toEqual(next);
+    const store = getTabStore();
+    store.setTabs([{
+      id: 'tab-1',
+      sessionId: null,
+      title: 'tab-1',
+      transcript: new TabTranscript(),
+      recordDoc: doc,
+    }]);
+    store.setActiveTabId('tab-1');
+
+    const { result } = renderHook(() => useMessages(), { wrapper });
+    expect(result.current.messages).toHaveLength(1);
+    expect(result.current.messages[0].id).toBe('u1');
+    expect(result.current.messages[0].content).toBe('hello');
   });
 
   it('updates loading / streaming / thinking flags independently', () => {
@@ -137,5 +155,47 @@ describe('MessagesContext', () => {
     expect(result.current.mutateTranscript).toBe(firstSetters.mutateTranscript);
     expect(result.current.setLoading).toBe(firstSetters.setLoading);
     expect(result.current.setStreamingActive).toBe(firstSetters.setStreamingActive);
+  });
+
+  it('shows no messages before the record document opens', () => {
+    const store = getTabStore();
+    store.setTabs([{
+      id: 'tab-1',
+      sessionId: null,
+      title: 'tab-1',
+      transcript: new TabTranscript(),
+    }]);
+    store.setActiveTabId('tab-1');
+
+    const { result } = renderHook(() => useMessages(), { wrapper });
+    expect(result.current.messages).toEqual([]);
+  });
+
+  it('reads the active tab record document, not the legacy transcript', () => {
+    const doc = new TranscriptDoc();
+    doc.applyOpen({
+      revision: 1,
+      loadedFrom: 0,
+      hasEarlier: false,
+      records: [{
+        id: 'u1',
+        role: 'user',
+        createdAt: Date.parse('2026-05-07T00:00:00.000Z'),
+        parts: [{ id: 'p1', type: 'text', text: 'mine' }],
+      }],
+    });
+    const store = getTabStore();
+    store.setTabs([{
+      id: 'tab-1',
+      sessionId: null,
+      title: 'tab-1',
+      transcript: new TabTranscript(),
+      recordDoc: doc,
+    }]);
+    store.setActiveTabId('tab-1');
+
+    const { result } = renderHook(() => useMessages(), { wrapper });
+    expect(result.current.messages).toHaveLength(1);
+    expect(result.current.messages[0].id).toBe('u1');
   });
 });

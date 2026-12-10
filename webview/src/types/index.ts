@@ -100,11 +100,12 @@ export interface ClaudeMessage {
    * be merged. Undefined for history messages loaded from JSONL files.
    */
   __turnId?: number;
+  /** Prompt identity shared by every assistant record of one user turn. */
+  __turnID?: string;
   /** Present only on host-owned compaction records (`type === 'compaction'`). */
   compaction?: CompactionMeta;
   [key: string]: unknown;
 }
-
 
 export interface TodoItem {
   id?: string;

@@ -27,6 +27,7 @@ import {
 import { todoListFromPayload } from '../../../utils/todoShared';
 import { resolveSessionId } from '../../../utils/sessionIdentity';
 import { getTabStore } from '../../../store/tabStore';
+import { messagesFromRecordDoc } from '../../../store/recordDocAdapter';
 
 /**
  * Pour every tool_use_id carried by tool_result blocks inside one message's raw
@@ -316,13 +317,16 @@ export function registerStreamingCallbacks(options: UseWindowCallbacksOptions): 
       window.__deniedToolIds = new Set<string>();
     }
     try {
-      const transcript = getTabStore().getActiveTab().transcript;
-      const interruptedIds = collectUnresolvedToolUseIds(transcript.getSnapshot());
+      const tab = getTabStore().getActiveTab();
+      const doc = tab.recordDoc;
+      const interruptedIds = collectUnresolvedToolUseIds(
+        doc?.hasOpened ? messagesFromRecordDoc(doc) : tab.transcript.getSnapshot(),
+      );
       if (interruptedIds.length === 0) return;
       const denied = window.__deniedToolIds!;
       for (const id of interruptedIds) denied.add(id);
-      // A fresh snapshot reference re-renders the now-denied tool cards.
-      getTabStore().mutateActiveTranscript((current) => current.touch());
+      // A fresh tab reference re-renders the now-denied tool cards.
+      getTabStore().touchTab(tab.id);
     } catch (error) {
       console.error('[Frontend] Failed to finalize unresolved tool ids:', error);
     }
@@ -421,13 +425,16 @@ export function registerStreamingCallbacks(options: UseWindowCallbacksOptions): 
     window.__lastStreamEndedTurnId = endedStreamingTurnId;
     window.__lastStreamEndedAt = Date.now();
 
-    const transcript = getTabStore().getActiveTab().transcript;
+    const activeTab = getTabStore().getActiveTab();
+    const recordDoc = activeTab.recordDoc;
 
-    // Interrupted tools are read from the settled transcript, so a card whose
-    // tool_use never received a result stops spinning instead of outliving the
-    // turn. The denied set is idempotent.
+    // Interrupted tools are read from the settled record document, so a card
+    // whose tool_use never received a result stops spinning instead of
+    // outliving the turn. The denied set is idempotent.
     try {
-      const interruptedIds = collectUnresolvedToolUseIds(transcript.getSnapshot());
+      const interruptedIds = collectUnresolvedToolUseIds(
+        recordDoc?.hasOpened ? messagesFromRecordDoc(recordDoc) : activeTab.transcript.getSnapshot(),
+      );
       const deniedToolIds = window.__deniedToolIds!;
       for (const id of interruptedIds) deniedToolIds.add(id);
     } catch (error) {

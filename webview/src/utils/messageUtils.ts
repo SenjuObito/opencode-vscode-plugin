@@ -683,10 +683,21 @@ export function mergeConsecutiveAssistantMessages(
     const rawBase: ClaudeRawMessage =
       (typeof first.raw === 'object' && first.raw ? { ...(first.raw as ClaudeRawMessage) } : ({} as ClaudeRawMessage));
 
+    const footerSource = [...group].reverse().find((msg) => {
+      if (typeof msg.durationMs === 'number') return true;
+      const raw = typeof msg.raw === 'object' && msg.raw ? msg.raw as Record<string, unknown> : null;
+      return Boolean(raw && ('turnUsage' in raw || 'turnCostUsd' in raw || 'tokens' in raw));
+    }) ?? group[group.length - 1];
+    const footerRaw = typeof footerSource.raw === 'object' && footerSource.raw
+      ? footerSource.raw as Record<string, unknown>
+      : null;
+
     const nextRaw: ClaudeRawMessage = {
       ...rawBase,
       content: combinedBlocks,
       message: rawBase.message ? { ...rawBase.message, content: combinedBlocks } : rawBase.message,
+      ...(footerRaw && footerRaw.turnUsage ? { turnUsage: footerRaw.turnUsage } : {}),
+      ...(footerRaw && typeof footerRaw.turnCostUsd === 'number' ? { turnCostUsd: footerRaw.turnCostUsd } : {}),
     };
 
     const mergedContent = contentParts.join('\n');
@@ -695,6 +706,7 @@ export function mergeConsecutiveAssistantMessages(
       ...first,
       content: mergedContent,
       raw: nextRaw,
+      durationMs: footerSource.durationMs ?? first.durationMs,
       __turnId: first.__turnId,
     };
   };

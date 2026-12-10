@@ -13,6 +13,7 @@ import {
 	JsonObject,
 	JsonArray,
 } from './jsonUtils';
+import { randomUUID } from 'node:crypto';
 import { ChatMessage, MessageType } from './types';
 import { SessionState, createMessage } from './SessionState';
 import { CallbackHandler } from './CallbackHandler';
@@ -42,6 +43,10 @@ export class MessageHandler implements MessageCallback {
 	private readonly state: SessionState;
 	/** Record ledger fed by the engine's own facts (shadow until switched). */
 	private readonly transcriptLog: TranscriptLog | null;
+	/** Wakes the tab's stage publisher after a ledger mutation. */
+	private transcriptFactListener: (() => void) | null = null;
+	/** Stable ledger row id for the running compaction card. */
+	private compactionRecordId: string | null = null;
 	private readonly callbackHandler: CallbackHandler;
 	private readonly messageParser = new MessageParser();
 	private readonly messageMerger = new MessageMerger();
@@ -66,6 +71,15 @@ export class MessageHandler implements MessageCallback {
 		this.state = state;
 		this.callbackHandler = callbackHandler;
 		this.transcriptLog = transcriptLog ?? null;
+	}
+
+	/** Register the tab's sink for "a record fact changed the ledger". */
+	setTranscriptFactListener(listener: (() => void) | null): void {
+		this.transcriptFactListener = listener;
+	}
+
+	private notifyTranscriptFact(): void {
+		this.transcriptFactListener?.();
 	}
 
 	/**
@@ -124,6 +138,9 @@ export class MessageHandler implements MessageCallback {
 		switch (type) {
 			case 'record':
 				this.handleRecord(content);
+				break;
+			case 'turn_start':
+				this.handleTurnStart(content);
 				break;
 			case 'part':
 				this.handlePart(content);
@@ -507,13 +524,37 @@ export class MessageHandler implements MessageCallback {
 
 	// ===== Record-level facts (transcript ledger) =====
 
+	/**
+	 * The daemon named the prompt turn before the engine answered. Move the
+	 * host's provisional prompt row to that identity, preserving its content.
+	 */
+	private handleTurnStart(content: string): void {
+		if (!this.transcriptLog || !content) return;
+		try {
+			const payload = JSON.parse(content) as Record<string, unknown>;
+			const requestId = getString(payload, 'requestId');
+			const turnID = getString(payload, 'turnID');
+			if (!requestId || !turnID) return;
+			if (this.transcriptLog.adoptPendingUserMessage(requestId, turnID)) {
+				this.notifyTranscriptFact();
+			}
+		} catch {
+			// A malformed fact must not fail the turn.
+		}
+	}
+
 	private handleRecord(content: string): void {
 		if (!this.transcriptLog || !content) return;
 		try {
 			const payload = JSON.parse(content) as Record<string, unknown>;
 			const record = payload?.record;
 			if (record && typeof record === 'object') {
+				if (getString(record, 'role') === 'user') {
+					const engineId = getString(record, 'id');
+					if (engineId) this.transcriptLog.confirmPendingUserMessage(engineId);
+				}
 				this.transcriptLog.upsert(record as Record<string, unknown> & { id?: string });
+				this.notifyTranscriptFact();
 			}
 		} catch {
 			// A malformed fact must not fail the turn.
@@ -531,6 +572,7 @@ export class MessageHandler implements MessageCallback {
 				: (typeof (part as Record<string, unknown>).messageID === 'string'
 					? (part as Record<string, unknown>).messageID as string : '');
 			if (messageID) this.transcriptLog.mergePart(messageID, part as Record<string, unknown>);
+			this.notifyTranscriptFact();
 		} catch {
 			// ignore malformed part fact
 		}
@@ -546,6 +588,7 @@ export class MessageHandler implements MessageCallback {
 			const kind = typeof payload.kind === 'string' ? payload.kind : 'text';
 			const text = typeof payload.text === 'string' ? payload.text : '';
 			if (text) this.transcriptLog.appendDelta(messageID, partID, kind, text);
+			this.notifyTranscriptFact();
 		} catch {
 			// ignore malformed delta fact
 		}
@@ -557,6 +600,7 @@ export class MessageHandler implements MessageCallback {
 			const payload = JSON.parse(content) as Record<string, unknown>;
 			const ids = Array.isArray(payload.messageIDs) ? payload.messageIDs : [];
 			this.transcriptLog.remove(ids.filter((id): id is string => typeof id === 'string' && id.length > 0));
+			this.notifyTranscriptFact();
 		} catch {
 			// ignore malformed removal fact
 		}
@@ -1312,9 +1356,10 @@ export class MessageHandler implements MessageCallback {
 		// 压缩，此时压缩后的助手段可能已经开始了，不能再清一次累加器。
 		if (!this.state.hasActiveCompaction()) {
 			this.sealAssistantSegment();
+			this.compactionRecordId = `compaction-${randomUUID()}`;
 		}
-		this.state.beginCompaction(reason, engineId);
-		this.publishCompactionChange();
+		const message = this.state.beginCompaction(reason, engineId);
+		this.publishCompactionChange(message);
 	}
 
 	/** 终态写入（引擎事件或命令面 RPC 结果）。 */
@@ -1329,8 +1374,11 @@ export class MessageHandler implements MessageCallback {
 			startedAt?: number;
 		} = {},
 	): void {
-		this.state.finishCompaction(status, options);
-		this.publishCompactionChange();
+		if (!this.compactionRecordId) {
+			this.compactionRecordId = `compaction-${randomUUID()}`;
+		}
+		const message = this.state.finishCompaction(status, options);
+		this.publishCompactionChange(message);
 	}
 
 	/**
@@ -1346,13 +1394,34 @@ export class MessageHandler implements MessageCallback {
 		this.resetSegmentState();
 	}
 
-	private publishCompactionChange(): void {
+	private publishCompactionChange(message: ChatMessage): void {
 		this.state.updateLastModifiedTime();
-		this.notifyMessageUpdate();
-		// Flush now: the compaction card and the sealed assistant must reach the
-		// view before the first post-compaction delta, otherwise that delta has
-		// no boundary to attach to.
-		this.callbackHandler.flushMessageUpdate();
+		if (!this.transcriptLog) {
+			this.notifyMessageUpdate();
+			// Flush now: the compaction card and the sealed assistant must reach the
+			// view before the first post-compaction delta, otherwise that delta has
+			// no boundary to attach to.
+			this.callbackHandler.flushMessageUpdate();
+			return;
+		}
+		if (!message || !this.compactionRecordId) return;
+		const meta = message.compaction ?? { status: 'in_progress' as const, reason: 'auto' };
+		const failed = meta.status === 'failed';
+		const startedAt = typeof meta.startedAt === 'number' && meta.startedAt > 0
+			? meta.startedAt
+			: message.timestamp;
+		const text = failed ? (meta.error ?? '') : (message.content ?? '');
+		this.transcriptLog.upsert({
+			id: this.compactionRecordId,
+			role: 'compaction',
+			createdAt: startedAt,
+			completedAt: typeof meta.completedAt === 'number' ? meta.completedAt : 0,
+			status: failed ? 'error' : meta.status === 'in_progress' ? 'streaming' : 'complete',
+			summary: true,
+			tokens: meta.tokens ?? null,
+			parts: [{ id: `${this.compactionRecordId}:summary`, type: 'text', text }],
+		});
+		this.notifyTranscriptFact();
 	}
 
 	private parseCompactionPayload(content: string): Record<string, unknown> | null {

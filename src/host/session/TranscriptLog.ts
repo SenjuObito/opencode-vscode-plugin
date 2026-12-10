@@ -25,6 +25,8 @@ export interface TranscriptRecord {
 	id: string;
 	role: string;
 	parentID?: string | null;
+	/** Prompt identity shared by every assistant record of one user turn. */
+	turnID?: string | null;
 	turnId?: number;
 	createdAt: number;
 	completedAt: number;
@@ -48,6 +50,9 @@ function textOf(value: unknown): string {
 	return typeof value === 'string' ? value : '';
 }
 
+/** Part id of the host's provisional prompt text, replaced by engine parts. */
+const SYNTHETIC_PROMPT_PART_ID = 'user-prompt';
+
 function numberOf(value: unknown): number {
 	return typeof value === 'number' && Number.isFinite(value) ? value : 0;
 }
@@ -65,10 +70,12 @@ function recordFromEngineEntry(entry: Record<string, unknown> | null | undefined
 	const created = numberOf(time.created);
 	const completed = numberOf(time.completed);
 	const parts = Array.isArray(entry.parts) ? entry.parts as TranscriptPart[] : [];
+	const role = textOf(info.role) || textOf(info.type);
 	return {
 		id,
-		role: textOf(info.role),
+		role: role === 'shell' ? 'user' : role,
 		parentID: typeof info.parentID === 'string' ? info.parentID : null,
+		turnID: typeof info.turnID === 'string' ? info.turnID : null,
 		createdAt: created,
 		completedAt: completed,
 		status: completed > 0 ? 'complete' : 'streaming',
@@ -89,6 +96,19 @@ export class TranscriptLog {
 	private readonly dirtyUpserts = new Set<string>();
 	private readonly dirtyRemovals = new Set<string>();
 	private fullReloadPending = true;
+	/**
+	 * Prompt rows the host wrote before the engine named them.
+	 *
+	 * <p>Chat is serial per tab, so the oldest unconfirmed prompt pairs with the
+	 * next engine user record. The queue is identity, not text.</p>
+	 */
+	private readonly pendingPromptIds: string[] = [];
+	/**
+	 * Exact send request -> provisional prompt row. The daemon names this link
+	 * on `[TURN_START]`; the array above remains only for the legacy engine
+	 * echo and is never used to guess a v2 prompt.
+	 */
+	private readonly pendingPromptByRequestId = new Map<string, string>();
 	private pendingPull: TranscriptRecord[] | null = null;
 	private revisionValue = 0;
 	private deliveredRevision = 0;
@@ -126,10 +146,104 @@ export class TranscriptLog {
 		return this.byId.get(id);
 	}
 
+	/** Write a prompt row before the engine names it. */
+	beginPendingUserMessage(id: string, content: string, requestId?: string | null): void {
+		if (!id) return;
+		this.pendingPromptIds.push(id);
+		if (requestId) this.pendingPromptByRequestId.set(requestId, id);
+		this.upsertUserMessage(id, content);
+	}
+
+	/**
+	 * Alias the daemon's control-plane request id to the prompt row written by
+	 * the host. The webview request id and the daemon request id are different
+	 * allocations; `[TURN_START]` carries the latter. The host may pass either
+	 * its request id or the prompt row's id.
+	 */
+	aliasPendingRequest(daemonRequestId: string, hostRequestId: string): void {
+		if (!daemonRequestId || !hostRequestId) return;
+		const pendingId = this.pendingPromptByRequestId.get(hostRequestId)
+			?? (this.byId.has(hostRequestId) ? hostRequestId : `local-${hostRequestId}`);
+		if (this.byId.has(pendingId)) {
+			this.pendingPromptByRequestId.set(daemonRequestId, pendingId);
+		}
+	}
+
+	/**
+	 * The daemon named the prompt's turn before the engine answered.
+	 *
+	 * <p>The host owns the prompt row; this moves that row's identity to the
+	 * engine id while preserving its parts and timestamps. No second user
+	 * record is created and no send-order guessing is involved.</p>
+	 */
+	adoptPendingUserMessage(requestId: string, turnID: string): boolean {
+		if (!requestId || !turnID) return false;
+		let pendingId = this.pendingPromptByRequestId.get(requestId);
+		this.pendingPromptByRequestId.delete(requestId);
+		if (!pendingId) pendingId = `local-${requestId}`;
+		const pending = this.byId.get(pendingId);
+		if (!pending) return false;
+		// Remove every alias pointing at this row (daemon id and host id).
+		for (const [key, value] of this.pendingPromptByRequestId) {
+			if (value === pendingId) this.pendingPromptByRequestId.delete(key);
+		}
+		const index = this.pendingPromptIds.indexOf(pendingId);
+		if (index >= 0) this.pendingPromptIds.splice(index, 1);
+		if (pendingId === turnID) {
+			this.upsert({ id: turnID, role: 'user', turnID, status: 'complete' });
+			return true;
+		}
+		if (this.byId.has(turnID)) {
+			this.remove([pendingId]);
+			return true;
+		}
+		const adopted: TranscriptRecord = {
+			...pending,
+			id: turnID,
+			role: 'user',
+			turnID,
+			status: 'complete',
+			parts: pending.parts.map((part) => ({ ...part })),
+		};
+		this.remove([pendingId]);
+		this.upsert(adopted);
+		return true;
+	}
+
+	/** The engine echoed a user record: retire the oldest host prompt row. */
+	confirmPendingUserMessage(engineId: string): void {
+		if (!engineId || this.pendingPromptIds.length === 0) return;
+		if (this.byId.has(engineId)) return;
+		const pendingId = this.pendingPromptIds.shift();
+		if (!pendingId || pendingId === engineId) return;
+		for (const [requestId, value] of this.pendingPromptByRequestId) {
+			if (value === pendingId) this.pendingPromptByRequestId.delete(requestId);
+		}
+		this.remove([pendingId]);
+	}
+
+	upsertUserMessage(id: string, content: string): void {
+		if (!id) return;
+		this.upsert({
+			id,
+			role: 'user',
+			status: 'complete',
+			createdAt: Date.now(),
+			completedAt: 0,
+			parts: [{ id: SYNTHETIC_PROMPT_PART_ID, type: 'text', text: content ?? '' }],
+		});
+	}
+
 	upsert(record: Partial<TranscriptRecord> & { id?: string }): void {
 		const id = textOf(record?.id);
 		if (!id) return;
 		const existing = this.byId.get(id);
+		const incoming = {
+			role: textOf(record.role),
+			createdAt: numberOf(record.createdAt),
+			completedAt: numberOf(record.completedAt),
+			status: textOf(record.status),
+		};
 		if (existing) {
 			applyHeader(existing, record);
 		} else {
@@ -137,6 +251,7 @@ export class TranscriptLog {
 				id,
 				role: textOf(record.role),
 				parentID: typeof record.parentID === 'string' ? record.parentID : null,
+				turnID: typeof record.turnID === 'string' ? record.turnID : null,
 				turnId: typeof record.turnId === 'number' ? record.turnId : undefined,
 				createdAt: numberOf(record.createdAt),
 				completedAt: numberOf(record.completedAt),
@@ -198,6 +313,8 @@ export class TranscriptLog {
 		this.order = [];
 		this.dirtyUpserts.clear();
 		this.dirtyRemovals.clear();
+		this.pendingPromptIds.length = 0;
+		this.pendingPromptByRequestId.clear();
 		this.loadedFromValue = 0;
 		const parsed: TranscriptRecord[] = [];
 		for (const entry of entries ?? []) {
@@ -211,6 +328,7 @@ export class TranscriptLog {
 			const right = b.createdAt > 0 ? b.createdAt : Number.MAX_SAFE_INTEGER;
 			return left - right;
 		});
+		applyTurnIDs(parsed);
 		this.order = parsed.map((record) => record.id);
 		this.loadedFromValue = this.order.length;
 		this.hasEarlierValue = earlier;
@@ -240,6 +358,7 @@ export class TranscriptLog {
 			const right = b.createdAt > 0 ? b.createdAt : Number.MAX_SAFE_INTEGER;
 			return left - right;
 		});
+		applyTurnIDs(fresh);
 		for (const record of fresh) {
 			this.byId.set(record.id, record);
 		}
@@ -291,10 +410,23 @@ export class TranscriptLog {
 		this.order = [];
 		this.dirtyUpserts.clear();
 		this.dirtyRemovals.clear();
+		this.pendingPromptIds.length = 0;
+		this.pendingPromptByRequestId.clear();
 		this.loadedFromValue = 0;
 		this.hasEarlierValue = false;
 		this.fullReloadPending = true;
 		this.revisionValue += 1;
+	}
+
+	/**
+	 * Publish the current records as a full document on the next drain.
+	 *
+	 * <p>Used when a view needs the whole transcript but the ledger itself is
+	 * already seeded (history load or a freshly attached view). Unlike
+	 * {@link reset} this never drops collected records.</p>
+	 */
+	requestFullReload(): void {
+		this.fullReloadPending = true;
 	}
 
 	drainChanges(): TranscriptChanges {
@@ -328,6 +460,7 @@ export class TranscriptLog {
 			id,
 			role: '',
 			parentID: null,
+			turnID: null,
 			createdAt: 0,
 			completedAt: 0,
 			status: 'streaming',
@@ -362,6 +495,36 @@ export class TranscriptLog {
 	}
 }
 
+/**
+ * Recover the prompt link for a history page.
+ *
+ * <p>v2 history is a flat ordered user/assistant stream. The user prompt's
+ * message id is the turn identity, so one deterministic pass stamps every
+ * following assistant row until the next real user prompt. Tool-result-only
+ * user rows belong to the same turn and must not reset it.</p>
+ */
+function applyTurnIDs(records: TranscriptRecord[]): void {
+	let current: string | null = null;
+	for (const record of records) {
+		if (record.role === 'user' && !isToolResultOnlyRecord(record)) {
+			current = record.turnID || record.id;
+			record.turnID = current;
+			continue;
+		}
+		if (record.role === 'assistant' && current && !record.turnID) {
+			record.turnID = current;
+		}
+	}
+}
+
+function isToolResultOnlyRecord(record: TranscriptRecord): boolean {
+	if (record.role !== 'user' || record.parts.length === 0) return false;
+	return record.parts.every((part) => {
+		const type = textOf(part.type);
+		return type === 'tool' || type === 'tool_result';
+	});
+}
+
 function normalizeStatus(status: unknown): TranscriptRecord['status'] {
 	if (status === 'complete' || status === 'aborted' || status === 'error') return status;
 	return 'streaming';
@@ -370,6 +533,7 @@ function normalizeStatus(status: unknown): TranscriptRecord['status'] {
 function applyHeader(record: TranscriptRecord, header: Partial<TranscriptRecord>): void {
 	if (typeof header.role === 'string' && header.role) record.role = header.role;
 	if (typeof header.parentID === 'string') record.parentID = header.parentID;
+	if (typeof header.turnID === 'string') record.turnID = header.turnID;
 	if (typeof header.turnId === 'number') record.turnId = header.turnId;
 	if (typeof header.createdAt === 'number') record.createdAt = header.createdAt;
 	if (typeof header.completedAt === 'number') record.completedAt = header.completedAt;
@@ -383,6 +547,9 @@ function applyHeader(record: TranscriptRecord, header: Partial<TranscriptRecord>
 	if (typeof header.agent === 'string') record.agent = header.agent;
 	// `parts == null` means the engine only sent the header: keep what we have.
 	if (Array.isArray(header.parts)) {
+		if (header.parts.length > 0) {
+			record.parts = record.parts.filter((part) => textOf(part.id) !== SYNTHETIC_PROMPT_PART_ID);
+		}
 		for (const part of header.parts) mergePartInto(record, part);
 	}
 }
