@@ -5,6 +5,7 @@ import { TabId } from '../host/tab/TabId';
 import { TabState } from '../host/tab/TabState';
 import { SessionState } from '../host/session/SessionState';
 import { SessionCallbackAdapter } from '../host/session/SessionCallbackAdapter';
+import { MessageType } from '../host/session/types';
 import type { OpenCodeSession, SendMessagePayload } from '../host/session/OpenCodeSession';
 import type { WebviewChannel } from '../host/router/HandlerContext';
 import type { JsTarget } from '../host/session/SessionCallbackAdapter';
@@ -64,6 +65,13 @@ function makeSessionFactory(): { create: (sink: JsTarget, eventSink?: TabEventSi
 			setCallback: () => {},
 			send: async (payload: SendMessagePayload) => {
 				record.sent.push(payload);
+				// Real sessions write the prompt into the legacy window before the
+				// stream answers; replayTab's snapshot needs that row.
+				state.addMessage({
+					type: MessageType.USER,
+					content: payload.text ?? '',
+					timestamp: Date.now(),
+				});
 			},
 			sendShell: async (command: string) => {
 				record.shells.push(command);

@@ -714,28 +714,7 @@ export class ChatWindow {
 		});
 		// 视图落后于记录账本：用宿主内存里的账本回一份完整文档，不读引擎。
 		this.commandRouter.register('transcript.request', (_cmd, record) => {
-			if (!record) return;
-			const session = record.getSession();
-			if (!session) return;
-			const log = session.getTranscriptLog();
-			log.consumeFullReload();
-			log.drainChanges();
-			record.getEventSink()(new TabEvent({
-				type: 'transcript.open',
-				tabId: record.getTabId().value,
-				epoch: record.getEpoch(),
-				sessionId: record.getSessionIdString(),
-				seq: null,
-				payload: {
-					engineEpoch: session.getEngineEpoch(),
-					tabEpoch: record.getEpoch(),
-					revision: log.revision(),
-					loadedFrom: log.loadedFrom(),
-					hasEarlier: log.hasEarlier(),
-					records: log.records(),
-				},
-				legacy: false,
-			}));
+			if (record) this.republishTranscript(record);
 		});
 		// per-tab 权限模式：webview 切模式时按会话定向写入该 tab。
 		this.commandRouter.register('settings.mode', (cmd, record) => {
@@ -1281,9 +1260,13 @@ export class ChatWindow {
 		// 同时到达，否则视图只能靠位置/文本把它接回列表（重复显示的来源）。
 		const replayWindow = state.getMessageWindow();
 		// The view gets the ledger document, not a legacy window snapshot.
-		session.getTranscriptLog().requireFullReload();
+		// `flush()` only publishes the legacy snapshot, so the record document
+		// must be republished explicitly: `session.cleared` above reset the
+		// view's `TranscriptDoc`, and without this the tab stays empty until
+		// the next engine fact. This mirrors IDEA's `republishTranscript`.
 		coalescer.enqueue(replayWindow.confirmed, state.getWindowBaseIndex(), replayWindow.live);
 		coalescer.flush();
+		this.republishTranscript(record);
 
 		this.publishRecordEvent(record, 'session.bound', { sessionId: state.getSessionId() ?? '' });
 		// 按 tab 的模型 / 权限模式 / 推理力度：切回该 tab 时选择器必须回到它自己的值，
@@ -1306,6 +1289,41 @@ export class ChatWindow {
 		});
 		this.publishReplayLoaded(record);
 		this.publishQueueState(record);
+	}
+
+	/**
+	 * Push a tab's record ledger as a full document.
+	 *
+	 * <p>The answer to {@code transcript.request} and the replay path after
+	 * {@code session.cleared}. The source is the host's ledger, so a view that
+	 * reloaded or fell behind is restored without an engine read.</p>
+	 */
+	private republishTranscript(record: TabRecord): void {
+		const session = record.getSession();
+		if (!session) return;
+		// Older session implementations (and lightweight tests) may not own a
+		// record ledger yet; there is nothing to republish in that case.
+		const log = typeof session.getTranscriptLog === 'function' ? session.getTranscriptLog() : null;
+		if (!log) return;
+		// A full copy supersedes whatever stage was pending.
+		log.consumeFullReload();
+		log.drainChanges();
+		record.getEventSink()(new TabEvent({
+			type: 'transcript.open',
+			tabId: record.getTabId().value,
+			epoch: record.getEpoch(),
+			sessionId: record.getSessionIdString(),
+			seq: null,
+			payload: {
+				engineEpoch: session.getEngineEpoch(),
+				tabEpoch: record.getEpoch(),
+				revision: log.revision(),
+				loadedFrom: log.loadedFrom(),
+				hasEarlier: log.hasEarlier(),
+				records: log.records(),
+			},
+			legacy: false,
+		}));
 	}
 
 	/**
