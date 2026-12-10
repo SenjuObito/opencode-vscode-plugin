@@ -258,6 +258,14 @@ export class OpenCodeSession {
 		if (this.state.trimMessagesFromRevertBoundary()) {
 			logDiagnostic('[Revert] Trimmed session state from the revert boundary before send');
 		}
+		// The prompt consumes the staged revert. Clear the host-side fact in the
+		// same boundary as the trim and notify the webview before the new message
+		// list goes out; otherwise a later snapshot still carries the old
+		// boundary and the placeholder bar reappears.
+		if (this.state.getRevertState()) {
+			this.state.setRevertState(null);
+			this.adapter.onRevertStateUpdate(false);
+		}
 		const userMessage = buildUserMessage(payload.text, payload.attachments);
 		this.state.addMessage(userMessage);
 		this.state.setError(null);

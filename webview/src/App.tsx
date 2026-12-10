@@ -938,7 +938,7 @@ const App = () => {
     // Use the ref to avoid a stale closure: this callback is invoked from the
     // submit path where the `revertBoundaryId` state may not have caught up.
     const boundaryId = revertBoundaryIdRef.current;
-    if (!hasRevertStateRef.current) return;
+    if (!hasRevertStateRef.current && !boundaryId) return;
     let idx = -1;
     if (boundaryId) {
       idx = messages.findIndex((m) => getMessageId(m) === boundaryId);
@@ -956,12 +956,15 @@ const App = () => {
       getTabStore().mutateActiveTranscript((transcript) => {
         transcript.truncateAt(idx);
       });
-      const activeTabId = getTabStore().getActiveTabId();
-      if (activeTabId) {
-        getTabStore().updateTab(activeTabId, (tab) => {
-          tab.revertBoundaryId = null;
-        });
-      }
+    }
+    // The boundary is consumed even when the local transcript no longer holds
+    // the message (the host already trimmed it). Clear the per-tab copy
+    // unconditionally so a tab snapshot cannot restore the old bar.
+    const activeTabId = getTabStore().getActiveTabId();
+    if (activeTabId) {
+      getTabStore().updateTab(activeTabId, (tab) => {
+        tab.revertBoundaryId = null;
+      });
     }
     applyRevertState(false);
   }, [messages, getMessageId, applyRevertState]);
@@ -1088,6 +1091,7 @@ const App = () => {
     // 依赖发送时刻的 registry），附件先按**当前 tab** 上传，宿主只收 id。
     // 之后由宿主的单消费者决定立即发还是等本 tab 的 turn 结束——webview 不再
     // 读 loading 判断，也不会在切 tab 后用别的会话/模型/附件发送。
+    consumeRevertBoundary();
     const expanded = expandQuoteTokens(content).replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
     if (!expanded && !hasAttachments) return;
     const tabId = getTabStore().getActiveTabId();
@@ -1149,6 +1153,7 @@ const App = () => {
     addToast,
     t,
     handleBuiltinCommand,
+    consumeRevertBoundary,
   ]);
 
   // ── Chat-view computations (stage 5 of TASK-P1-01) ──
