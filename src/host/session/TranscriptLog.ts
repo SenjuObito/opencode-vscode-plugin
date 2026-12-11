@@ -387,6 +387,24 @@ export class TranscriptLog {
 		if (changed) this.revisionValue += 1;
 	}
 
+	/**
+	 * Drop a revert boundary and every record after it.
+	 *
+	 * The engine deletes the reverted tail when a staged v2 revert is committed
+	 * or when a v1 prompt starts. Applying that fact only to the legacy message
+	 * list leaves the ledger (the view's render source) holding the voided
+	 * rows, so clearing the boundary makes the old cards reappear. A boundary
+	 * that is not in this ledger is a no-op: the authoritative message.removed
+	 * or a full document will correct the view.
+	 */
+	trimFrom(boundaryId: string): boolean {
+		if (!boundaryId) return false;
+		const index = this.order.indexOf(boundaryId);
+		if (index < 0) return false;
+		this.remove(this.order.slice(index));
+		return true;
+	}
+
 	/** Seed the ledger from a cold history page (engine entries). */
 	resetFromEngineEntries(entries: Array<Record<string, unknown>> | null | undefined, earlier: boolean): void {
 		this.byId.clear();

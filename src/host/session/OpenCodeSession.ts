@@ -216,7 +216,7 @@ export class OpenCodeSession {
 	/**
 	 * 发送一条消息。non-blocking；结果经流管道异步回传 webview。
 	 */
-	async send(payload: SendMessagePayload): Promise<void> {
+	async send(payload: SendMessagePayload, requestId: string | null = null): Promise<void> {
 		const text = payload.text ?? '';
 		const cwd = this.state.getCwd() ?? this.context.resolveEffectiveWorkingDirectory() ?? undefined;
 
@@ -255,8 +255,16 @@ export class OpenCodeSession {
 		// 执行 cleanup（从边界消息起全部删除），本地先裁掉同样的范围，随后推给前端的
 		// 快照才不会把已作废的那一轮带回去 —— 否则它们会先「复活」闪现，直到
 		// message.removed 到达才消失。
+		const revertBoundaryId = this.state.getRevertState()?.messageID;
 		if (this.state.trimMessagesFromRevertBoundary()) {
 			logDiagnostic('[Revert] Trimmed session state from the revert boundary before send');
+		}
+		// The ledger is the view's render source. Without the same trim, clearing
+		// the boundary exposes the stale rows and the old cards reappear. Publish
+		// immediately instead of waiting for the next stream delta.
+		if (revertBoundaryId && this.transcriptLog.trimFrom(revertBoundaryId)) {
+			logDiagnostic('[Revert] Trimmed transcript ledger from the revert boundary before send');
+			this.adapter.coalescer.requestTranscriptPublish();
 		}
 		// The prompt consumes the staged revert. Clear the host-side fact in the
 		// same boundary as the trim and notify the webview before the new message
@@ -266,6 +274,10 @@ export class OpenCodeSession {
 			this.state.setRevertState(null);
 			this.adapter.onRevertStateUpdate(false);
 		}
+		// The current prompt is a new fact, not part of the old turn the revert
+		// trim just removed. Write its ledger row only after the trim, or the
+		// trim would delete the row for this very send.
+		this.recordPendingUserMessage(requestId, text);
 		const userMessage = buildUserMessage(payload.text, payload.attachments);
 		this.state.addMessage(userMessage);
 		this.state.setError(null);

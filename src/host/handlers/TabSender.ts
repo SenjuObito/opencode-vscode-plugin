@@ -79,12 +79,9 @@ export class TabSender {
 			return { ok: true };
 		}
 
-		// The ledger prompt row is optional for session implementations that
-		// predate the record protocol; the send itself must still go through.
-		if (typeof session.recordPendingUserMessage === 'function') {
-			session.recordPendingUserMessage(requestId, text);
-		}
-		session.send(payload).catch((ex: unknown) => {
+		// The session writes the ledger prompt row inside send(), after the
+		// revert trim, so the trim cannot delete the message being sent now.
+		session.send(payload, requestId).catch((ex: unknown) => {
 			this.reportError(tabId, `发送失败: ${errorText(ex)}`);
 		});
 		return { ok: true };

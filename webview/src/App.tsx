@@ -929,37 +929,14 @@ const App = () => {
   } = useMessageQueue();
 
   /**
-   * 发送真实消息前消费 revert 边界。与 opencode 服务端语义一致：
-   * prompt/command/shell/summarize 都会先执行 revert.cleanup——从边界消息起
-   * 连同自身全部删除（无 partID）并清除 revert 指针。本地同步截断，避免
-   * 占位条滞留、以及清除边界后被撤销的旧消息"复活"。
+   * 发送真实消息前消费 revert 边界。消息事实归宿主：宿主会从 transcript
+   * ledger 裁掉边界及其之后的消息，并发布 `transcript.stage` drop。webview
+   * 只清 UI 边界，避免清掉边界后暴露本地残留的旧消息。
    */
   const consumeRevertBoundary = useCallback(() => {
     // Use the ref to avoid a stale closure: this callback is invoked from the
     // submit path where the `revertBoundaryId` state may not have caught up.
-    const boundaryId = revertBoundaryIdRef.current;
-    if (!hasRevertStateRef.current && !boundaryId) return;
-    let idx = -1;
-    if (boundaryId) {
-      idx = messages.findIndex((m) => getMessageId(m) === boundaryId);
-    }
-    if (idx < 0) {
-      for (let i = messages.length - 1; i >= 0; i--) {
-        const m = messages[i];
-        if (m.type === 'user' && !m.content?.includes('[tool_result]')) {
-          idx = i;
-          break;
-        }
-      }
-    }
-    if (idx >= 0) {
-      getTabStore().mutateActiveTranscript((transcript) => {
-        transcript.truncateAt(idx);
-      });
-    }
-    // The boundary is consumed even when the local transcript no longer holds
-    // the message (the host already trimmed it). Clear the per-tab copy
-    // unconditionally so a tab snapshot cannot restore the old bar.
+    if (!hasRevertStateRef.current && !revertBoundaryIdRef.current) return;
     const activeTabId = getTabStore().getActiveTabId();
     if (activeTabId) {
       getTabStore().updateTab(activeTabId, (tab) => {
@@ -967,7 +944,7 @@ const App = () => {
       });
     }
     applyRevertState(false);
-  }, [messages, getMessageId, applyRevertState]);
+  }, [applyRevertState]);
 
   // ── /compact 确认门：压缩不可撤销，先弹确认框，用户确认后才入队 ──
   const doCompact = useCallback(() => {

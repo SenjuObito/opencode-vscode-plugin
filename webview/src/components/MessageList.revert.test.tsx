@@ -132,6 +132,59 @@ describe('MessageList Undo/Redo/Fork Revert Slicing', () => {
     expect(screen.queryByTestId('reverted-messages-container')).toBeNull();
   });
 
+  it('removes the expanded card after the host drops the revert tail', () => {
+    const endRef = createRef<HTMLDivElement>();
+    const { rerender } = render(
+      <MessageList
+        messages={sampleMessages}
+        messageKeys={['k1', 'k2', 'k3', 'k4']}
+        streamingActive={false}
+        isThinking={false}
+        turnActive={false}
+        loading={false}
+        loadingStartTime={null}
+        t={t}
+        getMessageText={getTestText}
+        getContentBlocks={getTestBlocks}
+        findToolResult={noopFindToolResult}
+        extractMarkdownContent={getTestMd}
+        messagesEndRef={endRef}
+        revertBoundaryId="msg_u2"
+        onRestore={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'chat.revertExpand' }));
+    expect(screen.getByTestId('reverted-messages-container')).toBeTruthy();
+
+    // The host trims the ledger at the boundary and publishes a stage drop:
+    // the view receives a shorter message list and no revert boundary.
+    rerender(
+      <MessageList
+        messages={sampleMessages.slice(0, 2)}
+        messageKeys={['k1', 'k2']}
+        streamingActive={false}
+        isThinking={false}
+        turnActive={false}
+        loading={false}
+        loadingStartTime={null}
+        t={t}
+        getMessageText={getTestText}
+        getContentBlocks={getTestBlocks}
+        findToolResult={noopFindToolResult}
+        extractMarkdownContent={getTestMd}
+        messagesEndRef={endRef}
+        revertBoundaryId={null}
+        onRestore={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByTestId('revert-placeholder-bar')).toBeNull();
+    expect(screen.queryByTestId('reverted-messages-container')).toBeNull();
+    expect(screen.queryByText('Turn 2 user question to be undone')).toBeNull();
+    expect(screen.queryByText('Turn 2 assistant answer to be undone')).toBeNull();
+  });
+
   it('uses fallback heuristics when live messages do not carry exact msg_xxx ID', () => {
     const liveMessages: ClaudeMessage[] = [
       { type: 'user', content: 'Turn 1 user' },
