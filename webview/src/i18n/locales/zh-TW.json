@@ -30,6 +30,9 @@
     "moreSessions": "更多會話"
   },
   "chat": {
+    "openSourceBanner": "本專案保證100%開源和免費（謹防盜版項目）",
+    "openSourceBannerStar": "點個 Star",
+    "openSourceBannerStarAria": "前往 GitHub 點 Star",
     "sendMessage": "給 {{provider}} 發送訊息",
     "createNewSession": "建立新會話",
     "confirmInterrupt": "目前正在對話中，建立新會話將中斷目前對話，是否繼續？",
@@ -1642,6 +1645,7 @@
     "attachment": "附件"
   },
   "changelog": {
+    "announcements": "公告",
     "title": "版本更新",
     "close": "知道了",
     "page": "{{current}} / {{total}}",

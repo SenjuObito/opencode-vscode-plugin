@@ -1,7 +1,17 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ChangelogDialog from './ChangelogDialog';
 import type { ChangelogEntry } from '../version/changelog';
+import {
+  ANNOUNCEMENT_LOCALES,
+  type AnnouncementEntry,
+  type AnnouncementText,
+} from '../version/announcements';
+import { openBrowser } from '../utils/bridge';
+
+vi.mock('../utils/bridge', () => ({
+  openBrowser: vi.fn(),
+}));
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -16,6 +26,11 @@ const entry: ChangelogEntry = {
   date: '2026-09-01',
   content: { en: '## Features\n- A', zh: '## 新功能\n- 甲' },
 };
+
+const text = (value: string): AnnouncementText =>
+  Object.fromEntries(
+    ANNOUNCEMENT_LOCALES.map((locale) => [locale, value]),
+  ) as AnnouncementText;
 
 describe('ChangelogDialog empty / out-of-range entries', () => {
   // React logs render errors to console.error; keep the run readable.
@@ -65,5 +80,94 @@ describe('ChangelogDialog empty / out-of-range entries', () => {
     render(<ChangelogDialog isOpen onClose={() => {}} entries={[entry]} />);
     expect(screen.getByText('v1.2.0')).toBeTruthy();
     expect(screen.getByText('2026-09-01')).toBeTruthy();
+  });
+});
+
+describe('ChangelogDialog announcements and star banner', () => {
+  const announcement: AnnouncementEntry = {
+    id: 'welcome',
+    title: text('欢迎'),
+    content: text('- 项目已开源'),
+    actions: [
+      {
+        kind: 'external',
+        url: 'https://example.com/announcement',
+        label: text('了解详情'),
+      },
+      { kind: 'support', label: text('赞赏一杯奶茶') },
+    ],
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('shows announcements on the first page and release notes on the second', () => {
+    render(
+      <ChangelogDialog
+        isOpen
+        onClose={() => {}}
+        entries={[entry]}
+        announcements={[announcement]}
+        onOpenSupportPage={vi.fn()}
+      />,
+    );
+
+    // Page 0 is the announcement page: the release notes must not be visible.
+    expect(screen.getByText('欢迎')).toBeTruthy();
+    expect(screen.getByText('项目已开源')).toBeTruthy();
+    expect(screen.queryByText('v1.2.0')).toBeNull();
+
+    fireEvent.click(screen.getByLabelText('Next version'));
+
+    expect(screen.queryByText('欢迎')).toBeNull();
+    expect(screen.getByText('v1.2.0')).toBeTruthy();
+    expect(screen.getByText('2026-09-01')).toBeTruthy();
+  });
+
+  it('opens an external announcement action through the bridge', () => {
+    render(
+      <ChangelogDialog
+        isOpen
+        onClose={() => {}}
+        entries={[entry]}
+        announcements={[announcement]}
+        onOpenSupportPage={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByText('了解详情'));
+    expect(openBrowser).toHaveBeenCalledWith('https://example.com/announcement');
+  });
+
+  it('opens the support page for a support action', () => {
+    const onOpenSupportPage = vi.fn();
+    render(
+      <ChangelogDialog
+        isOpen
+        onClose={() => {}}
+        entries={[entry]}
+        announcements={[announcement]}
+        onOpenSupportPage={onOpenSupportPage}
+      />,
+    );
+
+    fireEvent.click(screen.getByText('赞赏一杯奶茶'));
+    expect(onOpenSupportPage).toHaveBeenCalledTimes(1);
+    expect(openBrowser).not.toHaveBeenCalled();
+  });
+
+  it('hides the support action when no support page handler is provided', () => {
+    render(
+      <ChangelogDialog
+        isOpen
+        onClose={() => {}}
+        entries={[entry]}
+        announcements={[announcement]}
+      />,
+    );
+
+    expect(screen.queryByText('赞赏一杯奶茶')).toBeNull();
+    expect(screen.getByText('了解详情')).toBeTruthy();
   });
 });

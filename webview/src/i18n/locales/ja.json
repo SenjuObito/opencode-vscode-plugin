@@ -30,6 +30,9 @@
     "moreSessions": "その他のセッション"
   },
   "chat": {
+    "openSourceBanner": "このプロジェクトは100%オープンソースかつ無料を保証します（海賊版プロジェクトにご注意ください）",
+    "openSourceBannerStar": "Star",
+    "openSourceBannerStarAria": "GitHub でリポジトリを開いてスター",
     "sendMessage": "{{provider}}にメッセージを送信",
     "createNewSession": "新規セッションを作成",
     "confirmInterrupt": "会話が進行中です。新規セッションを作成すると中断されます。続行しますか?",
@@ -1624,6 +1627,7 @@
     "attachment": "添付ファイル"
   },
   "changelog": {
+    "announcements": "お知らせ",
     "title": "更新情報",
     "close": "了解",
     "page": "{{current}} / {{total}}"

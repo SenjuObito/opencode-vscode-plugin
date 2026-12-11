@@ -1,7 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UIStateProvider, useUIState } from './UIStateContext';
+import { APP_VERSION } from '../version/version';
+import { getLastSeenChangelogVersion, resetChangelogState } from '../version/announcements';
 
 describe('UIStateContext Toast management', () => {
   const wrapper = ({ children }: { children: ReactNode }) => (
@@ -56,5 +58,56 @@ describe('UIStateContext Toast management', () => {
     });
 
     expect(result.current.toasts).toHaveLength(0);
+  });
+});
+
+describe('UIStateContext changelog auto-open', () => {
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <UIStateProvider>{children}</UIStateProvider>
+  );
+
+  beforeEach(() => {
+    resetChangelogState();
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    resetChangelogState();
+  });
+
+  it('opens the changelog after the startup delay when the version is unseen', () => {
+    const { result } = renderHook(() => useUIState(), { wrapper });
+
+    expect(result.current.showChangelogDialog).toBe(false);
+
+    act(() => {
+      vi.advanceTimersByTime(700);
+    });
+
+    expect(result.current.showChangelogDialog).toBe(true);
+  });
+
+  it('records the version on close and stays closed on the next mount', () => {
+    const first = renderHook(() => useUIState(), { wrapper });
+
+    act(() => {
+      vi.advanceTimersByTime(700);
+    });
+    expect(first.result.current.showChangelogDialog).toBe(true);
+
+    act(() => {
+      first.result.current.closeChangelogDialog();
+    });
+
+    expect(first.result.current.showChangelogDialog).toBe(false);
+    expect(getLastSeenChangelogVersion()).toBe(APP_VERSION);
+    first.unmount();
+
+    const second = renderHook(() => useUIState(), { wrapper });
+    act(() => {
+      vi.advanceTimersByTime(700);
+    });
+    expect(second.result.current.showChangelogDialog).toBe(false);
   });
 });

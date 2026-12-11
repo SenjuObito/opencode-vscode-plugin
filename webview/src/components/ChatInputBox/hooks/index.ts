@@ -9,6 +9,7 @@ export { useKeyboardNavigation } from './useKeyboardNavigation.js';
 export { useIMEComposition } from './useIMEComposition.js';
 export { usePasteAndDrop } from './usePasteAndDrop.js';
 export { useGlobalCallbacks } from './useGlobalCallbacks.js';
+export { useOpenSourceBannerState } from './useOpenSourceBannerState.js';
 export { useInputHistory } from './useInputHistory.js';
 export {
   HISTORY_STORAGE_KEY,

@@ -1,6 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ChangelogEntry } from '../version/changelog';
+import {
+  ANNOUNCEMENT_LOCALES,
+  type AnnouncementEntry,
+  type AnnouncementLocale,
+  type AnnouncementText,
+} from '../version/announcements';
+import { openBrowser } from '../utils/bridge';
 
 interface ChangelogDialogProps {
   isOpen: boolean;
@@ -9,6 +16,13 @@ interface ChangelogDialogProps {
   initialPage?: number;
   loading?: boolean;
   error?: string;
+  /**
+   * Hand-written announcements. When present they form the first page and the
+   * release notes start on the second page.
+   */
+  announcements?: AnnouncementEntry[];
+  /** Opens the plugin's support page (Settings → Community). */
+  onOpenSupportPage?: () => void;
 }
 
 /**
@@ -18,6 +32,33 @@ interface ChangelogDialogProps {
 function prefersChineseChangelog(language: string | undefined): boolean {
   if (!language) return false;
   return language === 'zh' || language === 'zh-TW' || language.startsWith('zh-') || language.startsWith('zh_');
+}
+
+/** Map an i18n language tag to a locale that has announcement text. */
+function resolveAnnouncementLocale(language: string | undefined): AnnouncementLocale {
+  if (!language) return 'en';
+  const normalized = language.replace('_', '-').toLowerCase();
+  if (normalized === 'zh-tw' || normalized === 'zh-hk' || normalized === 'zh-hant') return 'zh-TW';
+  if (normalized === 'pt-br' || normalized === 'pt') return 'pt-BR';
+  const base = normalized.split('-')[0];
+  if (base === 'zh') return 'zh';
+  return (ANNOUNCEMENT_LOCALES as readonly string[]).includes(base)
+    ? (base as AnnouncementLocale)
+    : 'en';
+}
+
+/**
+ * Pick the announcement text for the active language. The record type requires
+ * every supported locale, so this never should need the English fallback; the
+ * fallback only keeps the dialog from rendering blank if a future entry is
+ * malformed at runtime.
+ */
+function resolveAnnouncementText(
+  text: AnnouncementText | undefined,
+  language: string | undefined,
+): string {
+  if (!text) return '';
+  return text[resolveAnnouncementLocale(language)] || text.en;
 }
 
 /**
@@ -141,9 +182,15 @@ const ChangelogDialog = ({
   initialPage = 0,
   loading = false,
   error,
+  announcements = [],
+  onOpenSupportPage,
 }: ChangelogDialogProps) => {
   const { t, i18n } = useTranslation();
   const [currentPage, setCurrentPage] = useState(initialPage);
+  const bodyRef = useRef<HTMLDivElement>(null);
+
+  const hasAnnouncements = announcements.length > 0;
+  const totalPages = entries.length + (hasAnnouncements ? 1 : 0);
 
   // Reset page when dialog opens
   useEffect(() => {
@@ -159,10 +206,17 @@ const ChangelogDialog = ({
   useEffect(() => {
     if (currentPage < 0) {
       setCurrentPage(0);
-    } else if (entries.length > 0 && currentPage > entries.length - 1) {
-      setCurrentPage(entries.length - 1);
+    } else if (totalPages > 0 && currentPage > totalPages - 1) {
+      setCurrentPage(totalPages - 1);
     }
-  }, [currentPage, entries.length]);
+  }, [currentPage, totalPages]);
+
+  // A page can be much taller than the dialog; always start it at the top.
+  useEffect(() => {
+    if (isOpen && bodyRef.current) {
+      bodyRef.current.scrollTop = 0;
+    }
+  }, [isOpen, currentPage]);
 
   // Keyboard navigation
   useEffect(() => {
@@ -180,24 +234,25 @@ const ChangelogDialog = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, entries.length, onClose]);
+  }, [isOpen, totalPages, onClose]);
 
   const handlePrev = useCallback(() => {
     setCurrentPage(prev => Math.max(0, prev - 1));
   }, []);
 
   const handleNext = useCallback(() => {
-    // entries.length === 0 must not produce a negative page index.
-    setCurrentPage(prev => (entries.length > 0 ? Math.min(entries.length - 1, prev + 1) : 0));
-  }, [entries.length]);
+    // totalPages === 0 must not produce a negative page index.
+    setCurrentPage(prev => (totalPages > 0 ? Math.min(totalPages - 1, prev + 1) : 0));
+  }, [totalPages]);
 
   if (!isOpen) return null;
 
   // Defensive clamp: the effect above fixes the state, but this render may still
   // see a stale page (effects run after render), so never index blindly.
-  const totalPages = entries.length;
   const activePage = totalPages > 0 ? Math.min(Math.max(currentPage, 0), totalPages - 1) : -1;
-  const entry = activePage >= 0 ? entries[activePage] : undefined;
+  const showsAnnouncements = hasAnnouncements && activePage === 0;
+  const entryIndex = activePage < 0 ? -1 : hasAnnouncements ? activePage - 1 : activePage;
+  const entry = entryIndex >= 0 ? entries[entryIndex] : undefined;
   const contentParts = resolveContent(entry, i18n.language);
   const hasPrev = activePage > 0;
   const hasNext = activePage >= 0 && activePage < totalPages - 1;
@@ -208,7 +263,11 @@ const ChangelogDialog = ({
         {/* Header */}
         <div className="changelog-header">
           <div className="changelog-title-area">
-            <h3>{t('changelog.title')}</h3>
+            <h3>
+              {showsAnnouncements
+                ? t('changelog.announcements', 'Announcements')
+                : t('changelog.title')}
+            </h3>
             {entry ? (
               <>
                 {entry.version ? (
@@ -218,43 +277,92 @@ const ChangelogDialog = ({
               </>
             ) : null}
           </div>
-          <button className="changelog-close-btn" onClick={onClose}>
+          <button className="changelog-close-btn" onClick={onClose} aria-label={t('common.close')}>
             <span className="codicon codicon-close" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="changelog-body">
-          {loading && entries.length === 0 && (
-            <div className="changelog-loading">
-              <span className="codicon codicon-loading codicon-modifier-spin" />
-              {t('changelog.loading', 'Loading release notes…')}
+        <div className="changelog-body" ref={bodyRef}>
+          {showsAnnouncements ? (
+            <div className="changelog-announcements">
+              {announcements.map((announcement) => {
+                const actions = (announcement.actions ?? []).filter(
+                  (action) => action.kind === 'external' || !!onOpenSupportPage,
+                );
+                return (
+                  <div className="changelog-announcement" key={announcement.id}>
+                    <div className="changelog-announcement-title">
+                      {resolveAnnouncementText(announcement.title, i18n.language)}
+                    </div>
+                    <div
+                      className="changelog-content"
+                      dangerouslySetInnerHTML={{
+                        __html: renderChangelogMarkdown(
+                          resolveAnnouncementText(announcement.content, i18n.language),
+                        ),
+                      }}
+                    />
+                    {actions.length > 0 && (
+                      <div className="changelog-announcement-actions">
+                        {actions.map((action, index) => (
+                          <button
+                            key={`${action.kind}-${index}`}
+                            type="button"
+                            className="changelog-announcement-link"
+                            onClick={() => {
+                              if (action.kind === 'support') {
+                                onOpenSupportPage?.();
+                                return;
+                              }
+                              if (action.url) {
+                                openBrowser(action.url);
+                              }
+                            }}
+                          >
+                            {resolveAnnouncementText(action.label, i18n.language)}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
+          ) : (
+            <>
+              {loading && entries.length === 0 && (
+                <div className="changelog-loading">
+                  <span className="codicon codicon-loading codicon-modifier-spin" />
+                  {t('changelog.loading', 'Loading release notes…')}
+                </div>
+              )}
+              {error && !loading && (
+                <div className="changelog-error">
+                  {t('changelog.loadError', 'Could not load release notes')}: {error}
+                </div>
+              )}
+              {!loading && !error && entries.length === 0 && !hasAnnouncements && (
+                <div className="changelog-empty">
+                  {t('changelog.empty', 'No release notes published yet')}
+                </div>
+              )}
+              {!loading && entries.length > 0 && contentParts.length === 0 && (
+                <div className="changelog-empty">
+                  {t('changelog.emptyContent', 'This release has no notes')}
+                </div>
+              )}
+              {entries.length > 0 && contentParts.map((part, idx) => (
+                <div key={idx}>
+                  {idx > 0 && <hr className="changelog-divider" />}
+                  <div
+                    className="changelog-content"
+                    dangerouslySetInnerHTML={{ __html: renderChangelogMarkdown(part) }}
+                  />
+                </div>
+              ))}
+            </>
           )}
-          {error && !loading && (
-            <div className="changelog-error">
-              {t('changelog.loadError', 'Could not load release notes')}: {error}
-            </div>
-          )}
-          {!loading && !error && totalPages === 0 && (
-            <div className="changelog-empty">
-              {t('changelog.empty', 'No release notes published yet')}
-            </div>
-          )}
-          {!loading && entries.length > 0 && contentParts.length === 0 && (
-            <div className="changelog-empty">
-              {t('changelog.emptyContent', 'This release has no notes')}
-            </div>
-          )}
-          {entries.length > 0 && contentParts.map((part, idx) => (
-            <div key={idx}>
-              {idx > 0 && <hr className="changelog-divider" />}
-              <div
-                className="changelog-content"
-                dangerouslySetInnerHTML={{ __html: renderChangelogMarkdown(part) }}
-              />
-            </div>
-          ))}
         </div>
 
         {/* Footer with pagination */}
@@ -271,7 +379,7 @@ const ChangelogDialog = ({
           <div className="changelog-pagination">
             {totalPages === 0 ? null : totalPages <= 10 ? (
               <div className="changelog-dots">
-                {entries.map((_, idx) => (
+                {Array.from({ length: totalPages }, (_, idx) => (
                   <button
                     key={idx}
                     className={`changelog-dot ${idx === activePage ? 'active' : ''}`}

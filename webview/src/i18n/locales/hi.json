@@ -30,6 +30,9 @@
     "moreSessions": "अधिक सत्र"
   },
   "chat": {
+    "openSourceBanner": "यह प्रोजेक्ट 100% ओपन सोर्स और मुफ़्त है (नकली प्रोजेक्ट से सावधान रहें)",
+    "openSourceBannerStar": "Star",
+    "openSourceBannerStarAria": "GitHub पर रिपॉजिटरी खोलें और स्टार करें",
     "sendMessage": "{{provider}} को संदेश भेजें",
     "createNewSession": "नया सत्र बनाएं",
     "confirmInterrupt": "वर्तमान में बातचीत चल रही है, नया सत्र बनाने से वर्तमान बातचीत बाधित होगी, क्या जारी रखें?",
@@ -1618,6 +1621,7 @@
     "attachment": "अनुलग्नक"
   },
   "changelog": {
+    "announcements": "घोषणाएँ",
     "title": "नया क्या है",
     "close": "समझ गया",
     "page": "{{current}} / {{total}}"

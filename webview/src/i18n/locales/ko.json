@@ -30,6 +30,9 @@
     "moreSessions": "추가 세션"
   },
   "chat": {
+    "openSourceBanner": "이 프로젝트는 100% 오픈소스이며 무료입니다 (유사품에 주의하세요)",
+    "openSourceBannerStar": "Star",
+    "openSourceBannerStarAria": "GitHub에서 저장소를 열고 Star",
     "sendMessage": "{{provider}}에게 메시지 보내기",
     "createNewSession": "새 세션 만들기",
     "confirmInterrupt": "대화가 진행 중입니다. 새 세션을 만들면 중단됩니다. 계속하시겠습니까?",
@@ -1660,6 +1663,7 @@
     "attachment": "첨부파일"
   },
   "changelog": {
+    "announcements": "공지사항",
     "title": "새로운 기능",
     "close": "확인",
     "page": "{{current}} / {{total}}"

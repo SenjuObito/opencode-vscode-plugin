@@ -30,6 +30,9 @@
     "moreSessions": "Más sesiones"
   },
   "chat": {
+    "openSourceBanner": "Este proyecto garantiza ser 100% de código abierto y gratuito (cuidado con los proyectos pirateados)",
+    "openSourceBannerStar": "Star",
+    "openSourceBannerStarAria": "Abrir el repositorio en GitHub y dar una estrella",
     "sendMessage": "Enviar mensaje a {{provider}}",
     "createNewSession": "Crear nueva sesión",
     "confirmInterrupt": "Hay una conversación en curso, crear una nueva sesión la interrumpirá, ¿continuar?",
@@ -1619,6 +1622,7 @@
     "attachment": "Adjunto"
   },
   "changelog": {
+    "announcements": "Anuncios",
     "title": "Novedades",
     "close": "Entendido",
     "page": "{{current}} / {{total}}"

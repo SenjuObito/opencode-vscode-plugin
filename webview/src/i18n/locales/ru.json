@@ -30,6 +30,9 @@
     "moreSessions": "Больше сессий"
   },
   "chat": {
+    "openSourceBanner": "Этот проект гарантированно 100% с открытым исходным кодом и бесплатный (остерегайтесь пиратских проектов)",
+    "openSourceBannerStar": "Star",
+    "openSourceBannerStarAria": "Открыть репозиторий на GitHub и поставить звезду",
     "sendMessage": "Отправить сообщение в {{provider}}",
     "createNewSession": "Начать новый чат",
     "confirmInterrupt": "Идёт диалог. Новый чат прервёт его. Продолжить?",
@@ -1645,6 +1648,7 @@
     "attachment": "Вложение"
   },
   "changelog": {
+    "announcements": "Объявления",
     "title": "Что нового",
     "close": "Понятно",
     "page": "{{current}} / {{total}}"

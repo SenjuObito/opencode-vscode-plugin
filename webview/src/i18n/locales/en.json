@@ -31,6 +31,9 @@
     "retry": "Reload"
   },
   "chat": {
+    "openSourceBanner": "This project is guaranteed to be 100% open source and free (beware of pirated projects)",
+    "openSourceBannerStar": "Star",
+    "openSourceBannerStarAria": "Open the repository on GitHub and star it",
     "exportMarkdown": "Export as Markdown",
     "renameSession": "Rename",
     "forkSession": "Fork session",
@@ -1831,6 +1834,7 @@
     "attachment": "Attachment"
   },
   "changelog": {
+    "announcements": "Announcements",
     "title": "What's New",
     "close": "Got it",
     "page": "{{current}} / {{total}}",

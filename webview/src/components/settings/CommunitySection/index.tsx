@@ -1,7 +1,11 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import ChangelogDialog from '../../ChangelogDialog';
 import type { ChangelogEntry } from '../../../version/changelog';
+import {
+  getActiveAnnouncements,
+  markAnnouncementsSeen,
+} from '../../../version/announcements';
 import {
   GITHUB_REPO_URL as GITHUB_URL,
   fetchGithubReleases,
@@ -21,6 +25,18 @@ const CommunitySection = ({ addToast }: CommunitySectionProps) => {
   const [showChangelog, setShowChangelog] = useState(false);
   const [releases, setReleases] = useState<ChangelogEntry[]>([]);
   const [loading, setLoading] = useState(false);
+
+  // Shown while the history dialog is open; closing it marks the announcements
+  // as read so the automatic startup dialog does not repeat them.
+  const announcements = useMemo(
+    () => (showChangelog ? getActiveAnnouncements() : []),
+    [showChangelog],
+  );
+
+  const handleCloseChangelog = useCallback(() => {
+    markAnnouncementsSeen(announcements.map((announcement) => announcement.id));
+    setShowChangelog(false);
+  }, [announcements]);
 
   const handleCopyGitHub = useCallback(async () => {
     try {
@@ -115,8 +131,10 @@ const CommunitySection = ({ addToast }: CommunitySectionProps) => {
 
       <ChangelogDialog
         isOpen={showChangelog}
-        onClose={() => setShowChangelog(false)}
+        onClose={handleCloseChangelog}
         entries={releases}
+        announcements={announcements}
+        onOpenSupportPage={handleCloseChangelog}
       />
     </div>
   );

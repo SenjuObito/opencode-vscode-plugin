@@ -40,6 +40,7 @@ import {
   useSpaceKeyListener,
   useCompositionSafeTagRendering,
   useResizableChatInputBox,
+  useOpenSourceBannerState,
 } from './hooks/index.js';
 import { debounce } from './utils/debounce.js';
 import { getModeAccentColor } from './utils/modeColors';
@@ -125,6 +126,7 @@ export const ChatInputBox = memo(forwardRef<ChatInputBoxHandle, ChatInputBoxProp
     ref: React.ForwardedRef<ChatInputBoxHandle>
   ) => {
     const { t } = useTranslation();
+    const { showOpenSourceBanner, handleDismissOpenSourceBanner } = useOpenSourceBannerState();
 
     const {
       attachments,
@@ -658,6 +660,8 @@ export const ChatInputBox = memo(forwardRef<ChatInputBoxHandle, ChatInputBoxProp
           onRequestEnableFileContext={handleRequestEnableFileContext}
           onCompactClick={onCompactClick}
           historyLoading={historyLoading}
+          showOpenSourceBanner={showOpenSourceBanner}
+          onDismissOpenSourceBanner={handleDismissOpenSourceBanner}
         />
 
         {/* Input area */}

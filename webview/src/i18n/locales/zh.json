@@ -31,6 +31,9 @@
     "retry": "重新加载"
   },
   "chat": {
+    "openSourceBanner": "本项目保证100%开源和免费（谨防盗版项目）",
+    "openSourceBannerStar": "点个 Star",
+    "openSourceBannerStarAria": "前往 GitHub 点 Star",
     "exportMarkdown": "导出为 Markdown",
     "renameSession": "重命名",
     "forkSession": "Fork 会话",
@@ -1836,6 +1839,7 @@
     "attachment": "附件"
   },
   "changelog": {
+    "announcements": "公告",
     "title": "版本更新",
     "close": "知道了",
     "page": "{{current}} / {{total}}",

@@ -57,6 +57,10 @@ vi.mock('../contexts/UIStateContext', () => ({
   useUIState: () => ({
     addModelDialogOpen: false,
     setAddModelDialogOpen: vi.fn(),
+    showChangelogDialog: false,
+    closeChangelogDialog: vi.fn(),
+    setCurrentView: vi.fn(),
+    setSettingsInitialTab: vi.fn(),
   }),
 }));
 

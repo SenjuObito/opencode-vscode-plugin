@@ -104,6 +104,54 @@
   color: var(--text-tertiary);
 }
 
+/* Hand-written announcements (first page of the dialog) */
+.changelog-announcements {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.changelog-announcement {
+  & + & {
+    padding-top: 18px;
+    border-top: 1px dashed var(--border-primary);
+  }
+}
+
+.changelog-announcement-title {
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.changelog-announcement-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.changelog-announcement-link {
+  padding: 5px 12px;
+  background: rgba(33, 150, 243, 0.15);
+  border: 1px solid rgba(33, 150, 243, 0.4);
+  border-radius: 4px;
+  color: #64b5f6;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+
+  &:hover {
+    background: rgba(33, 150, 243, 0.25);
+    border-color: rgba(33, 150, 243, 0.6);
+  }
+}
+
+[data-theme="light"] .changelog-announcement-link {
+  color: #1976d2;
+}
+
 .changelog-content {
   font-size: 13px;
   line-height: 1.6;

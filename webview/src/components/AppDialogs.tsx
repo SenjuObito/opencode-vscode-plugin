@@ -1,6 +1,8 @@
+import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import ConfirmDialog from './ConfirmDialog';
 import PlanApprovalDialog from './PlanApprovalDialog';
+import ChangelogDialog from './ChangelogDialog';
 import CustomModelDialog from './settings/CustomModelDialog';
 import { usePluginModels } from './settings/hooks/usePluginModels';
 import { STORAGE_KEYS } from '../types/provider';
@@ -10,6 +12,8 @@ import ContextUsageDialog from './ContextUsageDialog';
 import PermissionDialog from './PermissionDialog';
 import AskUserQuestionDialog from './AskUserQuestionDialog';
 import { DEFAULT_PERMISSION_DIALOG_TIMEOUT_SECONDS } from '../utils/permissionDialogTimeout';
+import { CHANGELOG_DATA } from '../version/changelog';
+import { getUnseenAnnouncements } from '../version/announcements';
 
 /**
  * Wrapper that manages plugin-level custom models for the add-model dialog.
@@ -80,7 +84,30 @@ export const AppDialogs = ({
   } = useDialogs();
   const {
     addModelDialogOpen, setAddModelDialogOpen,
+    showChangelogDialog, closeChangelogDialog,
+    setCurrentView, setSettingsInitialTab,
   } = useUIState();
+
+  // "Support me" in the announcement opens the plugin's own support page
+  // (Settings → Community) instead of an external site.
+  const openSupportPage = useCallback(() => {
+    closeChangelogDialog();
+    setCurrentView('settings');
+    setSettingsInitialTab('community');
+  }, [closeChangelogDialog, setCurrentView, setSettingsInitialTab]);
+
+  // Read the unseen announcements only while the dialog is open; closing it
+  // marks them seen, so the list must not be recomputed on every render.
+  const unseenAnnouncements = useMemo(
+    () => (showChangelogDialog ? getUnseenAnnouncements() : []),
+    [showChangelogDialog],
+  );
+
+  // `promptsVisible` is only the chat-view gate; the changelog must still show
+  // on first start. Hide it only while an actionable prompt dialog is actually
+  // on screen so the two overlays never stack.
+  const promptDialogOpen = promptsVisible
+    && (permissionDialogOpen || askUserQuestionDialogOpen || planApprovalDialogOpen);
 
   return (
     <>
@@ -124,6 +151,13 @@ export const AppDialogs = ({
       <AddModelDialogWrapper
         isOpen={addModelDialogOpen}
         onClose={() => setAddModelDialogOpen(false)}
+      />
+      <ChangelogDialog
+        isOpen={showChangelogDialog && !promptDialogOpen}
+        onClose={closeChangelogDialog}
+        entries={CHANGELOG_DATA}
+        announcements={unseenAnnouncements}
+        onOpenSupportPage={openSupportPage}
       />
       {contextUsageDialogOpen ? (
         <ContextUsageDialog
