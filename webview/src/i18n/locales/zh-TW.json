@@ -182,6 +182,7 @@
     "renameSession": "重新命名",
     "forkSession": "Fork 會話",
     "exportMarkdown": "匯出為 Markdown",
+    "closeTab": "關閉分頁",
     "closeOtherTabs": "關閉其他分頁",
     "closeTabsToRight": "關閉右側分頁",
     "closeTabsToLeft": "關閉左側分頁",

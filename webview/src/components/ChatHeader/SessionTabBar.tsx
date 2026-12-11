@@ -864,6 +864,7 @@ export const SessionTabBar: React.FC<SessionTabBarProps> = ({
           onShare={() => onShareTab(contextMenu.tab)}
           onCopyShareLink={() => onCopyShareLinkTab(contextMenu.tab)}
           onUnshare={() => onUnshareTab(contextMenu.tab)}
+          onCloseTab={() => onCloseTab(contextMenu.tab.id)}
           onCloseOthers={() => onCloseOtherTabs?.(contextMenu.tab.id)}
           onCloseToLeft={() => onCloseTabsToLeft?.(contextMenu.tab.id)}
           onCloseToRight={() => onCloseTabsToRight?.(contextMenu.tab.id)}

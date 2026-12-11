@@ -113,6 +113,19 @@ describe('ChatHeader', () => {
     expect(onExportTab).toHaveBeenCalledWith(expect.objectContaining({ id: 'tab-1' }));
   });
 
+  it('closes the right-clicked tab from the context menu', () => {
+    const onCloseTab = vi.fn();
+    render(<ChatHeader {...defaultProps} onCloseTab={onCloseTab} />);
+
+    fireEvent.contextMenu(screen.getByText('Tab 2'));
+
+    const closeBtn = screen.getByText('chat.closeTab').closest('button')!;
+    expect(closeBtn).toBeTruthy();
+
+    fireEvent.click(closeBtn);
+    expect(onCloseTab).toHaveBeenCalledWith('tab-2');
+  });
+
   it('triggers batch close actions from tab context menu', () => {
     const onCloseOtherTabs = vi.fn();
     const onCloseTabsToLeft = vi.fn();

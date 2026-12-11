@@ -23,6 +23,7 @@ export interface SessionTabContextMenuProps {
   onShare: () => void;
   onCopyShareLink: () => void;
   onUnshare: () => void;
+  onCloseTab: () => void;
   onCloseOthers?: () => void;
   onCloseToLeft?: () => void;
   onCloseToRight?: () => void;
@@ -42,6 +43,7 @@ export const SessionTabContextMenu: React.FC<SessionTabContextMenuProps> = ({
   onShare,
   onCopyShareLink,
   onUnshare,
+  onCloseTab,
   onCloseOthers,
   onCloseToLeft,
   onCloseToRight,
@@ -71,9 +73,9 @@ export const SessionTabContextMenu: React.FC<SessionTabContextMenuProps> = ({
     };
   }, [onClose]);
 
-  // Adjust position if close to edge (accommodates 7 menu items plus dividers)
+  // Adjust position if close to edge (accommodates 8 menu items plus dividers)
   const adjustedX = Math.min(x, window.innerWidth - 180);
-  const adjustedY = Math.min(y, window.innerHeight - 320);
+  const adjustedY = Math.min(y, window.innerHeight - 350);
 
   const currentIndex = tabs.findIndex((t) => t.id === tab.id);
   const disableCloseOthers = tabs.length <= 1;
@@ -179,6 +181,18 @@ export const SessionTabContextMenu: React.FC<SessionTabContextMenuProps> = ({
       )}
 
       <div className="context-menu-divider" />
+
+      <button
+        className="context-menu-item"
+        role="menuitem"
+        onClick={() => {
+          onClose();
+          onCloseTab();
+        }}
+      >
+        <span className="codicon codicon-close" />
+        <span>{t('chat.closeTab', { defaultValue: '关闭标签页' })}</span>
+      </button>
 
       <button
         className="context-menu-item"

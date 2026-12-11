@@ -34,6 +34,7 @@
     "exportMarkdown": "Export as Markdown",
     "renameSession": "Rename",
     "forkSession": "Fork session",
+    "closeTab": "Close Tab",
     "closeOtherTabs": "Close other tabs",
     "closeTabsToRight": "Close tabs to the right",
     "closeTabsToLeft": "Close tabs to the left",
