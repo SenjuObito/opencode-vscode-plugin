@@ -8,6 +8,7 @@ import { TabEventSink } from './TabEvent';
 import type { OpenCodeSession } from '../session/OpenCodeSession';
 import type { SessionCallbackAdapter } from '../session/SessionCallbackAdapter';
 import type { StreamMessageCoalescer } from '../session/StreamMessageCoalescer';
+import type { TabStreamRef } from '../session/TabStreamRef';
 
 /**
  * Host-side owner of one tab's session resources and per-tab settings.
@@ -111,6 +112,34 @@ export class TabRecord {
 
 	getCoalescer(): StreamMessageCoalescer | null {
 		return this.coalescer;
+	}
+
+	/**
+	 * Capture this tab's address, session, incarnation and ledger as one value.
+	 *
+	 * <p>Publishers take this snapshot instead of reading separate fields, so a
+	 * rebind can never produce a frame addressed to one tab while carrying
+	 * another tab's conversation.</p>
+	 */
+	streamRef(): TabStreamRef {
+		const current = this.session;
+		// Lightweight harnesses attach session-shaped fakes; a missing accessor
+		// means "no epoch/ledger yet", never a crash in the publish path.
+		const view = current as unknown as {
+			getState?: () => { getSessionId?: () => string | null };
+			getEngineEpoch?: () => string;
+			getTranscriptLog?: () => TabStreamRef['ledger'];
+		} | null;
+		const canonical = this.sessionId
+			? this.sessionId.value
+			: (view?.getState ? view.getState().getSessionId?.() ?? null : null);
+		return {
+			tabId: this.tabId.value,
+			sessionId: canonical,
+			engineEpoch: view?.getEngineEpoch ? view.getEngineEpoch() : '',
+			tabEpoch: this._epoch,
+			ledger: view?.getTranscriptLog ? view.getTranscriptLog() : null,
+		};
 	}
 
 	setSessionResources(

@@ -6,6 +6,7 @@ import type { TabDraftStore } from '../../store/tabDraftStore';
 import { getFirstPreferredModelId, resolveSessionModel } from '../../components/ChatInputBox/modelSelectUtils';
 import { getRecommendedReasoningEffort } from '../../components/ChatInputBox/types';
 import { sendHostCommand, sendInterrupt, sendTabCommand } from '../../utils/bridge';
+import { ensureTranscript } from '../../store/transcriptSync';
 import { clearSessionSequenceBarrier } from '../windowCallbacks/sequenceBarrier';
 import { clearTransition } from '../windowCallbacks/tabTransition';
 import { clearTabMergeCache } from '../../utils/messageMergeCache';
@@ -250,13 +251,11 @@ export function useTabLifecycle(options: UseTabLifecycleOptions) {
   ]);
 
   const activateTab = useCallback((nextActive: SessionTabData) => {
-    // A reloaded view holds tab shells, not transcripts. Ask the host for the
-    // record document instead of re-reading the engine.
-    const recordDoc = nextActive.recordDoc;
-    if (nextActive.sessionId && (!recordDoc || !recordDoc.hasOpened)) {
-      sendTabCommand(nextActive.id, 'transcript.request', {
-        haveRevision: recordDoc?.revision ?? 0,
-      });
+    // A reloaded view holds tab shells, not transcripts. The single request
+    // path asks the host for this tab's record document; a tab that already
+    // received one is current and asks nothing.
+    if (nextActive.sessionId) {
+      ensureTranscript(nextActive.id);
     }
 
     activeTabIdRef.current = nextActive.id;

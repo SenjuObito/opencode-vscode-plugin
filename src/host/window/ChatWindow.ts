@@ -713,8 +713,8 @@ export class ChatWindow {
 			this.options.loadEarlierMessages(sessionId);
 		});
 		// 视图落后于记录账本：用宿主内存里的账本回一份完整文档，不读引擎。
-		this.commandRouter.register('transcript.request', (_cmd, record) => {
-			if (record) this.republishTranscript(record);
+		this.commandRouter.register('transcript.request', (cmd, record) => {
+			if (record) this.republishTranscript(record, cmd.string('requestId'));
 		});
 		// per-tab 权限模式：webview 切模式时按会话定向写入该 tab。
 		this.commandRouter.register('settings.mode', (cmd, record) => {
@@ -1077,15 +1077,13 @@ export class ChatWindow {
 		const boundAdapter = record.getAdapter() ?? boundSession.getAdapter();
 		const boundCoalescer = record.getCoalescer() ?? boundSession.getAdapter().getCoalescer();
 
-		if (boundAdapter) {
-			boundAdapter.setSessionId(sessionId);
-			// 关键：stamp tabId，确保后续所有 session 事件（content.delta 等）都包含 tabId 走命名路由
-			boundAdapter.setTabId(tabId.value);
-		}
-		if (boundCoalescer) {
-			boundCoalescer.setSessionId(sessionId);
-			boundCoalescer.setTabId(tabId.value);
-		}
+		// 身份、会话、ledger、epoch 只以 tab 的快照为单位写入数据平面：
+		// 逐字段写入会让一次 rebind 期间发布的帧带上混合身份。
+		const syncRef = (): void => {
+			if (boundCoalescer) {
+				boundCoalescer.setRef(record.streamRef());
+			}
+		};
 
 		const previousSessionId = record.getSessionIdString();
 		if (previousSessionId && previousSessionId !== sessionId) {
@@ -1097,6 +1095,7 @@ export class ChatWindow {
 		}
 
 		if (previousSessionId === sessionId) {
+			syncRef();
 			return;
 		}
 
@@ -1108,6 +1107,9 @@ export class ChatWindow {
 				boundAdapter,
 				boundCoalescer,
 			);
+			// bind() changes the session, the ledger and the epoch together; the
+			// data plane receives one consistent snapshot.
+			syncRef();
 			this.bindSessionSink(sessionId, boundSession);
 			this.options.onSessionBound?.(tabId.value, sessionId);
 			// 同步通知前端当前 tab 的 sessionId（如目录不匹配重置或新会话生成）
@@ -1298,7 +1300,7 @@ export class ChatWindow {
 	 * {@code session.cleared}. The source is the host's ledger, so a view that
 	 * reloaded or fell behind is restored without an engine read.</p>
 	 */
-	private republishTranscript(record: TabRecord): void {
+	private republishTranscript(record: TabRecord, requestId?: string | null): void {
 		const session = record.getSession();
 		if (!session) return;
 		// Older session implementations (and lightweight tests) may not own a
@@ -1321,6 +1323,7 @@ export class ChatWindow {
 				loadedFrom: log.loadedFrom(),
 				hasEarlier: log.hasEarlier(),
 				records: log.records(),
+				...(requestId ? { requestId } : {}),
 			},
 			legacy: false,
 		}));

@@ -157,4 +157,41 @@ describe('TranscriptDoc', () => {
     expect(doc.revision).toBe(5);
     expect(doc.size()).toBe(0);
   });
-});
+
+  it('only accepts the full copy that answers the in-flight request', () => {
+    const doc = new TranscriptDoc();
+    doc.applyOpen({ revision: 5, engineEpoch: 'e1', tabEpoch: 1, loadedFrom: 0, hasEarlier: false, records: [record('a', 100)] });
+    doc.beginOpenRequest('req-2');
+
+    expect(doc.applyOpen({
+      revision: 9, engineEpoch: 'e1', tabEpoch: 1, loadedFrom: 0, hasEarlier: false,
+      records: [record('b', 200)], requestId: 'req-1',
+    })).toBe('rejected');
+    expect(doc.pendingRequestId).toBe('req-2');
+
+    expect(doc.applyOpen({
+      revision: 9, engineEpoch: 'e1', tabEpoch: 1, loadedFrom: 0, hasEarlier: false,
+      records: [record('b', 200)], requestId: 'req-2',
+    })).toBe('applied');
+    expect(doc.pendingRequestId).toBeNull();
+  });
+
+  it('rejects a push that moves the same incarnation backwards', () => {
+    const doc = new TranscriptDoc();
+    doc.applyOpen({ revision: 7, engineEpoch: 'e1', tabEpoch: 1, loadedFrom: 0, hasEarlier: false, records: [record('a', 100)] });
+
+    expect(doc.applyOpen({
+      revision: 3, engineEpoch: 'e1', tabEpoch: 1, loadedFrom: 0, hasEarlier: false, records: [],
+    })).toBe('rejected');
+    expect(doc.revision).toBe(7);
+  });
+
+  it('accepts a push when the incarnation changed', () => {
+    const doc = new TranscriptDoc();
+    doc.applyOpen({ revision: 7, engineEpoch: 'e1', tabEpoch: 1, loadedFrom: 0, hasEarlier: false, records: [record('a', 100)] });
+
+    expect(doc.applyOpen({
+      revision: 1, engineEpoch: 'e2', tabEpoch: 2, loadedFrom: 0, hasEarlier: false, records: [record('b', 200)],
+    })).toBe('applied');
+  });
+})

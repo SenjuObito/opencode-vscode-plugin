@@ -52,7 +52,11 @@ export interface TranscriptOpenPayload {
   loadedFrom: number;
   hasEarlier: boolean;
   records: TranscriptRecord[];
+  /** Correlates a full copy with the `transcript.request` that asked for it. */
+  requestId?: string;
 }
+
+export type OpenOutcome = 'applied' | 'rejected';
 
 export interface TranscriptStagePayload {
   engineEpoch?: string;
@@ -97,6 +101,8 @@ export class TranscriptDoc {
    * arrives the document is not known to cover the conversation.</p>
    */
   hasOpened = false;
+  /** The in-flight `transcript.request`; null when nothing is awaited. */
+  pendingRequestId: string | null = null;
   private order: string[] = [];
   private readonly byId = new Map<string, TranscriptRecord>();
 
@@ -105,18 +111,40 @@ export class TranscriptDoc {
     this.loadedFrom = 0;
     this.hasEarlier = false;
     this.hasOpened = false;
+    this.pendingRequestId = null;
     this.order = [];
     this.byId.clear();
   }
 
+  /** Mark that a full copy was requested, so a stale push cannot satisfy it. */
+  beginOpenRequest(requestId: string): void {
+    this.pendingRequestId = requestId;
+  }
+
   /** Replace the document with the host's full copy. */
-  applyOpen(payload: TranscriptOpenPayload): void {
+  applyOpen(payload: TranscriptOpenPayload): OpenOutcome {
     const revision = Number.isSafeInteger(payload?.revision) && payload.revision >= 0
       ? payload.revision : 0;
+    const engineEpoch = typeof payload?.engineEpoch === 'string' ? payload.engineEpoch : '';
+    const tabEpoch = Number.isSafeInteger(Number(payload?.tabEpoch)) ? Number(payload?.tabEpoch) : 0;
+    const requestId = typeof payload?.requestId === 'string' && payload.requestId
+      ? payload.requestId : null;
+
+    if (requestId) {
+      if (this.pendingRequestId !== null && requestId !== this.pendingRequestId) {
+        return 'rejected';
+      }
+    } else if (this.hasOpened
+      && engineEpoch === this.engineEpoch
+      && tabEpoch === this.tabEpoch
+      && revision < this.revision) {
+      return 'rejected';
+    }
+
     this.revision = revision;
     this.hasOpened = true;
-    this.engineEpoch = typeof payload?.engineEpoch === 'string' ? payload.engineEpoch : '';
-    this.tabEpoch = Number.isSafeInteger(Number(payload?.tabEpoch)) ? Number(payload?.tabEpoch) : 0;
+    this.engineEpoch = engineEpoch;
+    this.tabEpoch = tabEpoch;
     this.loadedFrom = Number.isSafeInteger(payload?.loadedFrom) ? payload.loadedFrom : 0;
     this.hasEarlier = payload?.hasEarlier === true;
     this.order = [];
@@ -128,6 +156,10 @@ export class TranscriptDoc {
       this.byId.set(record.id, record);
       this.order.push(record.id);
     }
+    if (requestId && this.pendingRequestId === requestId) {
+      this.pendingRequestId = null;
+    }
+    return 'applied';
   }
 
   /**

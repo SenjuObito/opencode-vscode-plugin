@@ -5,6 +5,7 @@ import { TabId } from '../host/tab/TabId';
 import { TabState } from '../host/tab/TabState';
 import { SessionState } from '../host/session/SessionState';
 import { SessionCallbackAdapter } from '../host/session/SessionCallbackAdapter';
+import { TranscriptLog } from '../host/session/TranscriptLog';
 import { MessageType } from '../host/session/types';
 import type { OpenCodeSession, SendMessagePayload } from '../host/session/OpenCodeSession';
 import type { WebviewChannel } from '../host/router/HandlerContext';
@@ -44,6 +45,7 @@ function makeSessionFactory(): { create: (sink: JsTarget, eventSink?: TabEventSi
 	const all: FakeSession[] = [];
 	const create = (tabSink: JsTarget, eventSink?: TabEventSink): OpenCodeSession => {
 		const state = new SessionState();
+		const ledger = new TranscriptLog();
 		const adapter = new SessionCallbackAdapter({
 			jsTarget: tabSink,
 			eventSink,
@@ -63,10 +65,13 @@ function makeSessionFactory(): { create: (sink: JsTarget, eventSink?: TabEventSi
 			getState: () => state,
 			getAdapter: () => adapter,
 			setCallback: () => {},
+			getEngineEpoch: () => 'engine-test',
+			getTranscriptLog: () => ledger,
 			send: async (payload: SendMessagePayload) => {
 				record.sent.push(payload);
-				// Real sessions write the prompt into the legacy window before the
-				// stream answers; replayTab's snapshot needs that row.
+				// Real sessions write the prompt into the record ledger before the
+				// stream answers; replayTab republishes that ledger.
+				ledger.upsertUserMessage(`m-${record.sent.length}`, payload.text ?? '');
 				state.addMessage({
 					type: MessageType.USER,
 					content: payload.text ?? '',
@@ -250,7 +255,7 @@ suite('P8-A1/A2: 会话归属与 session.send / session.interrupt', () => {
 			.flatMap((message) => (message.batch as Array<Record<string, unknown>>) ?? [])
 			.map((event) => event.type);
 		assert.ok(types.includes('session.cleared'), '切 tab 必须先清屏（带屏障序列号）');
-		assert.ok(types.includes('message.snapshot'), '切 tab 必须回放快照');
+		assert.ok(types.includes('transcript.open'), '切 tab 必须回放记录账本');
 		assert.ok(types.includes('tab.state'), '切 tab 必须恢复该 tab 的 model/mode/effort');
 		assert.ok(types.includes('session.loaded'), '回放结束要释放过渡态');
 	});

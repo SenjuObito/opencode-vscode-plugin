@@ -1,6 +1,7 @@
 import './mockVscode';
 import * as assert from 'assert';
 import { SessionCallbackAdapter } from '../host/session/SessionCallbackAdapter';
+import { TranscriptLog } from '../host/session/TranscriptLog';
 import type { TabEvent } from '../host/tab/TabEvent';
 import { MessageType, type ChatMessage } from '../host/session/types';
 
@@ -32,15 +33,23 @@ suite('Tab data plane named events', () => {
 		adapter.dispose();
 	});
 
-	test('message snapshot carries tab identity, sequence and base index', () => {
+	test('record document open carries tab identity, epoch and ledger', () => {
 		const events: TabEvent[] = [];
 		const adapter = new SessionCallbackAdapter({
 			jsTarget: { callJavaScript: () => {} },
 			eventSink: (event) => events.push(event),
 			model: () => null,
 		});
+		const ledger = new TranscriptLog();
+		ledger.upsertUserMessage('m1', 'hello');
 		adapter.setTabId('tab-b');
 		adapter.setSessionId('ses-2');
+		adapter.getCoalescer().setRef({
+			...adapter.getCoalescer().getRef(),
+			ledger,
+			engineEpoch: 'engine-1',
+			tabEpoch: 4,
+		});
 
 		const messages: ChatMessage[] = [
 			{ type: MessageType.ASSISTANT, content: 'snapshot', timestamp: 1 },
@@ -48,14 +57,14 @@ suite('Tab data plane named events', () => {
 		adapter.onMessageUpdate({ confirmed: messages, live: null });
 		adapter.getCoalescer().flush();
 
-		const snapshot = events.find((event) => event.type === 'message.snapshot');
-		assert.ok(snapshot, 'message.snapshot was not published');
-		assert.strictEqual(snapshot!.tabId, 'tab-b');
-		assert.strictEqual(snapshot!.sessionId, 'ses-2');
-		assert.strictEqual(snapshot!.legacy, false);
-		assert.ok(typeof snapshot!.payload.json === 'string');
-		assert.ok(typeof snapshot!.payload.sequence === 'number');
-		assert.strictEqual(snapshot!.payload.baseIndex, 0);
+		const open = events.find((event) => event.type === 'transcript.open');
+		assert.ok(open, 'transcript.open was not published');
+		assert.strictEqual(open!.tabId, 'tab-b');
+		assert.strictEqual(open!.sessionId, 'ses-2');
+		assert.strictEqual(open!.legacy, false);
+		assert.strictEqual(open!.payload.engineEpoch, 'engine-1');
+		assert.strictEqual(open!.payload.tabEpoch, 4);
+		assert.ok(Array.isArray(open!.payload.records));
 	});
 
 	test('falls back to the legacy bridge when no tab is attached', async () => {

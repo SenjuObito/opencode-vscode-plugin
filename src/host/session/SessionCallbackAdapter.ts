@@ -10,6 +10,7 @@
 import { ChatMessage, MessageWindow, PermissionRequest, SessionCallback } from './types';
 import { StreamDeltaThrottler } from './StreamDeltaThrottler';
 import { StreamMessageCoalescer } from './StreamMessageCoalescer';
+import { withSessionId, withTabId } from './TabStreamRef';
 import { buildUsageSnapshot } from '../util/MessageJsonConverter';
 import type { HistoryWindowSnapshot } from './SessionHistoryWindow';
 import { TabEvent, TabEventSink } from '../tab/TabEvent';
@@ -55,27 +56,32 @@ export class SessionCallbackAdapter implements SessionCallback {
 	private active = true;
 	private streamEndSignalSent = false;
 	private streamEndFallbackTimer: NodeJS.Timeout | null = null;
-	private tabId: string | null = null;
-	private sessionId: string | null = null;
 	private turnCounter = 0;
 	private activeTurnId: number | null = null;
 
+	/**
+	 * The adapter's identity is the coalescer's ref: one snapshot carries the
+	 * tab, the session and the ledger, so an event can never be stamped with a
+	 * tab from one moment and a session from another.
+	 */
+	private identity() {
+		return this.streamCoalescer.getRef();
+	}
+
 	setTabId(tabId: string | null): void {
-		this.tabId = tabId;
-		this.streamCoalescer.setTabId(tabId);
+		this.streamCoalescer.setRef(withTabId(this.identity(), tabId));
 	}
 
 	getTabId(): string | null {
-		return this.tabId;
+		return this.identity().tabId;
 	}
 
 	setSessionId(sessionId: string | null): void {
-		this.sessionId = sessionId;
-		this.streamCoalescer.setSessionId(sessionId);
+		this.streamCoalescer.setRef(withSessionId(this.identity(), sessionId));
 	}
 
 	getSessionId(): string | null {
-		return this.sessionId;
+		return this.identity().sessionId;
 	}
 
 	/**
@@ -157,13 +163,14 @@ export class SessionCallbackAdapter implements SessionCallback {
 		legacy?: () => void,
 		extras?: { seq?: number | null; turnId?: number | null; sessionId?: string | null },
 	): void {
-		if (this.tabId && this.eventSink) {
+		const identity = this.identity();
+		if (identity.tabId && this.eventSink) {
 			this.eventSink(new TabEvent({
 				type,
-				tabId: this.tabId,
+				tabId: identity.tabId,
 				// The registry stamps the current epoch before routing.
 				epoch: 0,
-				sessionId: extras?.sessionId ?? this.sessionId,
+				sessionId: extras?.sessionId ?? identity.sessionId,
 				turnId: extras?.turnId ?? this.activeTurnId,
 				seq: extras?.seq ?? null,
 				payload,
@@ -227,7 +234,7 @@ export class SessionCallbackAdapter implements SessionCallback {
 		if (this.isInactive()) {
 			return;
 		}
-		const previousSessionId = this.sessionId;
+		const previousSessionId = this.identity().sessionId;
 		this.setSessionId(sessionId);
 		this.emit('session.bound', { sessionId, previousSessionId }, () => {
 			this.jsTarget.callJavaScript('setSessionId', sessionId);
@@ -238,8 +245,8 @@ export class SessionCallbackAdapter implements SessionCallback {
 		if (!sessionId || !title) {
 			return;
 		}
-		if (!this.sessionId) {
-			this.sessionId = sessionId;
+		if (!this.identity().sessionId) {
+			this.setSessionId(sessionId);
 		}
 		// Titles are addressed by session, not by adapter liveness: a tab switch
 		// must not lose the title that arrives during the switch.
@@ -256,8 +263,8 @@ export class SessionCallbackAdapter implements SessionCallback {
 		// 的弹窗算到当前活跃会话头上。
 		this.permissionHandler?.({
 			...request,
-			sessionId: request.sessionId ?? this.sessionId ?? undefined,
-			tabId: request.tabId ?? this.tabId ?? undefined,
+			sessionId: request.sessionId ?? this.identity().sessionId ?? undefined,
+			tabId: request.tabId ?? this.identity().tabId ?? undefined,
 		});
 	}
 
@@ -482,11 +489,12 @@ export class SessionCallbackAdapter implements SessionCallback {
 		// 补会话归属：多 tab 后同一个 webview 只有一份面板状态，后台 tab 的
 		// task 事件若不打标就会混进活跃 tab 的子代理列表。
 		let payload = eventJson;
-		if (this.sessionId) {
+		const identity = this.identity();
+		if (identity.sessionId) {
 			try {
 				const parsed = JSON.parse(eventJson) as Record<string, unknown>;
 				if (parsed && typeof parsed === 'object' && !('sessionId' in parsed)) {
-					payload = JSON.stringify({ ...parsed, sessionId: this.sessionId });
+					payload = JSON.stringify({ ...parsed, sessionId: identity.sessionId });
 				}
 			} catch {
 				// 非 JSON 载荷原样转发，前端会自行丢弃
@@ -509,11 +517,12 @@ export class SessionCallbackAdapter implements SessionCallback {
 			return;
 		}
 		let payload = jsonContent;
-		if (this.sessionId) {
+		const identity = this.identity();
+		if (identity.sessionId) {
 			try {
 				const parsed = JSON.parse(jsonContent) as Record<string, unknown>;
 				if (parsed && typeof parsed === 'object' && !('parentSessionId' in parsed)) {
-					payload = JSON.stringify({ ...parsed, parentSessionId: this.sessionId });
+					payload = JSON.stringify({ ...parsed, parentSessionId: identity.sessionId });
 				}
 			} catch {
 				// 非 JSON 载荷原样转发，前端会自行丢弃

@@ -10,6 +10,7 @@ import { observeHostEpoch, resetHostDispatcherEpochs } from '../../utils/hostDis
 import { hostEventHandler, registerHostEvents, unregisterHostEvents } from '../../utils/hostEventRegistry';
 import { getViewId, setPromptHostViewId } from '../../utils/viewIdentity';
 import { endTransition, transitionTargetFor } from '../windowCallbacks/tabTransition';
+import { ensureTranscript } from '../../store/transcriptSync';
 import type { UseSessionTabsOptions } from './types';
 import type { useTabBarState } from './useTabBarState';
 
@@ -440,6 +441,12 @@ export function useTabSessionBinder(options: UseTabSessionBinderOptions) {
 
       if (!fromHost) {
         syncHostActiveTabTo(targetTab.id);
+        // A user-initiated switch is when a view can need a document it never
+        // opened. Requests go through the single entry point; the host-initiated
+        // path already receives its document with the activation.
+        if (targetTab.sessionId) {
+          ensureTranscript(targetTab.id);
+        }
       }
 
       if (currentSessionIdRef) {

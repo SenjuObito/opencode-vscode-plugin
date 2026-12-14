@@ -58,10 +58,10 @@ export class TabSessionFactory {
 		}
 		const adapter = this.host.adapterOf(session);
 		const coalescer = this.host.coalescerOf(session);
-		if (adapter) {
-			adapter.setTabId(tabId.value);
-		}
 		record.attachPendingSession(session, adapter, coalescer);
+		if (coalescer) {
+			coalescer.setRef(record.streamRef());
+		}
 		this.registry.markCreating(tabId);
 		return { tab: record, session, created: true };
 	}
@@ -90,16 +90,15 @@ export class TabSessionFactory {
 		const effectiveAdapter = adapter || this.host.adapterOf(session) || record.getAdapter();
 		const effectiveCoalescer = coalescer || this.host.coalescerOf(session) || record.getCoalescer();
 		if (effectiveAdapter) {
-			effectiveAdapter.setTabId(tabId.value);
-			effectiveAdapter.setSessionId(canonicalSessionId);
 			session.setCallback(effectiveAdapter);
-		}
-		if (effectiveCoalescer) {
-			effectiveCoalescer.setTabId(tabId.value);
-			effectiveCoalescer.setSessionId(canonicalSessionId);
 		}
 
 		this.registry.bind(tabId, canonicalSessionId, session, effectiveAdapter, effectiveCoalescer);
+		// bind() changes the session, the ledger and the epoch together. The
+		// transport gets one snapshot of all of them, never field-by-field.
+		if (effectiveCoalescer) {
+			effectiveCoalescer.setRef(record.streamRef());
+		}
 		this.registry.markLoadingHistory(tabId);
 		return record;
 	}
@@ -134,16 +133,13 @@ export class TabSessionFactory {
 		const adapter = record.getAdapter() || this.host.adapterOf(session);
 
 		if (adapter) {
-			adapter.setTabId(tabId.value);
-			adapter.setSessionId(canonicalSessionId);
 			session.setCallback(adapter);
-		}
-		if (coalescer) {
-			coalescer.setTabId(tabId.value);
-			coalescer.setSessionId(canonicalSessionId);
 		}
 
 		this.registry.bind(tabId, canonicalSessionId, session, adapter, coalescer);
+		if (coalescer) {
+			coalescer.setRef(record.streamRef());
+		}
 		this.registry.markLoadingHistory(tabId);
 		return record;
 	}

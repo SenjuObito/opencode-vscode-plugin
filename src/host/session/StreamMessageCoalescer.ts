@@ -8,6 +8,14 @@ import { ChatMessage } from './types';
 import { convertMessageToJson, convertMessagesToJson } from '../util/MessageJsonConverter';
 import { TabEvent, TabEventSink } from '../tab/TabEvent';
 import { TranscriptLog } from './TranscriptLog';
+import {
+	EMPTY_TAB_STREAM_REF,
+	withEpochs,
+	withLedger,
+	withSessionId,
+	withTabId,
+	type TabStreamRef,
+} from './TabStreamRef';
 
 const UPDATE_INTERVAL_MS = 50;
 const STREAMING_MIN_INTERVAL_MS = 150;
@@ -60,41 +68,57 @@ export class StreamMessageCoalescer {
 	private lastSnapshot: ChatMessage[] | null = null;
 	private lastSnapshotBaseIndex = 0;
 
-	private tabId: string | null = null;
-	private engineEpoch = '';
-	private tabEpoch = 0;
+	/**
+	 * The single identity snapshot every frame is built from.
+	 *
+	 * <p>Address, session, incarnation and ledger change together on a rebind;
+	 * publishers capture this value, never the individual fields.</p>
+	 */
+	private ref: TabStreamRef = EMPTY_TAB_STREAM_REF;
 	private errorTextSupplier: (() => string | null) | null = null;
-	private sessionId: string | null = null;
-	/** The tab's record ledger (set by the session that owns this coalescer). */
-	private transcriptLog: TranscriptLog | null = null;
+
+	getRef(): TabStreamRef {
+		return this.ref;
+	}
+
+	setRef(next: TabStreamRef | null): void {
+		this.ref = next ?? EMPTY_TAB_STREAM_REF;
+	}
 
 	setTranscriptLog(log: TranscriptLog | null): void {
-		this.transcriptLog = log;
+		this.ref = withLedger(this.ref, log);
 	}
 
 	setTabId(tabId: string | null): void {
-		this.tabId = tabId;
+		this.ref = withTabId(this.ref, tabId);
 	}
 
 	setErrorTextSupplier(supplier: (() => string | null) | null): void {
 		this.errorTextSupplier = supplier;
 	}
 
-	setEpochs(engineEpoch: string, tabEpoch: number): void {
-		this.engineEpoch = engineEpoch ?? '';
-		this.tabEpoch = Number.isFinite(tabEpoch) ? tabEpoch : 0;
+	/**
+	 * Update the incarnation stamps carried by transcript frames.
+	 *
+	 * <p>When {@code tabEpoch} is omitted the current tab epoch is kept: a
+	 * session restart changes the engine incarnation, but the tab binding (and
+	 * therefore its epoch) is owned by the tab record and must not be reset to
+	 * 0 here — that would make every following stage look divergent.</p>
+	 */
+	setEpochs(engineEpoch: string, tabEpoch?: number): void {
+		this.ref = withEpochs(this.ref, engineEpoch, tabEpoch);
 	}
 
 	getTabId(): string | null {
-		return this.tabId;
+		return this.ref.tabId;
 	}
 
 	setSessionId(sessionId: string | null): void {
-		this.sessionId = sessionId;
+		this.ref = withSessionId(this.ref, sessionId);
 	}
 
 	getSessionId(): string | null {
-		return this.sessionId;
+		return this.ref.sessionId;
 	}
 
 	private updateTimer: NodeJS.Timeout | null = null;
@@ -205,11 +229,14 @@ export class StreamMessageCoalescer {
 	requestTranscriptPublish(): void {
 		if (this.target.isDisposed() || this.transcriptPublishScheduled) return;
 		this.transcriptPublishScheduled = true;
+		// Capture the identity when the publish is requested: a later rebind
+		// must not retroactively change which tab/ledger this frame belongs to.
+		const snapshot = this.ref;
 		this.transcriptTimer = setTimeout(() => {
 			this.transcriptTimer = null;
 			this.transcriptPublishScheduled = false;
 			if (this.target.isDisposed()) return;
-			this.publishTranscript();
+			this.publishTranscript(snapshot);
 		}, 50);
 	}
 
@@ -274,9 +301,13 @@ export class StreamMessageCoalescer {
 	 * keyed by `baseRevision`. A view whose revision does not match asks for a
 	 * full copy instead of guessing.</p>
 	 */
-	private publishTranscript(): void {
-		const log = this.transcriptLog;
-		if (!log || !this.eventSink || !this.tabId) return;
+	private publishTranscript(snapshot: TabStreamRef = this.ref): void {
+		const log = snapshot.ledger;
+		if (!log || !this.eventSink || !snapshot.tabId) return;
+		const tabId = snapshot.tabId;
+		const sessionId = snapshot.sessionId;
+		const engineEpoch = snapshot.engineEpoch;
+		const tabEpoch = snapshot.tabEpoch;
 		log.syncError(this.errorTextSupplier ? this.errorTextSupplier() : null);
 		const full = log.consumeFullReload();
 		const changes = log.drainChanges();
@@ -290,13 +321,13 @@ export class StreamMessageCoalescer {
 					const chunk = allRecords.slice(i * chunkSize, (i + 1) * chunkSize);
 					this.eventSink(new TabEvent({
 						type: 'transcript.open',
-						tabId: this.tabId,
+						tabId: tabId,
 						epoch: 0,
-						sessionId: this.sessionId,
+						sessionId: sessionId,
 						seq: null,
 						payload: {
-							engineEpoch: this.engineEpoch,
-							tabEpoch: this.tabEpoch,
+							engineEpoch: engineEpoch,
+							tabEpoch: tabEpoch,
 							revision: log.revision(),
 							loadedFrom: log.loadedFrom(),
 							hasEarlier: log.hasEarlier(),
@@ -311,13 +342,13 @@ export class StreamMessageCoalescer {
 			}
 			this.eventSink(new TabEvent({
 				type: 'transcript.open',
-				tabId: this.tabId,
+				tabId: tabId,
 				epoch: 0,
-				sessionId: this.sessionId,
+				sessionId: sessionId,
 				seq: null,
 				payload: {
-					engineEpoch: this.engineEpoch,
-					tabEpoch: this.tabEpoch,
+					engineEpoch: engineEpoch,
+					tabEpoch: tabEpoch,
 					revision: log.revision(),
 					loadedFrom: log.loadedFrom(),
 					hasEarlier: log.hasEarlier(),
@@ -331,13 +362,13 @@ export class StreamMessageCoalescer {
 		if (pull) {
 			this.eventSink(new TabEvent({
 				type: 'transcript.pull',
-				tabId: this.tabId,
+				tabId: tabId,
 				epoch: 0,
-				sessionId: this.sessionId,
+				sessionId: sessionId,
 				seq: null,
 				payload: {
-					engineEpoch: this.engineEpoch,
-					tabEpoch: this.tabEpoch,
+					engineEpoch: engineEpoch,
+					tabEpoch: tabEpoch,
 					revision: pull.revision,
 					loadedFrom: pull.loadedFrom,
 					hasEarlier: pull.hasEarlier,
@@ -352,13 +383,13 @@ export class StreamMessageCoalescer {
 		for (const id of changes.removed) ops.push({ op: 'drop', id });
 		this.eventSink(new TabEvent({
 			type: 'transcript.stage',
-			tabId: this.tabId,
+			tabId: tabId,
 			epoch: 0,
-			sessionId: this.sessionId,
+			sessionId: sessionId,
 			seq: null,
 			payload: {
-				engineEpoch: this.engineEpoch,
-				tabEpoch: this.tabEpoch,
+				engineEpoch: engineEpoch,
+				tabEpoch: tabEpoch,
 				baseRevision: changes.baseRevision,
 				revision: changes.revision,
 				ops,
@@ -406,8 +437,9 @@ export class StreamMessageCoalescer {
 		this.lastPushedSequence = sequence;
 		console.log('[StreamMessageCoalescer] sendToWebView SENDING: seq', sequence);
 
+		const snapshot = this.ref;
 		try {
-			if (this.eventSink && this.tabId) {
+			if (this.eventSink && snapshot.tabId) {
 				// The record ledger is the data plane; publishTranscript below
 				// sends `open`/`stage`. No legacy snapshot is emitted here.
 			} else {
@@ -424,7 +456,7 @@ export class StreamMessageCoalescer {
 			// 用量按「窗口 + 草稿」的完整序列计算：正在生成的那条也带 usage。
 			this.target.pushUsageUpdate(live != null ? [...messages, live] : messages);
 			// Record-level transcript, dual-written beside the legacy frame.
-			this.publishTranscript();
+			this.publishTranscript(snapshot);
 		} catch (err) {
 			console.warn(`[StreamMessageCoalescer] Failed to push updateMessages: ${(err as Error).message}`);
 		}
@@ -442,12 +474,12 @@ export class StreamMessageCoalescer {
 				return;
 			}
 			try {
-				if (this.eventSink && this.tabId) {
+				if (this.eventSink && this.ref.tabId) {
 					this.eventSink(new TabEvent({
 						type: 'turn.heartbeat',
-						tabId: this.tabId,
+						tabId: this.ref.tabId,
 						epoch: 0,
-						sessionId: this.sessionId,
+						sessionId: this.ref.sessionId,
 						payload: {},
 						legacy: false,
 					}));

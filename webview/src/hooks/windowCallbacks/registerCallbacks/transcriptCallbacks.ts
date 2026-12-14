@@ -10,10 +10,11 @@
 
 import type { HostEventEnvelope, HostEventPayload } from '../../../utils/hostEventTypes';
 import { registerHostEvents } from '../../../utils/hostEventRegistry';
-import { cardDebugLog, sendTabCommand } from '../../../utils/bridge';
+import { cardDebugLog } from '../../../utils/bridge';
 import { owningTabIdForSession } from '../tabTransition';
 import { getTabStore } from '../../../store/tabStore';
 import { TranscriptDoc } from '../../../store/transcriptDoc';
+import { hasPendingTranscriptRequest, refreshTranscript } from '../../../store/transcriptSync';
 import type { TranscriptOpenPayload, TranscriptStageOp } from '../../../store/transcriptDoc';
 
 function parseJsonArray(value: unknown): unknown[] {
@@ -59,9 +60,19 @@ interface OpenChunkState {
   tabEpoch: number;
   loadedFrom: number;
   hasEarlier: boolean;
+  requestId?: string;
 }
 
 const openChunks = new Map<string, OpenChunkState>();
+
+function retryFullCopy(tabId: string | null, doc: TranscriptDoc): void {
+  if (hasPendingTranscriptRequest(doc)) return;
+  refreshTranscript(tabId, doc);
+}
+
+function requestIdOf(payload: HostEventPayload | undefined): string | undefined {
+  return typeof payload?.requestId === 'string' && payload.requestId ? payload.requestId : undefined;
+}
 
 export function registerTranscriptCallbacks(): void {
   const onTranscriptOpen = (payload: HostEventPayload | undefined, env?: HostEventEnvelope): void => {
@@ -77,12 +88,13 @@ export function registerTranscriptCallbacks(): void {
     const records = parseJsonArray(payload?.records) as TranscriptOpenPayload['records'];
     const chunkTotal = Number(payload?.chunkTotal);
     const chunkIndex = Number(payload?.chunkIndex);
+    const requestId = requestIdOf(payload);
     if (Number.isSafeInteger(chunkTotal) && chunkTotal > 1 && tabId) {
       const engineEpoch = typeof payload?.engineEpoch === 'string' ? payload.engineEpoch : '';
       const tabEpoch = Number(payload?.tabEpoch);
       let acc = openChunks.get(tabId);
       if (!acc || acc.revision !== revision || acc.total !== chunkTotal || acc.engineEpoch !== engineEpoch) {
-        acc = { records: [], total: chunkTotal, revision, engineEpoch, tabEpoch, loadedFrom, hasEarlier };
+        acc = { records: [], total: chunkTotal, revision, engineEpoch, tabEpoch, loadedFrom, hasEarlier, requestId };
         openChunks.set(tabId, acc);
       }
       acc.records.push(...records);
@@ -90,25 +102,41 @@ export function registerTranscriptCallbacks(): void {
         return;
       }
       openChunks.delete(tabId);
-      doc.applyOpen({
+      const outcome = doc.applyOpen({
         engineEpoch: acc.engineEpoch,
         tabEpoch: acc.tabEpoch,
         revision: acc.revision,
         loadedFrom: acc.loadedFrom,
         hasEarlier: acc.hasEarlier,
         records: acc.records,
+        requestId: acc.requestId,
       });
-      getTabStore().touchTab(tabId);
+      if (outcome === 'rejected') {
+        cardDebugLog('[TranscriptDoc] open (chunked) rejected', { tabId, revision: acc.revision });
+        retryFullCopy(tabId, doc);
         return;
+      }
+      getTabStore().touchTab(tabId);
+      return;
     }
-    doc.applyOpen({
+    const outcome = doc.applyOpen({
       engineEpoch: typeof payload?.engineEpoch === 'string' ? payload.engineEpoch : '',
       tabEpoch: Number(payload?.tabEpoch),
       revision: Number.isSafeInteger(revision) ? revision : 0,
       loadedFrom: Number.isSafeInteger(loadedFrom) ? loadedFrom : 0,
       hasEarlier,
       records: records as TranscriptOpenPayload['records'],
+      requestId,
     });
+    if (outcome === 'rejected') {
+      cardDebugLog('[TranscriptDoc] open rejected', {
+        tabId,
+        revision: Number.isSafeInteger(revision) ? revision : 0,
+        have: doc.revision,
+      });
+      retryFullCopy(tabId, doc);
+      return;
+    }
     cardDebugLog('[TranscriptDoc] open', { tabId, revision: doc.revision, records: doc.size() });
     if (tabId) getTabStore().touchTab(tabId);
   };
@@ -131,13 +159,7 @@ export function registerTranscriptCallbacks(): void {
       // The document is no longer contiguous: ask for a full copy instead of
       // applying half of a frame.
       cardDebugLog('[TranscriptDoc] diverged, requesting full copy', { tabId, have: doc.revision });
-      if (tabId) {
-        sendTabCommand(tabId, 'transcript.request', {
-          haveRevision: doc.revision,
-          haveEngineEpoch: doc.engineEpoch,
-          haveTabEpoch: doc.tabEpoch,
-        });
-      }
+      retryFullCopy(tabId, doc);
       return;
     }
     if (outcome === 'stale') return;

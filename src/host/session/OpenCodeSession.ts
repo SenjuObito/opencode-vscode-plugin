@@ -154,7 +154,7 @@ export class OpenCodeSession {
 		this.callbackHandler.setCallback(this.adapter);
 		this.adapter.coalescer.setTranscriptLog(this.transcriptLog);
 		this.messageHandler.setTranscriptFactListener(() => this.adapter.coalescer.requestTranscriptPublish());
-		this.adapter.coalescer.setEpochs(this.engineEpoch, 0);
+		this.adapter.coalescer.setEpochs(this.engineEpoch);
 		this.adapter.coalescer.setErrorTextSupplier(() => {
 			const error = this.state.getError();
 			if (typeof error === 'string' && error.trim()) return error;
@@ -566,7 +566,7 @@ export class OpenCodeSession {
 		// re-publish is enough; resetting here used to wipe those records.
 		this.transcriptLog.requestFullReload();
 		this.engineEpoch = crypto.randomUUID();
-		this.adapter.coalescer.setEpochs(this.engineEpoch, 0);
+		this.adapter.coalescer.setEpochs(this.engineEpoch);
 		this.state.clearMessages();
 		for (const m of messages) {
 			this.state.addMessage(m as ChatMessage);
