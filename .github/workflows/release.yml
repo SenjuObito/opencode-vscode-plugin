@@ -51,6 +51,33 @@ jobs:
           echo "extname=$(node -p "require('./package.json').name")" >> "$GITHUB_OUTPUT"
           VERSION="$VERSION" node -e "const fs=require('fs');const p='package.json';const d=JSON.parse(fs.readFileSync(p,'utf8'));d.version=process.env.VERSION;fs.writeFileSync(p,JSON.stringify(d,null,2)+'\n');console.log('package.json version ->',process.env.VERSION);"
 
+      # Always build against the latest opencode-buddy-core release. The version
+      # is resolved here instead of being taken from package.json, so re-tagging
+      # can never ship the stale core that broke the transcript protocol.
+      - name: Resolve latest opencode-buddy-core release
+        id: core
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG=$(gh api repos/SenjuObito/opencode-buddy-core/releases/latest --jq .tag_name)
+          if [ -z "$TAG" ]; then
+            echo "::error::Could not resolve the latest opencode-buddy-core release."
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Using opencode-buddy-core $TAG"
+
+      - name: Point core dependency at latest release
+        env:
+          CORE_TAG: ${{ steps.core.outputs.tag }}
+        run: |
+          node -e "const fs=require('fs');const p='package.json';const d=JSON.parse(fs.readFileSync(p,'utf8'));d.dependencies['opencode-buddy-core']='github:SenjuObito/opencode-buddy-core#'+process.env.CORE_TAG;fs.writeFileSync(p,JSON.stringify(d,null,2)+'\n');console.log('opencode-buddy-core ->',process.env.CORE_TAG);"
+          # The committed workspace file carries the local `link:../opencode-buddy-core`
+          # override used for development. CI must drop it, otherwise pnpm keeps
+          # linking to a directory that does not exist on the runner and ignores
+          # the latest release resolved above.
+          node -e "const fs=require('fs');const p='pnpm-workspace.yaml';const lines=fs.readFileSync(p,'utf8').split('\n');const i=lines.findIndex((l)=>l.trim()==='overrides:');if(i>=0){let e=i+1;while(e<lines.length&&/^\s+/.test(lines[e]))e++;const rest=lines.slice(i+1,e).filter((l)=>!/^\s*opencode-buddy-core:\s*link:/.test(l));lines.splice(i,e-i,...(rest.length?['overrides:',...rest]:[]));fs.writeFileSync(p,lines.join('\n'));console.log('removed local opencode-buddy-core link override');}"
+
       - name: Install root dependencies
         run: pnpm install --no-frozen-lockfile
 
@@ -68,6 +95,9 @@ jobs:
       # opencode-buddy-core is the daemon kernel; its runtime deps must ship inside
       # the VSIX (the daemon does `import('@opencode-ai/sdk')` at runtime).
       - name: Prepare opencode-buddy-core runtime
+        env:
+          OPENCODE_CORE_TAG: ${{ steps.core.outputs.tag }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node tools/prepare-core.mjs
 
       - name: Build extension host
@@ -86,15 +116,32 @@ jobs:
           echo "Packaging $EXTNAME v$VERSION"
           npx --yes @vscode/vsce@latest package --no-dependencies -o "$EXTNAME-$VERSION.vsix"
 
-      # Guard against packaging defects where opencode-buddy-core gets stripped:
-      # if the daemon SDK is missing, fail loudly instead of shipping a broken extension.
-      - name: Verify daemon dependency is packaged
+      # Guard against packaging defects where opencode-buddy-core gets stripped
+      # or the wrong/too-old core is bundled: the daemon SDK and the record-level
+      # transcript markers must both be present.
+      - name: Verify daemon dependency and core protocol are packaged
+        env:
+          CORE_TAG: ${{ steps.core.outputs.tag }}
         run: |
           VERSION="${{ steps.meta.outputs.version }}"
           EXTNAME="${{ steps.meta.outputs.extname }}"
-          unzip -l "$EXTNAME-$VERSION.vsix" | grep -q "extension/dist/opencode-buddy-core/node_modules/@opencode-ai/sdk" \
+          ASSET="$EXTNAME-$VERSION.vsix"
+          unzip -l "$ASSET" | grep -q "extension/dist/opencode-buddy-core/node_modules/@opencode-ai/sdk" \
             && echo "OK: @opencode-ai/sdk shipped in VSIX" \
             || { echo "ERROR: @opencode-ai/sdk missing from VSIX"; exit 1; }
+          CORE_IN_VSIX=$(unzip -p "$ASSET" extension/dist/opencode-buddy-core/core-version.txt | tr -d '\r\n')
+          if [ "$CORE_IN_VSIX" != "$CORE_TAG" ]; then
+            echo "ERROR: VSIX contains opencode-buddy-core $CORE_IN_VSIX, expected $CORE_TAG"
+            exit 1
+          fi
+          echo "OK: VSIX contains opencode-buddy-core $CORE_IN_VSIX"
+          unzip -p "$ASSET" extension/dist/opencode-buddy-core/utils/marker-protocol.js | grep -q "emitRecord" \
+            && echo "OK: record-level transcript markers shipped" \
+            || { echo "ERROR: core marker-protocol.js is missing emitRecord"; exit 1; }
+
+      - name: Record core version in the job summary
+        run: |
+          echo "opencode-buddy-core: ${{ steps.core.outputs.tag }}" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Create / update GitHub release
         env:
