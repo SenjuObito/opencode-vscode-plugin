@@ -58,12 +58,16 @@ function numberOf(value: unknown): number {
 }
 
 function recordFromEngineEntry(entry: Record<string, unknown> | null | undefined): TranscriptRecord | null {
-	if (!entry) return null;
+	if (!entry) {
+		return null;
+	}
 	const info = entry.info && typeof entry.info === 'object'
 		? entry.info as Record<string, unknown>
 		: {};
 	const id = textOf(info.id);
-	if (!id) return null;
+	if (!id) {
+		return null;
+	}
 	const time = info.time && typeof info.time === 'object'
 		? info.time as Record<string, unknown>
 		: {};
@@ -138,7 +142,9 @@ export class TranscriptLog {
 	 */
 	beginTurn(turnID: string | null | undefined): void {
 		const id = textOf(turnID);
-		if (id) this.openTurns.add(id);
+		if (id) {
+			this.openTurns.add(id);
+		}
 	}
 
 	/**
@@ -164,18 +170,26 @@ export class TranscriptLog {
 				}
 			}
 		}
-		if (!target) return;
+		if (!target) {
+			return;
+		}
 
 		const endAt = Math.max(0, completedAt);
 		let changed = false;
 		for (const id of this.order) {
 			const record = this.byId.get(id);
-			if (!record || record.role !== 'assistant') continue;
+			if (!record || record.role !== 'assistant') {
+				continue;
+			}
 			const ownsTurn = record.turnID === target
 				|| record.id === target
 				|| (typeof record.turnId === 'number' && String(record.turnId) === target);
-			if (!ownsTurn) continue;
-			if (record.turnID) this.openTurns.delete(record.turnID);
+			if (!ownsTurn) {
+				continue;
+			}
+			if (record.turnID) {
+				this.openTurns.delete(record.turnID);
+			}
 			let recordChanged = false;
 			if (record.status === 'streaming'
 				|| (status === 'aborted' && record.status !== 'aborted')
@@ -187,13 +201,17 @@ export class TranscriptLog {
 				record.completedAt = endAt;
 				recordChanged = true;
 			}
-			if (!recordChanged) continue;
+			if (!recordChanged) {
+				continue;
+			}
 			this.dirtyRemovals.delete(id);
 			this.dirtyUpserts.add(id);
 			changed = true;
 		}
 		this.openTurns.delete(target);
-		if (changed) this.revisionValue += 1;
+		if (changed) {
+			this.revisionValue += 1;
+		}
 	}
 
 	loadedFrom(): number {
@@ -221,9 +239,13 @@ export class TranscriptLog {
 
 	/** Write a prompt row before the engine names it. */
 	beginPendingUserMessage(id: string, content: string, requestId?: string | null): void {
-		if (!id) return;
+		if (!id) {
+			return;
+		}
 		this.pendingPromptIds.push(id);
-		if (requestId) this.pendingPromptByRequestId.set(requestId, id);
+		if (requestId) {
+			this.pendingPromptByRequestId.set(requestId, id);
+		}
 		this.upsertUserMessage(id, content);
 	}
 
@@ -234,7 +256,9 @@ export class TranscriptLog {
 	 * its request id or the prompt row's id.
 	 */
 	aliasPendingRequest(daemonRequestId: string, hostRequestId: string): void {
-		if (!daemonRequestId || !hostRequestId) return;
+		if (!daemonRequestId || !hostRequestId) {
+			return;
+		}
 		const pendingId = this.pendingPromptByRequestId.get(hostRequestId)
 			?? (this.byId.has(hostRequestId) ? hostRequestId : `local-${hostRequestId}`);
 		if (this.byId.has(pendingId)) {
@@ -250,18 +274,28 @@ export class TranscriptLog {
 	 * record is created and no send-order guessing is involved.</p>
 	 */
 	adoptPendingUserMessage(requestId: string, turnID: string): boolean {
-		if (!requestId || !turnID) return false;
+		if (!requestId || !turnID) {
+			return false;
+		}
 		let pendingId = this.pendingPromptByRequestId.get(requestId);
 		this.pendingPromptByRequestId.delete(requestId);
-		if (!pendingId) pendingId = `local-${requestId}`;
+		if (!pendingId) {
+			pendingId = `local-${requestId}`;
+		}
 		const pending = this.byId.get(pendingId);
-		if (!pending) return false;
+		if (!pending) {
+			return false;
+		}
 		// Remove every alias pointing at this row (daemon id and host id).
 		for (const [key, value] of this.pendingPromptByRequestId) {
-			if (value === pendingId) this.pendingPromptByRequestId.delete(key);
+			if (value === pendingId) {
+				this.pendingPromptByRequestId.delete(key);
+			}
 		}
 		const index = this.pendingPromptIds.indexOf(pendingId);
-		if (index >= 0) this.pendingPromptIds.splice(index, 1);
+		if (index >= 0) {
+			this.pendingPromptIds.splice(index, 1);
+		}
 		if (pendingId === turnID) {
 			this.upsert({ id: turnID, role: 'user', turnID, status: 'complete' });
 			return true;
@@ -285,18 +319,28 @@ export class TranscriptLog {
 
 	/** The engine echoed a user record: retire the oldest host prompt row. */
 	confirmPendingUserMessage(engineId: string): void {
-		if (!engineId || this.pendingPromptIds.length === 0) return;
-		if (this.byId.has(engineId)) return;
+		if (!engineId || this.pendingPromptIds.length === 0) {
+			return;
+		}
+		if (this.byId.has(engineId)) {
+			return;
+		}
 		const pendingId = this.pendingPromptIds.shift();
-		if (!pendingId || pendingId === engineId) return;
+		if (!pendingId || pendingId === engineId) {
+			return;
+		}
 		for (const [requestId, value] of this.pendingPromptByRequestId) {
-			if (value === pendingId) this.pendingPromptByRequestId.delete(requestId);
+			if (value === pendingId) {
+				this.pendingPromptByRequestId.delete(requestId);
+			}
 		}
 		this.remove([pendingId]);
 	}
 
 	upsertUserMessage(id: string, content: string): void {
-		if (!id) return;
+		if (!id) {
+			return;
+		}
 		this.upsert({
 			id,
 			role: 'user',
@@ -309,7 +353,9 @@ export class TranscriptLog {
 
 	upsert(record: Partial<TranscriptRecord> & { id?: string }): void {
 		const id = textOf(record?.id);
-		if (!id) return;
+		if (!id) {
+			return;
+		}
 		const existing = this.byId.get(id);
 		const turnID = textOf(record.turnID) || existing?.turnID || '';
 		const role = textOf(record.role) || existing?.role || '';
@@ -346,7 +392,9 @@ export class TranscriptLog {
 				parts: [],
 			};
 			if (Array.isArray(record.parts)) {
-				for (const part of record.parts) fresh.parts.push({ ...part });
+				for (const part of record.parts) {
+					fresh.parts.push({ ...part });
+				}
 			}
 			this.byId.set(id, fresh);
 			this.insertInEngineOrder(fresh);
@@ -357,7 +405,9 @@ export class TranscriptLog {
 	}
 
 	mergePart(messageId: string, part: TranscriptPart | null | undefined): void {
-		if (!messageId || !part) return;
+		if (!messageId || !part) {
+			return;
+		}
 		const record = this.ensureRecord(messageId);
 		mergePartInto(record, part);
 		this.dirtyRemovals.delete(messageId);
@@ -366,7 +416,9 @@ export class TranscriptLog {
 	}
 
 	appendDelta(messageId: string, partId: string | null, kind: string, text: string): void {
-		if (!messageId || !text) return;
+		if (!messageId || !text) {
+			return;
+		}
 		const record = this.ensureRecord(messageId);
 		appendDeltaInto(record, partId, kind, text);
 		this.dirtyRemovals.delete(messageId);
@@ -377,14 +429,20 @@ export class TranscriptLog {
 	remove(ids: Iterable<string>): void {
 		let changed = false;
 		for (const id of ids) {
-			if (!this.byId.delete(id)) continue;
+			if (!this.byId.delete(id)) {
+				continue;
+			}
 			const index = this.order.indexOf(id);
-			if (index >= 0) this.order.splice(index, 1);
+			if (index >= 0) {
+				this.order.splice(index, 1);
+			}
 			this.dirtyUpserts.delete(id);
 			this.dirtyRemovals.add(id);
 			changed = true;
 		}
-		if (changed) this.revisionValue += 1;
+		if (changed) {
+			this.revisionValue += 1;
+		}
 	}
 
 	/**
@@ -398,9 +456,13 @@ export class TranscriptLog {
 	 * or a full document will correct the view.
 	 */
 	trimFrom(boundaryId: string): boolean {
-		if (!boundaryId) return false;
+		if (!boundaryId) {
+			return false;
+		}
 		const index = this.order.indexOf(boundaryId);
-		if (index < 0) return false;
+		if (index < 0) {
+			return false;
+		}
 		this.remove(this.order.slice(index));
 		return true;
 	}
@@ -418,7 +480,9 @@ export class TranscriptLog {
 		const parsed: TranscriptRecord[] = [];
 		for (const entry of entries ?? []) {
 			const record = recordFromEngineEntry(entry);
-			if (!record || this.byId.has(record.id)) continue;
+			if (!record || this.byId.has(record.id)) {
+				continue;
+			}
 			this.byId.set(record.id, record);
 			parsed.push(record);
 		}
@@ -445,7 +509,9 @@ export class TranscriptLog {
 		const fresh: TranscriptRecord[] = [];
 		for (const entry of entries) {
 			const record = recordFromEngineEntry(entry);
-			if (!record || this.byId.has(record.id)) continue;
+			if (!record || this.byId.has(record.id)) {
+				continue;
+			}
 			fresh.push(record);
 		}
 		if (fresh.length === 0) {
@@ -474,12 +540,16 @@ export class TranscriptLog {
 		const present = typeof text === 'string' && text.trim().length > 0;
 		const existing = this.byId.get('session-error');
 		if (!present) {
-			if (existing) this.remove(['session-error']);
+			if (existing) {
+				this.remove(['session-error']);
+			}
 			return;
 		}
 		if (existing) {
 			const current = existing.parts.length > 0 ? textOf(existing.parts[0].text) : '';
-			if (current === text) return;
+			if (current === text) {
+				return;
+			}
 		}
 		this.upsert({
 			id: 'session-error',
@@ -492,7 +562,9 @@ export class TranscriptLog {
 	}
 
 	consumePull(): { revision: number; records: TranscriptRecord[]; loadedFrom: number; hasEarlier: boolean } | null {
-		if (!this.pendingPull) return null;
+		if (!this.pendingPull) {
+			return null;
+		}
 		const records = this.pendingPull;
 		this.pendingPull = null;
 		return {
@@ -534,7 +606,9 @@ export class TranscriptLog {
 		const upserts: TranscriptRecord[] = [];
 		for (const id of this.dirtyUpserts) {
 			const record = this.byId.get(id);
-			if (record) upserts.push({ ...record, parts: record.parts.map((part) => ({ ...part })) });
+			if (record) {
+				upserts.push({ ...record, parts: record.parts.map((part) => ({ ...part })) });
+			}
 		}
 		const removed = [...this.dirtyRemovals];
 		this.dirtyUpserts.clear();
@@ -555,7 +629,9 @@ export class TranscriptLog {
 
 	private ensureRecord(id: string): TranscriptRecord {
 		const existing = this.byId.get(id);
-		if (existing) return existing;
+		if (existing) {
+			return existing;
+		}
 		const fresh: TranscriptRecord = {
 			id,
 			role: '',
@@ -618,7 +694,9 @@ function applyTurnIDs(records: TranscriptRecord[]): void {
 }
 
 function isToolResultOnlyRecord(record: TranscriptRecord): boolean {
-	if (record.role !== 'user' || record.parts.length === 0) return false;
+	if (record.role !== 'user' || record.parts.length === 0) {
+		return false;
+	}
 	return record.parts.every((part) => {
 		const type = textOf(part.type);
 		return type === 'tool' || type === 'tool_result';
@@ -626,16 +704,28 @@ function isToolResultOnlyRecord(record: TranscriptRecord): boolean {
 }
 
 function normalizeStatus(status: unknown): TranscriptRecord['status'] {
-	if (status === 'complete' || status === 'aborted' || status === 'error') return status;
+	if (status === 'complete' || status === 'aborted' || status === 'error') {
+		return status;
+	}
 	return 'streaming';
 }
 
 function applyHeader(record: TranscriptRecord, header: Partial<TranscriptRecord>): void {
-	if (typeof header.role === 'string' && header.role) record.role = header.role;
-	if (typeof header.parentID === 'string') record.parentID = header.parentID;
-	if (typeof header.turnID === 'string') record.turnID = header.turnID;
-	if (typeof header.turnId === 'number') record.turnId = header.turnId;
-	if (typeof header.createdAt === 'number') record.createdAt = header.createdAt;
+	if (typeof header.role === 'string' && header.role) {
+		record.role = header.role;
+	}
+	if (typeof header.parentID === 'string') {
+		record.parentID = header.parentID;
+	}
+	if (typeof header.turnID === 'string') {
+		record.turnID = header.turnID;
+	}
+	if (typeof header.turnId === 'number') {
+		record.turnId = header.turnId;
+	}
+	if (typeof header.createdAt === 'number') {
+		record.createdAt = header.createdAt;
+	}
 	// A late stateless header must not erase the terminal time the turn
 	// settlement already wrote.
 	if (typeof header.completedAt === 'number') {
@@ -650,19 +740,29 @@ function applyHeader(record: TranscriptRecord, header: Partial<TranscriptRecord>
 			record.status = next;
 		}
 	}
-	if (typeof header.model === 'string') record.model = header.model;
+	if (typeof header.model === 'string') {
+		record.model = header.model;
+	}
 	if (header.tokens && typeof header.tokens === 'object') {
 		record.tokens = { ...(header.tokens as Record<string, unknown>) };
 	}
-	if (typeof header.cost === 'number') record.cost = header.cost;
-	if (typeof header.summary === 'boolean') record.summary = header.summary;
-	if (typeof header.agent === 'string') record.agent = header.agent;
+	if (typeof header.cost === 'number') {
+		record.cost = header.cost;
+	}
+	if (typeof header.summary === 'boolean') {
+		record.summary = header.summary;
+	}
+	if (typeof header.agent === 'string') {
+		record.agent = header.agent;
+	}
 	// `parts == null` means the engine only sent the header: keep what we have.
 	if (Array.isArray(header.parts)) {
 		if (header.parts.length > 0) {
 			record.parts = record.parts.filter((part) => textOf(part.id) !== SYNTHETIC_PROMPT_PART_ID);
 		}
-		for (const part of header.parts) mergePartInto(record, part);
+		for (const part of header.parts) {
+			mergePartInto(record, part);
+		}
 	}
 }
 
@@ -677,8 +777,12 @@ function mergePartInto(record: TranscriptRecord, part: TranscriptPart): void {
 		for (let i = record.parts.length - 1; i >= 0; i -= 1) {
 			const candidate = record.parts[i];
 			const candidateId = textOf(candidate.id);
-			if (!candidateId.includes(':implicit:')) continue;
-			if (textOf(candidate.type) !== type) continue;
+			if (!candidateId.includes(':implicit:')) {
+				continue;
+			}
+			if (textOf(candidate.type) !== type) {
+				continue;
+			}
 			const implicitText = textOf(candidate.text);
 			if (implicitText.length > textOf(part.text).length) {
 				part = { ...part, text: implicitText };

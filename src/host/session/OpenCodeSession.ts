@@ -157,10 +157,14 @@ export class OpenCodeSession {
 		this.adapter.coalescer.setEpochs(this.engineEpoch);
 		this.adapter.coalescer.setErrorTextSupplier(() => {
 			const error = this.state.getError();
-			if (typeof error === 'string' && error.trim()) return error;
+			if (typeof error === 'string' && error.trim()) {
+				return error;
+			}
 			const messages = this.state.getMessages();
 			for (let i = messages.length - 1; i >= 0; i -= 1) {
-				if (messages[i]?.type === 'error') return messages[i].content ?? null;
+				if (messages[i]?.type === 'error') {
+					return messages[i].content ?? null;
+				}
 			}
 			return null;
 		});
@@ -179,7 +183,9 @@ export class OpenCodeSession {
 	 * send order; if the engine never echoes, the prompt still keeps its place.</p>
 	 */
 	recordPendingUserMessage(requestId: string | null, text: string): void {
-		if (!text || !text.trim()) return;
+		if (!text || !text.trim()) {
+			return;
+		}
 		const id = requestId && requestId.trim() ? `local-${requestId}` : `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 		this.pendingUserRecordId = id;
 		this.transcriptLog.beginPendingUserMessage(id, text, requestId);

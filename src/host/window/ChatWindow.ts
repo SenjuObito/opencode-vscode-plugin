@@ -714,7 +714,9 @@ export class ChatWindow {
 		});
 		// 视图落后于记录账本：用宿主内存里的账本回一份完整文档，不读引擎。
 		this.commandRouter.register('transcript.request', (cmd, record) => {
-			if (record) this.republishTranscript(record, cmd.string('requestId'));
+			if (record) {
+				this.republishTranscript(record, cmd.string('requestId'));
+			}
 		});
 		// per-tab 权限模式：webview 切模式时按会话定向写入该 tab。
 		this.commandRouter.register('settings.mode', (cmd, record) => {
@@ -1302,11 +1304,15 @@ export class ChatWindow {
 	 */
 	private republishTranscript(record: TabRecord, requestId?: string | null): void {
 		const session = record.getSession();
-		if (!session) return;
+		if (!session) {
+			return;
+		}
 		// Older session implementations (and lightweight tests) may not own a
 		// record ledger yet; there is nothing to republish in that case.
 		const log = typeof session.getTranscriptLog === 'function' ? session.getTranscriptLog() : null;
-		if (!log) return;
+		if (!log) {
+			return;
+		}
 		// A full copy supersedes whatever stage was pending.
 		log.consumeFullReload();
 		log.drainChanges();

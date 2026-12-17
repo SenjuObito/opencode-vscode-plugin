@@ -227,7 +227,9 @@ export class StreamMessageCoalescer {
 	 * arrive.</p>
 	 */
 	requestTranscriptPublish(): void {
-		if (this.target.isDisposed() || this.transcriptPublishScheduled) return;
+		if (this.target.isDisposed() || this.transcriptPublishScheduled) {
+			return;
+		}
 		this.transcriptPublishScheduled = true;
 		// Capture the identity when the publish is requested: a later rebind
 		// must not retroactively change which tab/ledger this frame belongs to.
@@ -235,7 +237,9 @@ export class StreamMessageCoalescer {
 		this.transcriptTimer = setTimeout(() => {
 			this.transcriptTimer = null;
 			this.transcriptPublishScheduled = false;
-			if (this.target.isDisposed()) return;
+			if (this.target.isDisposed()) {
+				return;
+			}
 			this.publishTranscript(snapshot);
 		}, 50);
 	}
@@ -303,7 +307,9 @@ export class StreamMessageCoalescer {
 	 */
 	private publishTranscript(snapshot: TabStreamRef = this.ref): void {
 		const log = snapshot.ledger;
-		if (!log || !this.eventSink || !snapshot.tabId) return;
+		if (!log || !this.eventSink || !snapshot.tabId) {
+			return;
+		}
 		const tabId = snapshot.tabId;
 		const sessionId = snapshot.sessionId;
 		const engineEpoch = snapshot.engineEpoch;
@@ -377,10 +383,16 @@ export class StreamMessageCoalescer {
 				legacy: false,
 			}));
 		}
-		if (changes.upserts.length === 0 && changes.removed.length === 0) return;
+		if (changes.upserts.length === 0 && changes.removed.length === 0) {
+			return;
+		}
 		const ops: Array<Record<string, unknown>> = [];
-		for (const record of changes.upserts) ops.push({ op: 'upsert', record });
-		for (const id of changes.removed) ops.push({ op: 'drop', id });
+		for (const record of changes.upserts) {
+			ops.push({ op: 'upsert', record });
+		}
+		for (const id of changes.removed) {
+			ops.push({ op: 'drop', id });
+		}
 		this.eventSink(new TabEvent({
 			type: 'transcript.stage',
 			tabId: tabId,

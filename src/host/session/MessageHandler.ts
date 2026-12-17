@@ -531,15 +531,21 @@ export class MessageHandler implements MessageCallback {
 	 * host's provisional prompt row to that identity, preserving its content.
 	 */
 	private handleTurnStart(content: string): void {
-		if (!content) return;
+		if (!content) {
+			return;
+		}
 		try {
 			const payload = JSON.parse(content) as Record<string, unknown>;
 			const requestId = getString(payload, 'requestId');
 			const turnID = getString(payload, 'turnID');
-			if (!turnID) return;
+			if (!turnID) {
+				return;
+			}
 			this.activeTurnID = turnID;
 			this.transcriptLog?.beginTurn(turnID);
-			if (!this.transcriptLog || !requestId) return;
+			if (!this.transcriptLog || !requestId) {
+				return;
+			}
 			if (this.transcriptLog.adoptPendingUserMessage(requestId, turnID)) {
 				this.notifyTranscriptFact();
 			}
@@ -549,7 +555,9 @@ export class MessageHandler implements MessageCallback {
 	}
 
 	private handleRecord(content: string): void {
-		if (!this.transcriptLog || !content) return;
+		if (!this.transcriptLog || !content) {
+			return;
+		}
 		try {
 			const payload = JSON.parse(content) as Record<string, unknown>;
 			const record = payload?.record;
@@ -563,7 +571,9 @@ export class MessageHandler implements MessageCallback {
 				}
 				if (role === 'user') {
 					const engineId = getString(record, 'id');
-					if (engineId) this.transcriptLog.confirmPendingUserMessage(engineId);
+					if (engineId) {
+						this.transcriptLog.confirmPendingUserMessage(engineId);
+					}
 				}
 				this.transcriptLog.upsert(record as Record<string, unknown> & { id?: string });
 				this.notifyTranscriptFact();
@@ -574,16 +584,22 @@ export class MessageHandler implements MessageCallback {
 	}
 
 	private handlePart(content: string): void {
-		if (!this.transcriptLog || !content) return;
+		if (!this.transcriptLog || !content) {
+			return;
+		}
 		try {
 			const payload = JSON.parse(content) as Record<string, unknown>;
 			const part = payload?.part;
-			if (!part || typeof part !== 'object') return;
+			if (!part || typeof part !== 'object') {
+				return;
+			}
 			const messageID = typeof payload.messageID === 'string' && payload.messageID
 				? payload.messageID
 				: (typeof (part as Record<string, unknown>).messageID === 'string'
 					? (part as Record<string, unknown>).messageID as string : '');
-			if (messageID) this.transcriptLog.mergePart(messageID, part as Record<string, unknown>);
+			if (messageID) {
+				this.transcriptLog.mergePart(messageID, part as Record<string, unknown>);
+			}
 			this.notifyTranscriptFact();
 		} catch {
 			// ignore malformed part fact
@@ -591,15 +607,21 @@ export class MessageHandler implements MessageCallback {
 	}
 
 	private handlePartDelta(content: string): void {
-		if (!this.transcriptLog || !content) return;
+		if (!this.transcriptLog || !content) {
+			return;
+		}
 		try {
 			const payload = JSON.parse(content) as Record<string, unknown>;
 			const messageID = typeof payload.messageID === 'string' ? payload.messageID : '';
-			if (!messageID) return;
+			if (!messageID) {
+				return;
+			}
 			const partID = typeof payload.partID === 'string' && payload.partID ? payload.partID : null;
 			const kind = typeof payload.kind === 'string' ? payload.kind : 'text';
 			const text = typeof payload.text === 'string' ? payload.text : '';
-			if (text) this.transcriptLog.appendDelta(messageID, partID, kind, text);
+			if (text) {
+				this.transcriptLog.appendDelta(messageID, partID, kind, text);
+			}
 			this.notifyTranscriptFact();
 		} catch {
 			// ignore malformed delta fact
@@ -607,7 +629,9 @@ export class MessageHandler implements MessageCallback {
 	}
 
 	private handleRecordRemoved(content: string): void {
-		if (!this.transcriptLog || !content) return;
+		if (!this.transcriptLog || !content) {
+			return;
+		}
 		try {
 			const payload = JSON.parse(content) as Record<string, unknown>;
 			const ids = Array.isArray(payload.messageIDs) ? payload.messageIDs : [];
@@ -1444,7 +1468,9 @@ export class MessageHandler implements MessageCallback {
 			this.callbackHandler.flushMessageUpdate();
 			return;
 		}
-		if (!message || !this.compactionRecordId) return;
+		if (!message || !this.compactionRecordId) {
+			return;
+		}
 		const meta = message.compaction ?? { status: 'in_progress' as const, reason: 'auto' };
 		const failed = meta.status === 'failed';
 		const startedAt = typeof meta.startedAt === 'number' && meta.startedAt > 0
