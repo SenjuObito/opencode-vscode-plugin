@@ -21,6 +21,21 @@ export interface TranscriptPart {
 	[key: string]: unknown;
 }
 
+/**
+ * The engine's own compaction lifecycle facts.
+ *
+ * <p>These values are passed through from opencode
+ * (`Session.Message.Compaction.status` / `reason` / `error`); they are not
+ * derived from message timing or other records. A compaction row's generic
+ * `status` is only a transport detail for the renderer and must never be used
+ * to guess this lifecycle.</p>
+ */
+export interface TranscriptCompaction {
+	status?: string;
+	reason?: string;
+	error?: string;
+}
+
 export interface TranscriptRecord {
 	id: string;
 	role: string;
@@ -36,6 +51,8 @@ export interface TranscriptRecord {
 	cost?: number | null;
 	summary?: boolean;
 	agent?: string | null;
+	/** Present only for compaction rows; copied verbatim from opencode. */
+	compaction?: TranscriptCompaction;
 	parts: TranscriptPart[];
 }
 
@@ -57,6 +74,47 @@ function numberOf(value: unknown): number {
 	return typeof value === 'number' && Number.isFinite(value) ? value : 0;
 }
 
+/** Whether an engine message is a compaction row (v1 and v2 shapes). */
+function isCompactionInfo(info: Record<string, unknown>): boolean {
+	return info.role === 'compaction'
+		|| info.type === 'compaction'
+		|| info.isCompactSummary === true
+		|| info.mode === 'compaction'
+		|| info.agent === 'compaction'
+		|| (info.summary === true && (info.role === 'assistant' || !info.role));
+}
+
+/** opencode's compaction status, preserved as-is. */
+function compactionStatusOf(info: Record<string, unknown>): string {
+	if (typeof info.status === 'string' && info.status) {
+		return info.status;
+	}
+	// `compactionStatus` is core's normalization of the same engine field. It is
+	// only used when the raw field is absent (v1 compatibility); v2 always
+	// carries `status`.
+	return typeof info.compactionStatus === 'string' ? info.compactionStatus : '';
+}
+
+function compactionReasonOf(info: Record<string, unknown>): string {
+	if (typeof info.reason === 'string' && info.reason) {
+		return info.reason;
+	}
+	return typeof info.compactionReason === 'string' ? info.compactionReason : '';
+}
+
+function compactionErrorText(value: unknown): string {
+	if (typeof value === 'string') {
+		return value.trim();
+	}
+	if (value && typeof value === 'object') {
+		const message = (value as Record<string, unknown>).message;
+		if (typeof message === 'string') {
+			return message.trim();
+		}
+	}
+	return '';
+}
+
 function recordFromEngineEntry(entry: Record<string, unknown> | null | undefined): TranscriptRecord | null {
 	if (!entry) {
 		return null;
@@ -74,22 +132,43 @@ function recordFromEngineEntry(entry: Record<string, unknown> | null | undefined
 	const created = numberOf(time.created);
 	const completed = numberOf(time.completed);
 	const parts = Array.isArray(entry.parts) ? entry.parts as TranscriptPart[] : [];
-	const role = textOf(info.role) || textOf(info.type);
+	const rawRole = textOf(info.role) || textOf(info.type);
+	const role = rawRole === 'shell' ? 'user' : rawRole;
+	const compaction = isCompactionInfo(info);
+	const engineCompactionStatus = compaction ? compactionStatusOf(info) : '';
+	const status: TranscriptRecord['status'] = compaction
+		// opencode owns this lifecycle. `time.completed` does not exist on
+		// compaction rows, so it must never decide whether one is finished.
+		// A persisted row without a status is a v1-style finished summary; v2
+		// always sends `status`, including `running`.
+		? (engineCompactionStatus === 'running' || engineCompactionStatus === 'in_progress'
+			? 'streaming'
+			: engineCompactionStatus === 'failed' ? 'error' : 'complete')
+		: (completed > 0 ? 'complete' : 'streaming');
 	return {
 		id,
-		role: role === 'shell' ? 'user' : role,
+		role,
 		parentID: typeof info.parentID === 'string' ? info.parentID : null,
 		turnID: typeof info.turnID === 'string' ? info.turnID : null,
 		createdAt: created,
 		completedAt: completed,
-		status: completed > 0 ? 'complete' : 'streaming',
+		status,
 		model: typeof info.modelID === 'string' ? info.modelID : null,
 		tokens: info.tokens && typeof info.tokens === 'object'
 			? info.tokens as Record<string, unknown>
 			: null,
 		cost: typeof info.cost === 'number' ? info.cost : null,
-		summary: info.summary === true,
+		summary: compaction || info.summary === true,
 		agent: typeof info.agent === 'string' ? info.agent : null,
+		...(compaction
+			? {
+				compaction: {
+					...(engineCompactionStatus ? { status: engineCompactionStatus } : {}),
+					...(compactionReasonOf(info) ? { reason: compactionReasonOf(info) } : {}),
+					...(compactionErrorText(info.error) ? { error: compactionErrorText(info.error) } : {}),
+				},
+			}
+			: {}),
 		parts: parts.map((part) => ({ ...part })),
 	};
 }
@@ -389,6 +468,9 @@ export class TranscriptLog {
 				cost: typeof record.cost === 'number' ? record.cost : null,
 				summary: record.summary === true,
 				agent: typeof record.agent === 'string' ? record.agent : null,
+				...(header.compaction && typeof header.compaction === 'object'
+					? { compaction: { ...header.compaction } }
+					: {}),
 				parts: [],
 			};
 			if (Array.isArray(record.parts)) {
@@ -754,6 +836,12 @@ function applyHeader(record: TranscriptRecord, header: Partial<TranscriptRecord>
 	}
 	if (typeof header.agent === 'string') {
 		record.agent = header.agent;
+	}
+	if (header.compaction && typeof header.compaction === 'object') {
+		record.compaction = {
+			...(record.compaction ?? {}),
+			...header.compaction,
+		};
 	}
 	// `parts == null` means the engine only sent the header: keep what we have.
 	if (Array.isArray(header.parts)) {

@@ -81,6 +81,45 @@ describe('recordToMessage', () => {
     expect(message.compaction?.status).toBe('completed');
     expect(message.compaction?.startedAt).toBe(1_700_000_000_000);
   });
+
+  it('takes the compaction status from opencode instead of the record status', () => {
+    const message = recordToMessage(record({
+      role: 'compaction',
+      status: 'streaming',
+      completedAt: 0,
+      compaction: { status: 'completed', reason: 'manual' },
+    }));
+
+    expect(message.compaction?.status).toBe('completed');
+    expect(message.compaction?.reason).toBe('manual');
+  });
+
+  it('keeps an opencode running compaction as in_progress', () => {
+    const message = recordToMessage(record({
+      role: 'compaction',
+      status: 'complete',
+      compaction: { status: 'running', reason: 'auto' },
+    }));
+
+    expect(message.compaction?.status).toBe('in_progress');
+    expect(message.compaction?.reason).toBe('auto');
+  });
+
+  it('keeps an opencode failed compaction and its error', () => {
+    const message = recordToMessage(record({
+      role: 'compaction',
+      status: 'complete',
+      compaction: { status: 'failed', reason: 'auto', error: 'Nothing to compact yet' },
+    }));
+
+    expect(message.compaction?.status).toBe('failed');
+    expect(message.compaction?.error).toBe('Nothing to compact yet');
+  });
+
+  it('does not invent a manual or auto reason when opencode omitted it', () => {
+    const message = recordToMessage(record({ role: 'compaction', compaction: { status: 'completed' } }));
+    expect(message.compaction?.reason).toBe('');
+  });
 });
 
 describe('messagesFromRecordDoc', () => {

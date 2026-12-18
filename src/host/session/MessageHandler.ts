@@ -1485,6 +1485,15 @@ export class MessageHandler implements MessageCallback {
 			status: failed ? 'error' : meta.status === 'in_progress' ? 'streaming' : 'complete',
 			summary: true,
 			tokens: meta.tokens ?? null,
+			compaction: {
+				// Engine lifecycle names, translated without inventing a state:
+				// the live card only has 'in_progress' where opencode says 'running'.
+				...(meta.status === 'in_progress' ? { status: 'running' } : {}),
+				...(meta.status === 'completed' ? { status: 'completed' } : {}),
+				...(meta.status === 'failed' ? { status: 'failed' } : {}),
+				...(meta.reason ? { reason: meta.reason } : {}),
+				...(failed && meta.error ? { error: meta.error } : {}),
+			},
 			parts: [{ id: `${this.compactionRecordId}:summary`, type: 'text', text }],
 		});
 		this.notifyTranscriptFact();

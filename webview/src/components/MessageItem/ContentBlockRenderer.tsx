@@ -263,7 +263,9 @@ const CompactSummaryBlock = memo(function CompactSummaryBlock({ block, t }: Comp
             <span className="compact-divider__title">
               {isManual
                 ? t('chat.manualCompacting', '正在压缩会话上下文...')
-                : t('chat.autoCompacting', '正在自动压缩会话上下文...')}
+                : isAuto
+                  ? t('chat.autoCompacting', '正在自动压缩会话上下文...')
+                  : t('chat.compacting', '正在压缩会话上下文...')}
             </span>
             <span className="compact-divider__time">{formatElapsed(elapsedSeconds)}</span>
           </span>

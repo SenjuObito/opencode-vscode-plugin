@@ -92,22 +92,20 @@ function buildCompactionMessage(
 		.filter((part) => part?.type === 'text' && typeof part.text === 'string')
 		.map((part) => String(part.text))
 		.join('\n');
-	const rawStatus = typeof info.compactionStatus === 'string'
-		? info.compactionStatus
-		: (typeof info.status === 'string' ? info.status : 'completed');
+	// opencode's `Session.Message.Compaction.status` is authoritative. The
+	// normalized `compactionStatus` is only a fallback for older engine shapes
+	// that predate the raw field. Never infer from `time.completed`: compaction
+	// messages do not carry it.
+	const rawStatus = typeof info.status === 'string'
+		? info.status
+		: (typeof info.compactionStatus === 'string' ? info.compactionStatus : '');
 	const status: 'in_progress' | 'completed' | 'failed' =
 		rawStatus === 'failed'
 			? 'failed'
 			: (rawStatus === 'running' || rawStatus === 'in_progress' ? 'in_progress' : 'completed');
-	// A failed compaction did not replace the context: it is operational
-	// feedback, not a transcript boundary. The live card shows it once; the
-	// reloaded history must not replay a wall of "Nothing to compact yet".
-	if (status === 'failed') {
-		return null;
-	}
-	const reason = typeof info.compactionReason === 'string'
-		? info.compactionReason
-		: (typeof info.reason === 'string' ? info.reason : 'auto');
+	const reason = typeof info.reason === 'string'
+		? info.reason
+		: (typeof info.compactionReason === 'string' ? info.compactionReason : '');
 	const raw: Record<string, unknown> = { type: 'compaction' };
 	if (typeof info.id === 'string' && info.id) {
 		raw.id = info.id;
@@ -126,7 +124,6 @@ function buildCompactionMessage(
 			status,
 			reason,
 			startedAt: timestamp,
-			...(status === 'completed' ? { completedAt: timestamp } : {}),
 			...(tokens ? { tokens } : {}),
 			...(error ? { error } : {}),
 		},

@@ -144,9 +144,6 @@ function recordToMessage(record: TranscriptRecord, options: RecordToMessageOptio
   }
 
   const content = textChunks.join('');
-  const spanMs = record.completedAt && record.completedAt > (record.createdAt ?? 0)
-    ? record.completedAt - (record.createdAt ?? 0)
-    : undefined;
   const includeUsage = options.includeUsage !== false;
   const usage = includeUsage ? usageFromTokens(record.tokens) : undefined;
   const isCompaction = record.summary === true || record.role === 'compaction';
@@ -185,15 +182,31 @@ function recordToMessage(record: TranscriptRecord, options: RecordToMessageOptio
     message.durationMs = durationMs;
   }
   if (isCompaction) {
+    // opencode owns the compaction lifecycle (`Session.Message.Compaction.status`).
+    // Never derive it from the generic record status: a persisted compaction row
+    // has no `time.completed`, so that would turn a finished summary into a
+    // permanent spinner. A row without an engine status is a finished history
+    // summary; it must not be rendered as running.
+    const engineStatus = typeof record.compaction?.status === 'string'
+      ? record.compaction.status
+      : '';
+    const status: 'in_progress' | 'completed' | 'failed' =
+      engineStatus === 'failed'
+        ? 'failed'
+        : (engineStatus === 'running' || engineStatus === 'in_progress' ? 'in_progress' : 'completed');
+    const reason = typeof record.compaction?.reason === 'string'
+      ? record.compaction.reason
+      : '';
     message.compaction = {
-      status: record.status === 'complete' ? 'completed'
-        : record.status === 'error' ? 'failed' : 'in_progress',
-      reason: 'auto',
+      status,
+      reason,
       startedAt: record.createdAt ?? undefined,
-      completedAt: record.completedAt || undefined,
-      ...(spanMs != null ? { durationMs: spanMs } : {}),
+      ...(record.completedAt ? { completedAt: record.completedAt } : {}),
       ...(record.tokens && typeof record.tokens === 'object'
         ? { tokens: record.tokens as Record<string, unknown> }
+        : {}),
+      ...(typeof record.compaction?.error === 'string' && record.compaction.error
+        ? { error: record.compaction.error }
         : {}),
     };
   }

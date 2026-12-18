@@ -99,13 +99,14 @@ suite('SdkMessageConverter compaction records', () => {
 		assert.strictEqual(raw.uuid, 'msg_compact_1');
 	});
 
-	test('drops a failed compaction from history instead of replaying it as a card', () => {
+	test('keeps a failed compaction with the engine status and error', () => {
 		const entries: SdkMessageEntry[] = [
 			{
 				info: {
 					id: 'msg_compact_failed',
 					role: 'compaction',
 					time: { created: 7000 },
+					status: 'failed',
 					compactionStatus: 'failed',
 					compactionReason: 'manual',
 					error: { type: 'compaction.unavailable', message: 'Nothing to compact yet' },
@@ -115,7 +116,10 @@ suite('SdkMessageConverter compaction records', () => {
 		];
 
 		const messages = convertSdkMessages(entries);
-		assert.strictEqual(messages.length, 0);
+		assert.strictEqual(messages.length, 1);
+		assert.strictEqual(messages[0].compaction?.status, 'failed');
+		assert.strictEqual(messages[0].compaction?.reason, 'manual');
+		assert.strictEqual(messages[0].compaction?.error, 'Nothing to compact yet');
 	});
 
 	test('normalizes a v1 assistant compaction message to a compaction record', () => {

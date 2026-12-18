@@ -22,6 +22,13 @@ export interface TranscriptPart {
 
 export type TranscriptRecordStatus = 'streaming' | 'complete' | 'aborted' | 'error';
 
+/** opencode's own compaction lifecycle facts, passed through verbatim. */
+export interface TranscriptCompaction {
+  status?: string;
+  reason?: string;
+  error?: string;
+}
+
 export interface TranscriptRecord {
   id: string;
   role: string;
@@ -37,6 +44,8 @@ export interface TranscriptRecord {
   cost?: number | null;
   summary?: boolean;
   agent?: string | null;
+  /** Present only for compaction rows; copied from opencode, never inferred. */
+  compaction?: TranscriptCompaction;
   parts?: TranscriptPart[] | null;
 }
 
