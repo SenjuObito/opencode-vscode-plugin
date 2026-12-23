@@ -10,6 +10,7 @@ import type { UseWindowCallbacksOptions } from '../../useWindowCallbacks';
 import { cardDebugLog } from '../../../utils/bridge';
 import { registerHostEvents } from '../../../utils/hostEventRegistry';
 import { setQuestionAnswer, removeQuestionAnswerByRequestId } from '../../../store/questionAnswerStore';
+import type { QuestionAnswerEntry } from '../../../store/questionAnswerStore';
 import type { HostEventPayload } from '../../../utils/hostEventTypes';
 
 export function registerPermissionCallbacks(options: UseWindowCallbacksOptions): void {
@@ -105,12 +106,19 @@ export function registerPermissionCallbacks(options: UseWindowCallbacksOptions):
   };
 
   // Host sends complete Q&A data after the user answers.
-  const onQuestionAnswered = (json: string) => {
+  const onQuestionAnswered = (json: unknown) => {
     try {
-      const data = typeof json === 'string' ? JSON.parse(json) : json;
-      cardDebugLog(`[PCard][webview] onQuestionAnswered callId="${data.callId}" requestId="${data.requestId}" questions=${data.questions?.length ?? 0} answers=`, data.answers);
+      const parsed = typeof json === 'string' ? JSON.parse(json) : json;
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        cardDebugLog('[QCard][webview] dropping a malformed question.answered payload');
+        return;
+      }
+      const data = parsed as Partial<QuestionAnswerEntry>;
+      cardDebugLog(`[PCard][webview] onQuestionAnswered callId="${data.callId}" requestId="${data.requestId}" questions=${Array.isArray(data.questions) ? data.questions.length : 'non-array'} answers=`, data.answers);
       cardDebugLog(`[QCard][webview] onQuestionAnswered callId=${data.callId} requestId=${data.requestId}`);
-      setQuestionAnswer(data);
+      // The store normalizes `questions`/`answers`; a malformed payload must
+      // degrade to an empty card, never crash the message list.
+      setQuestionAnswer(data as QuestionAnswerEntry);
     } catch (error) {
       console.error('[Frontend] Failed to parse onQuestionAnswered:', error);
     }

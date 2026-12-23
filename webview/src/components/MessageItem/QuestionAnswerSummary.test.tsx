@@ -1,9 +1,10 @@
 import { render } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TFunction } from 'i18next';
 import type { ClaudeContentBlock, ToolResultBlock } from '../../types';
 import { QuestionAnswerSummary } from './QuestionAnswerSummary';
 import { ContentBlockRenderer } from './ContentBlockRenderer';
+import { clearQuestionAnswers, setQuestionAnswer } from '../../store/questionAnswerStore';
 
 // t returns the i18next fallback when provided, else the key. This mirrors a
 // missing-translation situation and lets us assert the real Chinese fallbacks
@@ -205,5 +206,81 @@ describe('ContentBlockRenderer askuserquestion status inference', () => {
     expect(container.querySelector('.qas-unanswered-badge')).toBeNull();
     expect(container.querySelector('.codicon-check')).toBeNull();
     expect(getByText('已取消')).toBeTruthy();
+  });
+});
+
+describe('QuestionAnswerSummary malformed questions', () => {
+  it('renders nothing instead of throwing when questions is not an array', () => {
+    const { container } = render(
+      <QuestionAnswerSummary
+        questions={'not-an-array' as unknown as typeof questions}
+        answer={null}
+        t={t}
+      />,
+    );
+    expect(container.innerHTML).toBe('');
+  });
+
+  it('ignores non-object question entries', () => {
+    const { container, getByText } = render(
+      <QuestionAnswerSummary
+        questions={[null, 'junk', { question: 'Pick a color?', header: 'Choice' }] as unknown as typeof questions}
+        answer={answeredResult()}
+        t={t}
+        status="answered"
+      />,
+    );
+    expect(getByText('Pick a color?')).toBeTruthy();
+    expect(container.querySelectorAll('.qas-summary-row')).toHaveLength(1);
+  });
+});
+
+describe('ContentBlockRenderer askuserquestion with a malformed message input', () => {
+  beforeEach(() => {
+    clearQuestionAnswers();
+  });
+
+  const askBlock = (inputQuestions: unknown): ClaudeContentBlock =>
+    ({
+      type: 'tool_use',
+      name: 'askuserquestion',
+      id: 'tool-1',
+      input: { questions: inputQuestions },
+    }) as unknown as ClaudeContentBlock;
+
+  function renderAsk(inputQuestions: unknown) {
+    return render(
+      <ContentBlockRenderer
+        block={askBlock(inputQuestions)}
+        messageIndex={0}
+        messageType="assistant"
+        isStreaming={false}
+        isThinkingExpanded={false}
+        isThinking={false}
+        isLastMessage={false}
+        isLastBlock={false}
+        t={t}
+        onToggleThinking={() => {}}
+        findToolResult={() => null}
+      />,
+    );
+  }
+
+  it('does not crash when the message input questions is not an array', () => {
+    const { container } = renderAsk('not-an-array');
+    expect(container.innerHTML).toBe('');
+  });
+
+  it('prefers the host-normalized questions once the answer arrives', () => {
+    setQuestionAnswer({
+      callId: 'tool-1',
+      requestId: 'req-1',
+      questions: [{ question: 'Pick a color?', header: 'Choice' }],
+      answers: { 'Pick a color?': 'Blue' },
+    });
+
+    const { getByText } = renderAsk('not-an-array');
+    expect(getByText('Pick a color?')).toBeTruthy();
+    expect(getByText('Blue')).toBeTruthy();
   });
 });

@@ -349,12 +349,15 @@ export class PermissionHandler extends BaseMessageHandler {
 			?? this.context.resolveEffectiveWorkingDirectory()
 			?? this.context.getFallbackWorkingDirectory()
 			?? null;
-		this.debugLog(`onQuestionRequested requestId=${requestId} sessionId=${request.sessionId} toolName="${request.toolName}" toolNameType=${typeof request.toolName} questions=${request.questions?.length ?? 0} directory=${directory}`);
+		// The engine shape is not guaranteed here: only an array may reach the
+		// dialog and the answer card. A malformed list degrades to no questions.
+		const questions = Array.isArray(request.questions) ? request.questions : [];
+		this.debugLog(`onQuestionRequested requestId=${requestId} sessionId=${request.sessionId} toolName="${request.toolName}" toolNameType=${typeof request.toolName} questions=${questions.length} directory=${directory}`);
 		const questionSessionId = request.sessionId ?? null;
 		const tabId = request.tabId ?? this.tabIdForSession(questionSessionId);
 		this.pendingQuestions.set(requestId, {
 			sessionId: questionSessionId,
-			questions: request.questions ?? [],
+			questions,
 			toolName: request.tool ?? request.toolName ?? '',
 			directory,
 			tabId,
@@ -369,7 +372,7 @@ export class PermissionHandler extends BaseMessageHandler {
 			// normalizeQuestionRequest 返回字段名为 tool，直接回传即可；
 			// toolName 留空会让前端只能走模糊 name 匹配，导致问题卡片错位。
 			toolName: request.tool ?? request.toolName,
-			questions: request.questions ?? [],
+			questions,
 		};
 		this.debugLog(`onQuestionRequested publishing question.requested payload=${JSON.stringify(payload).slice(0, 300)}`);
 		this.publishPromptEvent('question.requested', tabId, questionSessionId, payload);

@@ -46,9 +46,39 @@ function notify(): void {
 
 // ── 公共 API ─────────────────────────────────────────────────────────────
 
+function normalizeQuestions(value: unknown): QuestionAnswerEntry['questions'] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value.filter((item): item is QuestionAnswerEntry['questions'][number] => (
+    !!item && typeof item === 'object' && !Array.isArray(item)
+  ));
+}
+
+function normalizeAnswers(value: unknown): QuestionAnswerEntry['answers'] {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? value as QuestionAnswerEntry['answers']
+    : {};
+}
+
 export function setQuestionAnswer(entry: QuestionAnswerEntry): void {
-  cardDebugLog(`[QuestionAnswerStore] setQuestionAnswer callId="${entry.callId}" requestId="${entry.requestId}" questions=${entry.questions.length} answers=`, entry.answers);
-  store.set(entry.callId, entry);
+  // `question.answered` is a host event, but the renderer must not assume the
+  // payload's `questions` is an array: the message-side `input.questions` and
+  // this event come from different domains and can differ. Normalize once here
+  // so a malformed payload cannot crash the message list.
+  const callId = typeof entry?.callId === 'string' ? entry.callId : '';
+  if (!callId) {
+    cardDebugLog('[QuestionAnswerStore] dropping an answer without a callId');
+    return;
+  }
+  const normalized: QuestionAnswerEntry = {
+    callId,
+    requestId: typeof entry.requestId === 'string' ? entry.requestId : '',
+    questions: normalizeQuestions(entry.questions),
+    answers: normalizeAnswers(entry.answers),
+  };
+  cardDebugLog(`[QuestionAnswerStore] setQuestionAnswer callId="${normalized.callId}" requestId="${normalized.requestId}" questions=${normalized.questions.length} answers=`, normalized.answers);
+  store.set(normalized.callId, normalized);
   notify();
 }
 

@@ -71,4 +71,34 @@ describe('questionAnswerStore', () => {
     clearQuestionAnswers();
     expect(getQuestionAnswer('call-1')).toBeUndefined();
   });
+
+  it('normalizes malformed questions and answers instead of throwing', () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribe(listener);
+
+    setQuestionAnswer({
+      callId: 'call-1',
+      requestId: 'req-1',
+      questions: 'not-an-array' as unknown as [],
+      answers: undefined as unknown as Record<string, string>,
+    });
+
+    const stored = getQuestionAnswer('call-1');
+    expect(stored?.questions).toEqual([]);
+    expect(stored?.answers).toEqual({});
+    expect(listener).toHaveBeenCalled();
+
+    unsubscribe();
+  });
+
+  it('drops an answer event without a callId', () => {
+    setQuestionAnswer({
+      callId: '',
+      requestId: 'req-1',
+      questions: [{ question: 'Q1' }],
+      answers: { Q1: 'A1' },
+    });
+
+    expect(getQuestionAnswer('')).toBeUndefined();
+  });
 });

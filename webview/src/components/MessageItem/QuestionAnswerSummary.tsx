@@ -139,7 +139,17 @@ export const QuestionAnswerSummary = memo(function QuestionAnswerSummary({
   status = 'answered',
   answers,
 }: QuestionAnswerSummaryProps) {
-  if (!questions.length) return null;
+  // Runtime guard: `questions` comes from either the host `question.answered`
+  // payload or the opencode message's tool input. They are separate domains and
+  // the message side is not guaranteed to be an array. Degrade to "no card"
+  // instead of throwing `questions.map is not a function`, which would trip the
+  // message error boundary and hide the whole conversation.
+  const safeQuestions = Array.isArray(questions)
+    ? questions.filter((q): q is QuestionSummaryItem => (
+      !!q && typeof q === 'object' && !Array.isArray(q)
+    ))
+    : [];
+  if (safeQuestions.length === 0) return null;
 
   const answerText = toAnswerText(answer?.content);
 
@@ -165,7 +175,7 @@ export const QuestionAnswerSummary = memo(function QuestionAnswerSummary({
         </span>
       </div>
       <div className="qas-body">
-        {questions.map((q, idx) => {
+        {safeQuestions.map((q, idx) => {
           const header = q.header && q.header !== 'Other'
             ? q.header
             : t('askUserQuestion.fallbackHeader', '问题');

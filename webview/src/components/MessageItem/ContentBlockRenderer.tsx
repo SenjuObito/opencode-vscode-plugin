@@ -524,7 +524,8 @@ export function ContentBlockRenderer({
       let answerBlock: ToolResultBlock | null = null;
       let storedAnswers: Map<string, string> | undefined;
       if (storedQA) {
-        const answerText = Object.entries(storedQA.answers)
+        const storedAnswerEntries = Object.entries(storedQA.answers ?? {});
+        const answerText = storedAnswerEntries
           .map(([question, value]) => {
             const ans = Array.isArray(value) ? value.join(', ') : value;
             return `${question}\n${ans}`;
@@ -534,7 +535,7 @@ export function ContentBlockRenderer({
         // Build the structured answers map at the source of truth, so the
         // card never has to re-parse our own synthetic content string.
         storedAnswers = new Map<string, string>();
-        for (const [question, value] of Object.entries(storedQA.answers)) {
+        for (const [question, value] of storedAnswerEntries) {
           const ans = Array.isArray(value) ? value.join(', ') : value;
           storedAnswers.set(question, ans);
         }
@@ -596,13 +597,16 @@ export function ContentBlockRenderer({
         : parsedAnswerCount > 0
           ? 'answered'
           : 'unanswered';
+      // Two sources describe the same questions: the host-normalized
+      // `question.answered` payload and the opencode message's tool input.
+      // They are different domains and may differ in shape, so never trust
+      // `input.questions` to be an array. Once the host payload exists it wins.
+      const storedQuestions = Array.isArray(storedQA?.questions) ? storedQA.questions : undefined;
+      const inputQuestions = Array.isArray(block.input?.questions) ? block.input.questions : undefined;
+      const questions = (storedQuestions ?? inputQuestions ?? []) as QuestionSummaryItem[];
       return (
         <QuestionAnswerSummary
-          questions={
-            ((block.input?.questions as QuestionSummaryItem[] | undefined)
-              ?? storedQA?.questions
-              ?? []) as QuestionSummaryItem[]
-          }
+          questions={questions}
           answer={answerBlock}
           answers={storedAnswers}
           status={status}
