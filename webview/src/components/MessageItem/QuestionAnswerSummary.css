@@ -1,116 +1,140 @@
-/* Read-only opencode askuserquestion summary, rendered inline in the chat flow.
-   Matches the old QuestionCard answered-state design from question-card.less. */
+/* Read-only opencode askuserquestion summary — collapsed by default, matches approved AI card design. */
 
 .question-answer-summary {
-  position: relative;
   background: var(--bg-secondary);
   border: 1px solid var(--border-primary);
-  border-left: 2px solid var(--accent-primary);
   border-radius: 10px;
-  padding: 9px 12px;
+  padding: 5px 12px;
   margin: 6px 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  opacity: 0.96;
-  transition: border-color 0.16s ease, background-color 0.16s ease;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
 }
-
-/* ── Header (matches .question-card-header) ── */
 
 .qas-header {
+  width: 100%;
   display: flex;
   align-items: center;
-  gap: 6px;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 6px;
+  margin: 0 -6px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+  transition: background-color 0.14s ease;
 }
 
-.qas-header .codicon {
-  font-size: 13px;
-  color: var(--accent-secondary);
-  flex-shrink: 0;
+.qas-header:hover {
+  background: var(--bg-tertiary);
 }
 
-.qas-header-title {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-secondary);
+.qas-header-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
   flex: 1;
 }
 
-/* ── "已回答" badge (matches .question-card-status-badge) ── */
-
-.qas-answered-badge {
-  flex-shrink: 0;
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--color-success, #34d399);
-  background: rgba(52, 211, 153, 0.12);
-  padding: 2px 8px;
-  border-radius: 999px;
-}
-
-/* ── "未回答" / 已跳过 badge（中性灰，区别于已回答的绿色） ── */
-
-.qas-unanswered-badge {
-  color: var(--color-fg-muted, #8b949e);
-  background: rgba(139, 148, 158, 0.14);
-}
-
-/* ── "已取消" badge（用户主动 skip 或 daemon 端 reject） ──
-   视觉上区别于"未回答"——cancelled 是有明确动作的结果，色调稍暖，
-   让用户清楚知道这是被关闭的而不是"忘了答"。*/
-
-.qas-cancelled-badge {
-  color: var(--color-warning, #d29922);
-  background: rgba(210, 153, 34, 0.14);
-}
-
-.qas-header .codicon-circle-slash {
-  color: var(--color-warning, #d29922);
-}
-
-/* ── Body: summary rows (matches .question-card-summary) ── */
-
-.qas-body {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.qas-summary-row {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-/* Matches shared .question-tag */
-.qas-tag {
-  flex-shrink: 0;
-  font-size: 11px;
-  font-weight: 500;
+.qas-chat-icon {
   color: var(--accent-secondary);
-  background: rgba(0, 127, 212, 0.14);
-  padding: 2px 8px;
-  border-radius: 999px;
 }
 
-/* Matches .summary-question */
-.qas-question {
+.qas-label {
   font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.qas-preview {
+  font-size: 11.5px;
+  color: var(--text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qas-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  flex-shrink: 0;
   color: var(--text-tertiary);
 }
 
-/* Matches .summary-answer */
-.qas-answer {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--accent-secondary);
-  background: rgba(0, 127, 212, 0.1);
-  padding: 1px 8px;
-  border-radius: 6px;
+.qas-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--text-tertiary);
 }
 
-.qas-answer::before {
-  content: '';
+.qas-status.is-answered {
+  color: #34d399;
+}
+
+.qas-status.is-answered .qas-status-dot {
+  background: #34d399;
+}
+
+.qas-status.is-cancelled {
+  color: #e5b567;
+}
+
+.qas-status.is-cancelled .qas-status-dot {
+  background: #e5b567;
+}
+
+.qas-body {
+  margin: 4px 0 6px 23px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-primary);
+  background: var(--bg-primary);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.qas-qa-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.qas-qa-item + .qas-qa-item {
+  padding-top: 8px;
+  border-top: 1px solid var(--border-primary);
+}
+
+.qas-qa-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.qas-qa-key {
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+
+.qas-qa-key.is-answer {
+  color: var(--accent-secondary);
+}
+
+.qas-qa-q {
+  color: var(--text-tertiary);
+}
+
+.qas-qa-a {
+  color: var(--text-primary);
+  font-weight: 500;
 }

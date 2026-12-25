@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import type { TFunction } from 'i18next';
 import type { ToolResultBlock } from '../../types';
 import './QuestionAnswerSummary.css';
@@ -98,19 +98,6 @@ function toAnswerText(content: ToolResultBlock['content']): string {
   return '';
 }
 
-const STATUS_ICON: Record<QuestionSummaryStatus, string> = {
-  answered: 'codicon-check',
-  cancelled: 'codicon-circle-slash',
-  unanswered: 'codicon-question',
-};
-
-const STATUS_BADGE_CLASS: Record<QuestionSummaryStatus, string> = {
-  // `answered` keeps the base `.qas-answered-badge` (green) styling.
-  answered: '',
-  cancelled: 'qas-cancelled-badge',
-  unanswered: 'qas-unanswered-badge',
-};
-
 const STATUS_I18N_KEY: Record<QuestionSummaryStatus, string> = {
   answered: 'askUserQuestion.answeredStatus',
   cancelled: 'askUserQuestion.cancelledStatus',
@@ -153,44 +140,88 @@ export const QuestionAnswerSummary = memo(function QuestionAnswerSummary({
 
   const answerText = toAnswerText(answer?.content);
 
+  const [expanded, setExpanded] = useState(false);
+
   // Prefer the structured `answers` map (storedQA path); fall back to parsing
   // the opencode wire-format string from `answer.content`. Both formats are
   // supported — see parseAnswersFromOutput.
   const answerMap = parseAnswersFromOutput(answerText, answers);
 
-  const iconClass = STATUS_ICON[status];
-  const badgeClass = STATUS_BADGE_CLASS[status];
   const i18nKey = STATUS_I18N_KEY[status];
   const fallback = STATUS_FALLBACK[status];
+  const previewQuestion = safeQuestions[0]?.question ?? '';
+  const statusDotClass = status === 'answered'
+    ? 'is-answered'
+    : status === 'cancelled'
+      ? 'is-cancelled'
+      : 'is-unanswered';
 
   return (
-    <div className="question-answer-summary">
-      <div className="qas-header">
-        <span className={`codicon ${iconClass}`} aria-hidden="true" />
-        <span className="qas-header-title">
-          {t('askUserQuestion.title', 'OpenCode 有一些问题想问你')}
+    <div className={`question-answer-summary ${expanded ? 'is-expanded' : ''}`}>
+      <button
+        type="button"
+        className="qas-header ai-row"
+        onClick={() => setExpanded((prev) => !prev)}
+      >
+        <span className="qas-header-left">
+          <span className="ai-row-icon-slot">
+            <svg
+              className="ai-row-icon qas-chat-icon"
+              width="13.5"
+              height="13.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            </svg>
+            <svg
+              className={`ai-row-chev ${expanded ? 'is-open' : ''}`}
+              width="12.5"
+              height="12.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M9 18l6-6-6-6" />
+            </svg>
+          </span>
+          <span className="qas-label">{t('askUserQuestion.shortLabel', { defaultValue: '问答' })}</span>
+          <span className="qas-preview">{previewQuestion}</span>
         </span>
-        <span className={`qas-answered-badge ${badgeClass}`.trim()}>
-          {t(i18nKey, fallback)}
+        <span className={`qas-status ${statusDotClass}`}>
+          <span className="qas-status-dot" />
+          <span>{t(i18nKey, fallback)}</span>
         </span>
-      </div>
-      <div className="qas-body">
-        {safeQuestions.map((q, idx) => {
-          const header = q.header && q.header !== 'Other'
-            ? q.header
-            : t('askUserQuestion.fallbackHeader', '问题');
-          const answerValue = answerMap.get(q.question) ?? '';
-          return (
-            <div key={`${q.question}-${idx}`} className="qas-summary-row">
-              <span className="qas-tag">{header}</span>
-              <span className="qas-question">{q.question}</span>
-              {answerValue && (
-                <span className="qas-answer">{answerValue}</span>
-              )}
-            </div>
-          );
-        })}
-      </div>
+      </button>
+
+      {expanded && (
+        <div className="qas-body">
+          {safeQuestions.map((q, idx) => {
+            const answerValue = answerMap.get(q.question) ?? '';
+            return (
+              <div key={`${q.question}-${idx}`} className="qas-qa-item">
+                <div className="qas-qa-line">
+                  <span className="qas-qa-key">Q</span>
+                  <span className="qas-qa-q">{q.question}</span>
+                </div>
+                {answerValue && (
+                  <div className="qas-qa-line">
+                    <span className="qas-qa-key is-answer">A</span>
+                    <span className="qas-qa-a">{answerValue}</span>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 });

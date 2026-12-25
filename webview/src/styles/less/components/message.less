@@ -1736,22 +1736,50 @@
   color: #f5a524;
 }
 
-/* Redesigned lightweight thinking block (matches approved mockup) */
+/* Shared hover icon-to-chevron slot for AI cards */
+.ai-row-icon-slot {
+  width: 14px;
+  height: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ai-row-chev {
+  display: none;
+  color: var(--text-secondary);
+  transition: transform 0.14s ease;
+
+  &.is-open {
+    transform: rotate(90deg);
+  }
+}
+
+.ai-row:hover .ai-row-icon {
+  display: none;
+}
+
+.ai-row:hover .ai-row-chev {
+  display: block;
+}
+
+/* Redesigned lightweight thinking block (matches approved mockup, zero collapse leak) */
 .thinking-block {
   border: none !important;
   border-radius: 0 !important;
   background: transparent !important;
-  margin: 4px 0 !important;
+  margin: 3px 0 !important;
   padding: 0 !important;
 }
 
 .thinking-header {
   display: inline-flex !important;
   align-items: center !important;
-  gap: 6px !important;
-  padding: 2px 4px !important;
-  margin-left: -4px;
-  border-radius: 6px;
+  gap: 8px !important;
+  padding: 4px 6px !important;
+  margin-left: -6px;
+  border-radius: 7px;
   background: transparent !important;
   border: none !important;
   color: var(--text-tertiary) !important;
@@ -1777,23 +1805,31 @@
   font-weight: 500;
 }
 
-.thinking-chevron {
-  color: var(--text-tertiary);
-  opacity: 0.65;
-  transform: rotate(-90deg);
-  transition: transform 0.15s ease, opacity 0.15s ease;
+.thinking-content {
+  margin-top: 0 !important;
+  padding-left: 0 !important;
+  border-left: none !important;
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.18s ease;
+}
 
-  &.is-open {
-    transform: rotate(0deg);
-    opacity: 0.9;
-  }
+.thinking-content.expanded {
+  grid-template-rows: 1fr;
 }
 
 .thinking-content-inner {
-  padding: 4px 0 6px 19px !important;
+  overflow: hidden;
+  padding: 0 !important;
   font-size: 11.5px !important;
   line-height: 1.55 !important;
   color: var(--text-tertiary) !important;
+}
+
+.thinking-content.expanded .thinking-content-inner {
+  margin: 2px 0 6px 6px !important;
+  padding: 2px 0 2px 14px !important;
+  border-left: 1px solid var(--border-secondary) !important;
 }
 
 /* ConversationSearch floating card polish */

@@ -482,40 +482,42 @@ export function ContentBlockRenderer({
     return (
       <div className={`thinking-block ${isThinkingExpanded ? 'is-expanded' : ''} ${activelyThinking ? 'is-active' : ''}`}>
         <div
-          className="thinking-header"
+          className="thinking-header ai-row"
           onClick={onToggleThinking}
         >
-          <svg
-            className="thinking-spark-icon"
-            width="13"
-            height="13"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8z" />
-          </svg>
+          <span className="ai-row-icon-slot">
+            <svg
+              className="thinking-spark-icon ai-row-icon"
+              width="13.5"
+              height="13.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8z" />
+            </svg>
+            <svg
+              className={`ai-row-chev ${isThinkingExpanded ? 'is-open' : ''}`}
+              width="12.5"
+              height="12.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M9 18l6-6-6-6" />
+            </svg>
+          </span>
           <span className="thinking-title">
             {activelyThinking
               ? t('common.thinkingProcess')
               : t('common.thinking')}
           </span>
-          <svg
-            className={`thinking-chevron ${isThinkingExpanded ? 'is-open' : ''}`}
-            width="11"
-            height="11"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M6 9l6 6 6-6" />
-          </svg>
         </div>
         <div className={`thinking-content ${isThinkingExpanded ? 'expanded' : ''}`}>
           <div className="thinking-content-inner">

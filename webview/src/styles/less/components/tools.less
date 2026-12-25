@@ -506,11 +506,34 @@
   font-size: 11.5px;
 }
 
+.bash-group-container {
+  border-radius: 10px;
+  border: 1px solid var(--border-primary);
+  background: var(--bg-secondary);
+  overflow: hidden;
+  margin: 5px 0;
+}
+
+.bash-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 12px;
+  background: transparent;
+  font-size: 12px;
+  transition: background-color 0.14s ease;
+
+  &:hover {
+    background: var(--bg-tertiary);
+  }
+}
+
 .bash-command-block,
 .bash-output-block {
   border-radius: 8px;
   border: 1px solid var(--border-primary);
-  background: var(--bg-secondary);
+  background: var(--bg-primary);
   padding: 7px 10px;
   font-size: 11px;
 }
