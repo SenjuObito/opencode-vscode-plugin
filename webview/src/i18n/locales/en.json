@@ -214,7 +214,15 @@
     "renderError": "Message rendering failed",
     "autoCompacting": "Auto-compacting conversation tokens...",
     "manualCompacting": "Compacting conversation context...",
-    "compacting": "Compacting conversation context..."
+    "compacting": "Compacting conversation context...",
+    "sessionRail": {
+      "title": "Sessions",
+      "filterPlaceholder": "Filter sessions…",
+      "empty": "No matching sessions",
+      "expand": "Expand session rail",
+      "collapse": "Collapse session rail",
+      "running": "Running"
+    }
   },
   "settings": {
     "title": "Settings",
@@ -440,6 +448,14 @@
         "label": "OpenCode Path",
         "placeholder": "e.g. /usr/local/bin/opencode — leave empty to auto-detect",
         "hint": "Optional custom opencode binary used to start the opencode service. Leave empty to search PATH and default install locations (~/.opencode/bin). Takes effect after the daemon restarts on save."
+      },
+      "sessionLayout": {
+        "label": "Session Layout",
+        "description": "Choose how multiple sessions are displayed and switched (vertical rail only appears in chat view)",
+        "default": "Default",
+        "defaultDesc": "Horizontal tab bubbles at top, hover to expand full title, adjacent overflow button",
+        "vertical": "Vertical",
+        "verticalDesc": "Collapsible left session rail in chat view for 1-click switching, auto-drawer on narrow width"
       }
     },
     "providers": "Provider Management",
@@ -835,7 +851,11 @@
         "commit": "Generate a conventional commit message"
       }
     },
-    "prompts": "Commands (Prompts)"
+    "prompts": "Commands (Prompts)",
+    "contactTitle": "Contact",
+    "contactDesc": "Follow or reach out on the platforms below",
+    "contactDouyin": "Douyin",
+    "contactXiaohongshu": "Xiaohongshu"
   },
   "history": {
     "title": "History",
@@ -1690,7 +1710,7 @@
     "resolvingUsage": "Resolving runtime config…"
   },
   "fileContext": {
-    "placeholder": "File Context",
+    "placeholder": "File context",
     "enableTitle": "Enable File Context?",
     "enableDescription": "When enabled, the currently opened file path in the editor will be sent to AI. Note: only the file path is transmitted, not the file content.",
     "enable": "Enable",

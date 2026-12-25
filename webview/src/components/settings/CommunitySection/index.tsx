@@ -14,6 +14,9 @@ import {
 import walletImage from '../../../assets/images/wallet.png';
 import walletAlipayImage from '../../../assets/images/wallet-alipay.png';
 import walletPaypalImage from '../../../assets/images/wallet-paypal.png';
+import contactDouyinImage from '../../../assets/images/contact-douyin.jpg';
+import contactXiaohongshuImage from '../../../assets/images/contact-xiaohongshu.jpg';
+import { SettingInfoIcon } from '../BasicConfigSection/SettingInfoIcon';
 import styles from './style.module.less';
 
 interface CommunitySectionProps {
@@ -70,63 +73,98 @@ const CommunitySection = ({ addToast }: CommunitySectionProps) => {
 
   return (
     <div className={styles.configSection}>
-      {/* Official community group */}
-      <h3 className={styles.sectionTitle}>{t('settings.community')}</h3>
-      <p className={styles.sectionDesc}>{t('settings.communityDesc')}</p>
-
-      <div className={styles.qrcodeContainer}>
-        <div className={styles.qrcodeRow}>
-          <div className={styles.qrcodeWrapper}>
-            <img
-              src={walletImage}
-              alt={t('settings.communityQrAlt')}
-              className={styles.qrcodeImage}
-            />
-            <p className={styles.qrcodeTip}>{t('settings.communityQrTipWechat')}</p>
+      {/* Card 1: Donation QR codes */}
+      <div className={styles.v2Card}>
+        <div className={styles.v2CardSection}>
+          <div className={styles.v2SectionHead}>
+            <span className={styles.v2SectionLabel}>{t('settings.community')}</span>
+            <SettingInfoIcon text={t('settings.communityDesc')} />
           </div>
-          <div className={styles.qrcodeWrapper}>
-            <img
-              src={walletAlipayImage}
-              alt={t('settings.communityQrAltAlipay')}
-              className={styles.qrcodeImage}
-            />
-            <p className={styles.qrcodeTip}>{t('settings.communityQrTipAlipay')}</p>
-          </div>
-          <div className={styles.qrcodeWrapper}>
-            <img
-              src={walletPaypalImage}
-              alt={t('settings.communityQrAltPayPal')}
-              className={styles.qrcodeImage}
-            />
-            <p className={styles.qrcodeTip}>{t('settings.communityQrTipPayPal')}</p>
+          <div className={styles.v2QrGrid3}>
+            <div className={styles.v2QrItem}>
+              <img
+                src={walletImage}
+                alt={t('settings.communityQrAlt')}
+                className={styles.v2QrImage}
+              />
+              <p className={styles.v2QrLabel}>{t('settings.communityQrTipWechat')}</p>
+            </div>
+            <div className={styles.v2QrItem}>
+              <img
+                src={walletAlipayImage}
+                alt={t('settings.communityQrAltAlipay')}
+                className={styles.v2QrImage}
+              />
+              <p className={styles.v2QrLabel}>{t('settings.communityQrTipAlipay')}</p>
+            </div>
+            <div className={styles.v2QrItem}>
+              <img
+                src={walletPaypalImage}
+                alt={t('settings.communityQrAltPayPal')}
+                className={styles.v2QrImage}
+              />
+              <p className={styles.v2QrLabel}>{t('settings.communityQrTipPayPal')}</p>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* GitHub open source */}
-      <div className={styles.githubSection}>
-        <h3 className={styles.sectionTitle}>{t('settings.githubTitle')}</h3>
-        <p className={styles.sectionDesc}>{t('settings.githubDesc')}</p>
-        <button
-          className={styles.githubBtn}
-          onClick={handleCopyGitHub}
-        >
-          <span className="codicon codicon-github" />
-          {t('settings.githubCopyBtn')}
-        </button>
+      {/* Card 2: Contact / Social QR codes */}
+      <div className={styles.v2Card}>
+        <div className={styles.v2CardSection}>
+          <div className={styles.v2SectionHead}>
+            <span className={styles.v2SectionLabel}>{t('settings.contactTitle')}</span>
+            <SettingInfoIcon text={t('settings.contactDesc')} />
+          </div>
+          <div className={styles.v2QrGrid2}>
+            <div className={styles.v2QrItem}>
+              <img
+                src={contactDouyinImage}
+                alt={t('settings.contactDouyin')}
+                className={styles.v2QrImage}
+              />
+              <p className={styles.v2QrLabel}>{t('settings.contactDouyin')}</p>
+            </div>
+            <div className={styles.v2QrItem}>
+              <img
+                src={contactXiaohongshuImage}
+                alt={t('settings.contactXiaohongshu')}
+                className={styles.v2QrImage}
+              />
+              <p className={styles.v2QrLabel}>{t('settings.contactXiaohongshu')}</p>
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* Version history */}
-      <div className={styles.versionHistorySection}>
-        <h3 className={styles.sectionTitle}>{t('settings.versionHistory')}</h3>
-        <p className={styles.sectionDesc}>{t('settings.versionHistoryDesc')}</p>
-        <button
-          className={styles.versionHistoryBtn}
-          onClick={handleOpenChangelog}
-        >
-          <span className={`codicon ${loading ? 'codicon-loading codicon-modifier-spin' : 'codicon-history'}`} />
-          {t('settings.versionHistory')}
-        </button>
+      {/* Card 3: Open source & Version history (with category title header) */}
+      <div className={styles.v2Card}>
+        <div className={styles.v2CardTitleRow}>
+          <span className={styles.v2SectionLabel}>
+            {t('settings.openSourceAndVersion', { defaultValue: '开源与版本' })}
+          </span>
+          <SettingInfoIcon text={t('settings.versionHistoryDesc')} />
+        </div>
+        <div className={styles.v2Row}>
+          <div className={styles.v2RowLabelWrap}>
+            <span className={styles.v2RowLabel}>{t('settings.githubTitle')}</span>
+            <SettingInfoIcon text={t('settings.githubDesc')} />
+          </div>
+          <button type="button" className={styles.v2PillBtn} onClick={handleCopyGitHub}>
+            <span className="codicon codicon-github" />
+            <span>{t('settings.githubCopyBtn')}</span>
+          </button>
+        </div>
+        <div className={styles.v2Row}>
+          <div className={styles.v2RowLabelWrap}>
+            <span className={styles.v2RowLabel}>{t('settings.versionHistory')}</span>
+            <SettingInfoIcon text={t('settings.versionHistoryDesc')} />
+          </div>
+          <button type="button" className={styles.v2PillBtn} onClick={handleOpenChangelog}>
+            <span className={`codicon ${loading ? 'codicon-loading codicon-modifier-spin' : 'codicon-history'}`} />
+            <span>{t('settings.versionHistory')}</span>
+          </button>
+        </div>
       </div>
 
       <ChangelogDialog

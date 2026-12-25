@@ -5,9 +5,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 4px 4px;
+  padding: 6px 10px 10px 10px;
   border-top: none;
-  background: rgba(0, 0, 0, 0.1);
+  background: transparent;
   font-family: inherit;
   /* Enable container queries for responsive button behavior */
   container-type: inline-size;
@@ -19,7 +19,7 @@
 .button-area-left {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   flex: 1;
   min-width: 0;
   overflow: visible;
@@ -28,7 +28,7 @@
 .button-area-right {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-shrink: 0;
 }
 

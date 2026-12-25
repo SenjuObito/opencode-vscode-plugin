@@ -1,42 +1,50 @@
 .sidebar {
-  width: 200px;
+  width: 52px;
   background: var(--bg-secondary);
   border-right: 1px solid var(--border-primary);
-  padding: 8px 0;
-  overflow-y: auto;
+  padding: 10px 0;
+  overflow: visible;
   transition: width 0.2s ease;
   display: flex;
   flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 20;
 
   &.collapsed {
-    width: 60px;
-
-    .sidebarItem {
-      justify-content: center;
-      padding: 10px 8px;
-    }
-
-    .sidebarItemText {
-      display: none;
-    }
+    width: 52px;
   }
+}
+
+.iconRail {
+  width: 52px;
 }
 
 .sidebarItems {
   flex: 1;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  overflow: visible;
 }
 
 .sidebarItem {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
   cursor: pointer;
-  font-size: 13px;
-  color: var(--text-primary);
+  color: var(--text-tertiary);
   position: relative;
-  white-space: nowrap;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 
   .codicon:first-child {
     font-size: 16px;
@@ -45,29 +53,45 @@
 
   &:hover {
     background: var(--bg-hover);
+    color: var(--text-secondary);
+  }
+
+  &:hover .sidebarTooltip,
+  &:focus-visible .sidebarTooltip {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0);
   }
 
   &.active {
-    background: var(--accent-primary);
-    color: #ffffff;
-    font-weight: 600;
-    position: relative;
-
-    &::before {
-      content: '';
-      position: absolute;
-      left: 0;
-      top: 0;
-      bottom: 0;
-      width: 3px;
-      background: #ffffff;
-    }
+    background: rgba(82, 148, 255, 0.14);
+    border-color: rgba(82, 148, 255, 0.34);
+    color: var(--accent-primary);
   }
+}
 
+.sidebarTooltip {
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%) translateX(-4px);
+  padding: 5px 10px;
+  border-radius: 7px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-secondary);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  box-shadow: var(--shadow-md);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1000;
+  transition: opacity 0.14s ease, transform 0.14s ease;
 }
 
 .sidebarItemText {
-  // 默认显示
+  display: none;
 }
 
 .disabled {

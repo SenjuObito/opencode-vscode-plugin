@@ -119,7 +119,6 @@
     "streamingConnected": "質問を理解しています…",
     "showEarlierMessages": "以前の{{count}}件のメッセージを表示",
     "showEarlierTurns": "前の{{count}}ターンを表示（残り{{remaining}}ターン）",
-
     "showEarlierConversation": "前の会話を表示",
     "loadEarlierMessages": "前の{{count}}件のメッセージを読み込む（全{{total}}件中、残り{{remaining}}件）",
     "loadingEarlierTurns": "以前の会話を読み込み中",
@@ -191,7 +190,15 @@
     "closeAllTabs": "すべてのタブを閉じる",
     "tabBusy": "生成中",
     "tabWaiting": "対応が必要なリクエスト",
-    "sendFailedNoTab": "送信失敗：現在のタブが見つかりません"
+    "sendFailedNoTab": "送信失敗：現在のタブが見つかりません",
+    "sessionRail": {
+      "title": "セッション",
+      "filterPlaceholder": "セッションを絞り込み…",
+      "empty": "一致するセッションがありません",
+      "expand": "セッション欄を展開",
+      "collapse": "セッション欄を折りたたむ",
+      "running": "実行中"
+    }
   },
   "settings": {
     "title": "設定",
@@ -400,6 +407,14 @@
         "label": "OpenCode パス",
         "placeholder": "例: /usr/local/bin/opencode — 空欄で自動検出",
         "hint": "opencode サービスの起動に使うカスタム opencode バイナリ（任意）。空欄の場合は PATH と既定のインストール先（~/.opencode/bin）を自動検索します。保存後にデーモンが再起動されて反映されます。"
+      },
+      "sessionLayout": {
+        "label": "セッション管理",
+        "description": "複数セッションの表示と切り替え方式を選択（縦版はチャット画面のみ左ドロワー表示）",
+        "default": "デフォルト",
+        "defaultDesc": "上部に横並びのタブを表示し、ホバーで全タイトルを展開",
+        "vertical": "縦版",
+        "verticalDesc": "チャット画面左側に折りたたみ可能なセッション一覧を表示"
       }
     },
     "providers": "プロバイダー管理",
@@ -728,7 +743,11 @@
       "summary": "{{installed}} / {{total}} インストール済み",
       "moreComingSoon": "今後さらに対応予定",
       "copyPath": "パスをコピー"
-    }
+    },
+    "contactTitle": "連絡先",
+    "contactDesc": "以下のプラットフォームでフォロー・連絡できます",
+    "contactDouyin": "Douyin",
+    "contactXiaohongshu": "Xiaohongshu"
   },
   "history": {
     "title": "履歴",

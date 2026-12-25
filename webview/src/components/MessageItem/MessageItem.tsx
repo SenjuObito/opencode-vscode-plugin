@@ -859,51 +859,6 @@ export const MessageItem = memo(function MessageItem({
       ref={anchorRefCallback}
       data-message-anchor-id={message.type === 'user' ? messageKey : undefined}
     >
-      {/* Action buttons row for user messages (timestamp moved below the bubble) */}
-      {message.type === 'user' && (
-        <div className="message-header-row">
-          <div className="message-header-actions">
-            {isLatestUserMessage && onUndo && (
-              <IconActionButton
-                className="message-copy-btn-inline"
-                label={t('chat.undoTooltip')}
-                onClick={() => onUndo(message)}
-              >
-                <span className="codicon codicon-discard" />
-              </IconActionButton>
-            )}
-            {onFork && (
-              <IconActionButton
-                className="message-copy-btn-inline"
-                label={forkDisabled ? t('chat.forkDisabledTooltip') : t('chat.forkTooltip')}
-                onClick={() => { if (!forkDisabled) onFork(message); }}
-                disabled={forkDisabled}
-              >
-                <span className="codicon codicon-git-branch" />
-              </IconActionButton>
-            )}
-            {hasCopyableText && (
-              <>
-                <QuoteButton
-                  className="message-copy-btn-inline"
-                  isQuoted={quotedMessageIndex === messageIndex}
-                  onClick={handleQuoteMessage}
-                  quoteLabel={t('markdown.quoteMessage', 'Quote message')}
-                  quoteSuccessText={t('markdown.quoteSuccess', 'Quoted!')}
-                />
-                <CopyButton
-                  className="message-copy-btn-inline"
-                  isCopied={copiedMessageIndex === messageIndex}
-                  onClick={handleCopyMessage}
-                  copyLabel={t('markdown.copyMessage')}
-                  copySuccessText={t('markdown.copySuccess')}
-                />
-              </>
-            )}
-          </div>
-        </div>
-      )}
-
       {/* Copy and quote buttons for assistant messages only */}
       {message.type === 'assistant' && !isMessageStreaming && hasCopyableText && (
         <div className="message-header-row">
@@ -939,10 +894,53 @@ export const MessageItem = memo(function MessageItem({
         {renderGroupedBlocks()}
       </div>
 
-      {/* Timestamp below the user bubble */}
-      {message.type === 'user' && message.timestamp && (
-        <div className="message-timestamp-footer">
-          {formatTime(message.timestamp)}
+      {/* Footer below the user bubble: timestamp + hover-revealed pure-icon actions */}
+      {message.type === 'user' && (
+        <div className="message-user-footer">
+          {message.timestamp && (
+            <span className="message-timestamp-footer">
+              {formatTime(message.timestamp)}
+            </span>
+          )}
+          <div className="message-user-actions">
+            {hasCopyableText && (
+              <>
+                <CopyButton
+                  className="message-copy-btn-inline"
+                  isCopied={copiedMessageIndex === messageIndex}
+                  onClick={handleCopyMessage}
+                  copyLabel={t('markdown.copyMessage')}
+                  copySuccessText={t('markdown.copySuccess')}
+                />
+                <QuoteButton
+                  className="message-copy-btn-inline"
+                  isQuoted={quotedMessageIndex === messageIndex}
+                  onClick={handleQuoteMessage}
+                  quoteLabel={t('markdown.quoteMessage', 'Quote message')}
+                  quoteSuccessText={t('markdown.quoteSuccess', 'Quoted!')}
+                />
+              </>
+            )}
+            {onFork && (
+              <IconActionButton
+                className="message-copy-btn-inline"
+                label={forkDisabled ? t('chat.forkDisabledTooltip') : t('chat.forkTooltip')}
+                onClick={() => { if (!forkDisabled) onFork(message); }}
+                disabled={forkDisabled}
+              >
+                <span className="codicon codicon-git-branch" />
+              </IconActionButton>
+            )}
+            {isLatestUserMessage && onUndo && (
+              <IconActionButton
+                className="message-copy-btn-inline message-undo-btn-inline"
+                label={t('chat.undoTooltip')}
+                onClick={() => onUndo(message)}
+              >
+                <span className="codicon codicon-discard" />
+              </IconActionButton>
+            )}
+          </div>
         </div>
       )}
 

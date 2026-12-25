@@ -1,19 +1,21 @@
 /**
  * Server Card Component
- * Displays information, status, and actions for a single MCP server
+ * Clean grouped-list row; click to expand lightweight ghost actions.
  */
 
 import type { McpServer, McpServerStatusInfo } from '../../types/mcp';
 import type { ServerRefreshState, ServerToolsState, McpTool } from './types';
-import { getServerStatusInfo, getStatusIcon, getStatusColor, getStatusText, getIconColor, getServerInitial, isServerEnabled } from './utils';
-import { isEmptyToolsResult, ServerToolsPanel } from './ServerToolsPanel';
+import { getServerStatusInfo, getStatusText, isServerEnabled } from './utils';
+import { isEmptyToolsResult } from './ServerToolsPanel';
 
 export interface ServerCardProps {
   server: McpServer;
+  isFirst?: boolean;
   isExpanded: boolean;
   serverStatus: Map<string, McpServerStatusInfo>;
   refreshState?: ServerRefreshState[string];
   toolsInfo?: ServerToolsState[string];
+  pendingKind?: 'added' | 'modified' | 'deleted';
   t: (key: string, options?: Record<string, unknown>) => string;
   onToggleExpand: () => void;
   onToggleServer: (enabled: boolean) => void;
@@ -26,23 +28,20 @@ export interface ServerCardProps {
   onToolHover: (tool: McpTool | null, position?: { x: number; y: number }) => void;
 }
 
-/**
- * Server Card Component
- */
 export function ServerCard({
   server,
+  isFirst = false,
   isExpanded,
   serverStatus,
   toolsInfo,
+  pendingKind,
   t,
   onToggleExpand,
   onToggleServer,
   onEdit,
   onDelete,
   onCopy,
-  onLoadTools,
-  onCopyUrl,
-  onToolHover,
+  onRefresh,
 }: ServerCardProps) {
   const statusInfo = getServerStatusInfo(server, serverStatus);
   const status = statusInfo?.status;
@@ -52,73 +51,51 @@ export function ServerCard({
       : status;
   const enabled = isServerEnabled(server);
   const isConnected = effectiveStatus === 'connected';
-  const emptyToolsWarning = hasEmptyToolsWarning(effectiveStatus, toolsInfo, enabled);
+  const isFailed = effectiveStatus === 'failed';
 
-  const iconStyle: React.CSSProperties = { background: getIconColor(server.id) };
-  const statusColorStyle: React.CSSProperties = {
-    color: emptyToolsWarning ? 'var(--color-warning)' : getStatusColor(server, effectiveStatus),
-  };
+  const dotClass = isConnected
+    ? 'mcp-status-dot is-online'
+    : isFailed
+      ? 'mcp-status-dot is-error'
+      : 'mcp-status-dot';
+
+  const baseDesc = server.description
+    || (server.server.command ? `${server.server.command} ${(server.server.args || []).join(' ')}`.trim() : '')
+    || server.server.url
+    || getStatusText(server, effectiveStatus, t);
+  const desc = isFailed && statusInfo?.error
+    ? `${getStatusText(server, effectiveStatus, t)} · ${statusInfo.error}`
+    : isFailed
+      ? `${getStatusText(server, effectiveStatus, t)} · ${baseDesc}`
+      : baseDesc;
 
   return (
     <div
-      className={`server-card ${isExpanded ? 'expanded' : ''} ${!enabled ? 'disabled' : ''}`}
+      className={`mcp-v2-row ${isFirst ? 'is-first' : ''} ${isExpanded ? 'is-expanded' : ''} ${pendingKind === 'deleted' ? 'is-deleted' : ''}`}
     >
-      {/* Card header */}
-      <div className="card-header" onClick={onToggleExpand}>
-        <div className="header-left-section">
-          <span className={`expand-icon codicon ${isExpanded ? 'codicon-chevron-down' : 'codicon-chevron-right'}`}></span>
-          <div className="server-icon" style={iconStyle}>
-            {getServerInitial(server)}
+      {/* Collapsed single row */}
+      <div className="mcp-v2-top" onClick={onToggleExpand}>
+        <div className="mcp-v2-row-left">
+          <span className={dotClass} title={getStatusText(server, effectiveStatus, t)} />
+          <div className="mcp-v2-meta">
+            <div className="mcp-v2-title-row">
+              <span className="mcp-v2-name">{server.name || server.id}</span>
+              {pendingKind === 'modified' && (
+                <span className="mcp-v2-pending-tag is-modified">{t('mcp.pendingModified', { defaultValue: '待重启' })}</span>
+              )}
+              {pendingKind === 'added' && (
+                <span className="mcp-v2-pending-tag is-modified">{t('mcp.pendingAdded', { defaultValue: '待启动' })}</span>
+              )}
+              {pendingKind === 'deleted' && (
+                <span className="mcp-v2-pending-tag is-deleted">{t('mcp.pendingDeleted', { defaultValue: '待移除' })}</span>
+              )}
+            </div>
+            <div className={`mcp-v2-desc ${isFailed ? 'is-error' : ''}`}>{desc}</div>
           </div>
-          <span className="server-name">{server.name || server.id}</span>
-          {/* Connection status indicator */}
-          <span
-            className="status-indicator"
-            style={statusColorStyle}
-            title={emptyToolsWarning
-              ? `${getStatusText(server, effectiveStatus, t)}: ${t('mcp.noTools')}`
-              : getStatusText(server, effectiveStatus, t)}
-          >
-            <span className={`codicon ${emptyToolsWarning
-              ? 'codicon-warning'
-              : getStatusIcon(server, effectiveStatus)}`}></span>
-          </span>
         </div>
-        <div className="header-right-section" onClick={(e) => e.stopPropagation()}>
-          {/* Edit button */}
-          <button
-            className="icon-btn edit-btn"
-            onClick={(e) => {
-              e.stopPropagation();
-              onEdit();
-            }}
-            title={t('chat.editConfig')}
-          >
-            <span className="codicon codicon-edit"></span>
-          </button>
-          {/* Copy button */}
-          <button
-            className="icon-btn copy-btn"
-            onClick={(e) => {
-              e.stopPropagation();
-              onCopy();
-            }}
-            title={t('chat.copyConfig')}
-          >
-            <span className="codicon codicon-copy"></span>
-          </button>
-          {/* Delete button */}
-          <button
-            className="icon-btn delete-btn"
-            onClick={(e) => {
-              e.stopPropagation();
-              onDelete();
-            }}
-            title={t('chat.deleteServer')}
-          >
-            <span className="codicon codicon-trash"></span>
-          </button>
-          <label className="toggle-switch">
+
+        <div className="mcp-v2-row-right">
+          <label className="toggle-switch" onClick={(e) => e.stopPropagation()}>
             <input
               type="checkbox"
               checked={enabled}
@@ -126,99 +103,75 @@ export function ServerCard({
             />
             <span className="toggle-slider"></span>
           </label>
+          <svg
+            className={`mcp-v2-chevron ${isExpanded ? 'is-open' : ''}`}
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
         </div>
       </div>
 
-      {/* Expanded content */}
+      {/* Expanded lightweight ghost action strip */}
       {isExpanded && (
-        <div className="card-content">
-          {/* Connection status info */}
-          <div className="status-section">
-            <div className="info-row">
-              <span className="info-label">{t('mcp.connectionStatus')}:</span>
-              <span
-                className="info-value status-value"
-                style={statusColorStyle}
-              >
-                <span className={`codicon ${getStatusIcon(server, effectiveStatus)}`}></span>
-                {' '}{getStatusText(server, effectiveStatus, t)}
-              </span>
-            </div>
-            {statusInfo?.serverInfo && (
-              <div className="info-row">
-                <span className="info-label">{t('mcp.serverVersion')}:</span>
-                <span className="info-value">
-                  {statusInfo.serverInfo.name} v{statusInfo.serverInfo.version}
-                </span>
-              </div>
-            )}
+        <div className="mcp-v2-actions" onClick={(e) => e.stopPropagation()}>
+          <div className="mcp-v2-actions-left">
+            <button
+              type="button"
+              className="mcp-v2-ghost-btn"
+              onClick={onRefresh}
+              title={t('mcp.refreshStatus')}
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                <polyline points="21 3 21 9 15 9" />
+              </svg>
+              <span>{isFailed ? t('mcp.reconnect', { defaultValue: '重连' }) : t('common.refresh', { defaultValue: '刷新' })}</span>
+            </button>
+            <button
+              type="button"
+              className="mcp-v2-ghost-btn"
+              onClick={onEdit}
+              title={t('chat.editConfig')}
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
+              </svg>
+              <span>{t('common.edit', { defaultValue: '编辑' })}</span>
+            </button>
+            <button
+              type="button"
+              className="mcp-v2-ghost-btn"
+              onClick={onCopy}
+              title={t('chat.copyConfig')}
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" />
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+              </svg>
+              <span>{t('common.copy', { defaultValue: '复制' })}</span>
+            </button>
           </div>
 
-          {/* Server info */}
-          <div className="info-section">
-            {server.description && (
-              <div className="info-row">
-                <span className="info-label">{t('mcp.description')}:</span>
-                <span className="info-value">{server.description}</span>
-              </div>
-            )}
-            {server.server.command && (
-              <div className="info-row">
-                <span className="info-label">{t('mcp.command')}:</span>
-                <code className="info-value command">
-                  {server.server.command} {(server.server.args || []).join(' ')}
-                </code>
-              </div>
-            )}
-            {server.server.url && (
-              <div className="info-row">
-                <span className="info-label">{t('mcp.url')}:</span>
-                <code className="info-value command">{server.server.url}</code>
-              </div>
-            )}
-          </div>
-
-          {/* Tools list panel */}
-          <ServerToolsPanel
-            toolsInfo={toolsInfo}
-            isConnected={isConnected}
-            t={t}
-            onLoadTools={onLoadTools}
-            onToolHover={onToolHover}
-          />
-
-          {/* Tags */}
-          {server.tags && server.tags.length > 0 && (
-            <div className="tags-section">
-              {server.tags.map(tag => (
-                <span key={tag} className="tag">{tag}</span>
-              ))}
-            </div>
-          )}
-
-          {/* Action buttons */}
-          <div className="actions-section">
-            {server.homepage && (
-              <button
-                className="action-btn"
-                onClick={() => onCopyUrl(server.homepage!)}
-                title={t('chat.copyHomepageLink')}
-              >
-                <span className="codicon codicon-home"></span>
-                {t('mcp.homepage')}
-              </button>
-            )}
-            {server.docs && (
-              <button
-                className="action-btn"
-                onClick={() => onCopyUrl(server.docs!)}
-                title={t('chat.copyDocsLink')}
-              >
-                <span className="codicon codicon-book"></span>
-                {t('mcp.docs')}
-              </button>
-            )}
-          </div>
+          <button
+            type="button"
+            className="mcp-v2-ghost-btn is-danger"
+            onClick={onDelete}
+            title={t('chat.deleteServer')}
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+            </svg>
+            <span>{t('common.delete', { defaultValue: '删除' })}</span>
+          </button>
         </div>
       )}
     </div>

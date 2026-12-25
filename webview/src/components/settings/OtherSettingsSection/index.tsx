@@ -11,6 +11,7 @@ import {
   type HistoryItem,
 } from '../../ChatInputBox/hooks/useInputHistory.js';
 import { HistoryItemEditor } from './HistoryItemEditor.js';
+import { SettingInfoIcon } from '../BasicConfigSection/SettingInfoIcon';
 
 /**
  * Error boundary for OtherSettingsSection
@@ -97,7 +98,6 @@ const OtherSettingsSection = ({
 }: OtherSettingsSectionProps) => {
   const { t } = useTranslation();
   const [historyItems, setHistoryItems] = useState<HistoryItem[]>([]);
-  const [showHistoryList, setShowHistoryList] = useState(false);
   const [editorState, setEditorState] = useState<EditorState>({
     isOpen: false,
     mode: 'add',
@@ -113,12 +113,10 @@ const OtherSettingsSection = ({
     }
   }, []);
 
-  // Load history items when expanding the list
+  // Load history items immediately on mount
   useEffect(() => {
-    if (showHistoryList) {
-      reloadHistory();
-    }
-  }, [showHistoryList, reloadHistory]);
+    reloadHistory();
+  }, [reloadHistory]);
 
   const handleDeleteItem = useCallback((item: HistoryItem) => {
     try {
@@ -189,143 +187,144 @@ const OtherSettingsSection = ({
 
   return (
     <div className={styles.configSection}>
-      <h3 className={styles.sectionTitle}>{t('settings.other.title')}</h3>
-      <p className={styles.sectionDesc}>{t('settings.other.description')}</p>
-
-      {/* History input completion toggle */}
-      <div className={styles.historyCompletionSection}>
-        <div className={styles.fieldHeader}>
-          <span className="codicon codicon-history" />
-          <span className={styles.fieldLabel}>{t('settings.other.historyCompletion.label')}</span>
+      {/* Single unified card (matching BasicConfigSection style) */}
+      <div className={styles.v2GroupCard}>
+        {/* Row 1: History input completion toggle */}
+        <div className={styles.v2SettingRow}>
+          <div className={styles.v2LabelWithInfo}>
+            <span className={styles.settingRowLabel}>
+              {t('settings.other.historyCompletion.label')}
+            </span>
+            <SettingInfoIcon text={t('settings.other.historyCompletion.hint')} />
+          </div>
+          <label className={styles.toggleWrapper}>
+            <input
+              type="checkbox"
+              className={styles.toggleInput}
+              checked={historyCompletionEnabled}
+              onChange={(e) => onHistoryCompletionEnabledChange(e.target.checked)}
+            />
+            <span className={styles.toggleSlider} />
+          </label>
         </div>
-        <label className={styles.toggleWrapper}>
-          <input
-            type="checkbox"
-            className={styles.toggleInput}
-            checked={historyCompletionEnabled}
-            onChange={(e) => onHistoryCompletionEnabledChange(e.target.checked)}
-          />
-          <span className={styles.toggleSlider} />
-          <span className={styles.toggleLabel}>
-            {historyCompletionEnabled
-              ? t('settings.other.historyCompletion.enabled')
-              : t('settings.other.historyCompletion.disabled')}
-          </span>
-        </label>
-        <small className={styles.formHint}>
-          <span className="codicon codicon-info" />
-          <span>{t('settings.other.historyCompletion.hint')}</span>
-        </small>
 
-        {/* History management */}
-        <div className={styles.historyManagement}>
-          <button
-            type="button"
-            className={styles.expandButton}
-            onClick={() => setShowHistoryList(!showHistoryList)}
-          >
-            <span className={`codicon codicon-chevron-${showHistoryList ? 'down' : 'right'}`} />
-            <span>{t('settings.other.historyCompletion.manageHistory')}</span>
-            {historyItems.length > 0 && showHistoryList && (
-              <span className={styles.historyCount}>({historyItems.length})</span>
+        {/* Row 2: History records header & actions */}
+        <div className={styles.v2HeaderRow}>
+          <div className={styles.v2LabelWithInfo}>
+            <span className={styles.settingRowLabel}>
+              {t('settings.other.historyCompletion.manageHistory')}
+            </span>
+            <span className={styles.v2CountText}>{historyItems.length}</span>
+            <SettingInfoIcon text={t('settings.other.historyCompletion.clearLowHint')} />
+          </div>
+
+          <div className={styles.v2ToolbarActions}>
+            <button
+              type="button"
+              className={`${styles.v2PillBtn} ${styles.v2AmberPill}`}
+              onClick={handleClearLowImportance}
+              disabled={lowImportanceCount === 0}
+              title={t('settings.other.historyCompletion.clearLowHint')}
+            >
+              <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+              </svg>
+              <span>
+                {t('settings.other.historyCompletion.clearLow')}
+                {lowImportanceCount > 0 ? ` (${lowImportanceCount})` : ''}
+              </span>
+            </button>
+            {historyItems.length > 0 && (
+              <button
+                type="button"
+                className={`${styles.v2PillBtn} ${styles.v2DangerPill}`}
+                onClick={handleClearAll}
+                title={t('settings.other.historyCompletion.clearAll')}
+              >
+                <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="3 6 5 6 21 6" />
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                </svg>
+                <span>{t('settings.other.historyCompletion.clearAll')}</span>
+              </button>
             )}
-          </button>
+            <button
+              type="button"
+              className={styles.v2PrimaryBtn}
+              onClick={handleOpenAddEditor}
+            >
+              <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+              <span>{t('settings.other.historyCompletion.add')}</span>
+            </button>
+          </div>
+        </div>
 
-          {showHistoryList && (
-            <div className={styles.historyListContainer}>
-              {historyItems.length === 0 ? (
-                <div className={styles.emptyHistory}>
-                  <span className="codicon codicon-inbox" />
-                  <span>{t('settings.other.historyCompletion.empty')}</span>
-                </div>
-              ) : (
-                <>
-                  <div className={styles.historyActions}>
+        {/* History list rows inside the same card */}
+        {historyItems.length === 0 ? (
+          <div className={styles.v2Empty}>
+            <span>{t('settings.other.historyCompletion.empty')}</span>
+          </div>
+        ) : (
+          <ul className={styles.v2List}>
+            {historyItems.map((item, index) => {
+              const impClass = item.importance >= 3
+                ? styles.v2ImpHigh
+                : item.importance === 2
+                  ? styles.v2ImpMid
+                  : styles.v2ImpLow;
+              return (
+                <li
+                  key={`${item.text}-${index}`}
+                  className={styles.v2Row}
+                >
+                  <span
+                    className={`${styles.v2ImpBadge} ${impClass}`}
+                    title={`${t('settings.other.historyCompletion.importance')} ${item.importance}`}
+                  >
+                    {item.importance}
+                  </span>
+                  <span className={styles.v2RowText} title={item.text}>
+                    {item.text}
+                  </span>
+                  {item.timestamp && (
+                    <span
+                      className={styles.v2RowTime}
+                      title={new Date(item.timestamp).toLocaleString()}
+                    >
+                      {formatRelativeTime(item.timestamp, t)}
+                    </span>
+                  )}
+                  <div className={styles.v2RowActions}>
                     <button
                       type="button"
-                      className={styles.addButton}
-                      onClick={handleOpenAddEditor}
+                      className={styles.v2IconBtn}
+                      onClick={() => handleOpenEditEditor(item)}
+                      title={t('settings.other.historyCompletion.edit')}
                     >
-                      <span className="codicon codicon-add" />
-                      <span>{t('settings.other.historyCompletion.add')}</span>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
+                      </svg>
                     </button>
-                    <div className={styles.actionsSpacer} />
-                    {lowImportanceCount > 0 && (
-                      <button
-                        type="button"
-                        className={styles.clearLowButton}
-                        onClick={handleClearLowImportance}
-                        title={t('settings.other.historyCompletion.clearLowHint')}
-                      >
-                        <span className="codicon codicon-filter" />
-                        <span>
-                          {t('settings.other.historyCompletion.clearLow')} ({lowImportanceCount})
-                        </span>
-                      </button>
-                    )}
                     <button
                       type="button"
-                      className={styles.clearAllButton}
-                      onClick={handleClearAll}
+                      className={`${styles.v2IconBtn} ${styles.v2DangerIconBtn}`}
+                      onClick={() => handleDeleteItem(item)}
+                      title={t('settings.other.historyCompletion.delete')}
                     >
-                      <span className="codicon codicon-trash" />
-                      <span>{t('settings.other.historyCompletion.clearAll')}</span>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="3 6 5 6 21 6" />
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                      </svg>
                     </button>
                   </div>
-                  <ul className={styles.historyList}>
-                    {historyItems.map((item, index) => (
-                      <li key={`${item.text}-${index}`} className={styles.historyItem}>
-                        <span className={styles.importanceBadge} title={t('settings.other.historyCompletion.importance')}>
-                          [{item.importance}]
-                        </span>
-                        <span className={styles.historyText} title={item.text}>
-                          {item.text}
-                        </span>
-                        {item.timestamp && (
-                          <span className={styles.historyTimestamp} title={new Date(item.timestamp).toLocaleString()}>
-                            {formatRelativeTime(item.timestamp, t)}
-                          </span>
-                        )}
-                        <div className={styles.itemActions}>
-                          <button
-                            type="button"
-                            className={styles.editButton}
-                            onClick={() => handleOpenEditEditor(item)}
-                            title={t('settings.other.historyCompletion.edit')}
-                          >
-                            <span className="codicon codicon-edit" />
-                          </button>
-                          <button
-                            type="button"
-                            className={styles.deleteButton}
-                            onClick={() => handleDeleteItem(item)}
-                            title={t('settings.other.historyCompletion.delete')}
-                          >
-                            <span className="codicon codicon-close" />
-                          </button>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-
-              {/* Add button when list is empty */}
-              {historyItems.length === 0 && (
-                <div className={styles.emptyActions}>
-                  <button
-                    type="button"
-                    className={styles.addButton}
-                    onClick={handleOpenAddEditor}
-                  >
-                    <span className="codicon codicon-add" />
-                    <span>{t('settings.other.historyCompletion.add')}</span>
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </div>
 
       {/* Editor Dialog */}

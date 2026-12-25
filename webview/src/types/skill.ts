@@ -18,7 +18,7 @@ export type SkillType = 'file' | 'directory';
  * - Claude: global (user-level) or local (project-level)
  * - Codex: user (~/.agents/skills/) or repo ({cwd}/.agents/skills/)
  */
-export type SkillScope = 'global' | 'local' | 'user' | 'repo';
+export type SkillScope = 'global' | 'local' | 'builtin' | 'user' | 'repo';
 
 /**
  * Skill configuration
@@ -41,6 +41,8 @@ export interface Skill {
   path: string;
   /** Whether enabled (true: in active directory, false: in managed directory) */
   enabled: boolean;
+  /** Whether this skill is built into OpenCode and read-only (`skill://...`) */
+  readonly?: boolean;
   /** 该 skill 由哪个根目录扫到（只读信息） */
   sourceDir?: string;
   /** Description (extracted from skill.md frontmatter) */
@@ -69,6 +71,8 @@ export interface SkillsConfig {
   global: SkillsMap;
   /** Local skills (Claude only) */
   local: SkillsMap;
+  /** Built-in OpenCode skills (read-only) */
+  builtin?: SkillsMap;
   /** User-level skills (Codex only) */
   user?: SkillsMap;
   /** Repository-level skills (Codex only) */
@@ -78,7 +82,7 @@ export interface SkillsConfig {
 /**
  * Skills filter
  */
-export type SkillFilter = 'all' | 'global' | 'local' | 'user' | 'repo';
+export type SkillFilter = 'all' | 'global' | 'local' | 'builtin' | 'user' | 'repo';
 
 /**
  * Skills enabled status filter

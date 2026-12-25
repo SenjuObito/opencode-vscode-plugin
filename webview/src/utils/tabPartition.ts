@@ -22,14 +22,14 @@
 /** Gap between two rendered session tabs (`.session-tabs-container`). */
 export const SESSION_TAB_GAP = 4;
 
-/** Space kept free for the overflow button: 32px button + one gap. */
-export const SESSION_TAB_OVERFLOW_RESERVE = 36;
+/** Space kept free for the overflow button: ~77px chip (+N ⌄ with dot) + gap + cushion. */
+export const SESSION_TAB_OVERFLOW_RESERVE = 92;
 
 /** Width assumed for a tab that has never been rendered in the bar. */
-export const SESSION_TAB_FALLBACK_WIDTH = 110;
+export const SESSION_TAB_FALLBACK_WIDTH = 140;
 
-/** `.session-tab-item { max-width: 150px }` — the widest a bar tab can be. */
-export const SESSION_TAB_MAX_WIDTH = 150;
+/** `.session-tab-item { max-width: 170px }` — the widest a bar tab can be. */
+export const SESSION_TAB_MAX_WIDTH = 170;
 
 /**
  * Number of leading tabs that fit in `availableWidth`.

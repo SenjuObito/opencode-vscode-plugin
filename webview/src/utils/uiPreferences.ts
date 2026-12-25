@@ -27,6 +27,8 @@ import {
   type DetailedOutputEnabledChangedDetail,
 } from './detailedOutputPreference';
 
+export type SessionLayout = 'default' | 'vertical';
+
 export interface UiPreferences {
   /** 'system' = follow the VS Code color theme. */
   theme: 'light' | 'dark' | 'system';
@@ -40,6 +42,8 @@ export interface UiPreferences {
   historyCompletionEnabled: boolean;
   skipCompactConfirm: boolean;
   detailedOutputEnabled: boolean;
+  /** Session management layout: 'default' (top horizontal tabs) | 'vertical' (collapsible left rail). */
+  sessionLayout: SessionLayout;
 }
 
 export const DEFAULT_UI_PREFERENCES: UiPreferences = {
@@ -53,6 +57,7 @@ export const DEFAULT_UI_PREFERENCES: UiPreferences = {
   historyCompletionEnabled: true,
   skipCompactConfirm: false,
   detailedOutputEnabled: false,
+  sessionLayout: 'default',
 };
 
 export const UI_PREFERENCES_CHANGED_EVENT = 'ui-preferences-changed';
@@ -60,6 +65,11 @@ export const UI_PREFERENCES_CHANGED_EVENT = 'ui-preferences-changed';
 /** 字段级事件：让只关心单个开关的订阅者（如输入框内联补全）也能跟随宿主推送。 */
 export const HISTORY_COMPLETION_CHANGED_EVENT = 'historyCompletionChanged';
 export const SKIP_COMPACT_CONFIRM_CHANGED_EVENT = 'skipCompactConfirmChanged';
+export const SESSION_LAYOUT_CHANGED_EVENT = 'sessionLayoutChanged';
+
+export interface SessionLayoutChangedDetail {
+  layout: SessionLayout;
+}
 
 export interface BoolPreferenceChangedDetail {
   enabled: boolean;
@@ -74,6 +84,7 @@ export interface UiPreferencesChangedDetail {
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 const THEMES: UiPreferences['theme'][] = ['light', 'dark', 'system'];
 const DIFF_THEMES: DiffThemeMode[] = ['follow', 'editor', 'light', 'soft-dark'];
+const SESSION_LAYOUTS: SessionLayout[] = ['default', 'vertical'];
 
 function readString(key: string): string | null {
   try {
@@ -146,6 +157,9 @@ function sanitize(patch: unknown): Partial<UiPreferences> {
   for (const key of bools) {
     if (typeof raw[key] === 'boolean') out[key] = raw[key] as boolean;
   }
+  if (typeof raw.sessionLayout === 'string' && SESSION_LAYOUTS.includes(raw.sessionLayout as SessionLayout)) {
+    out.sessionLayout = raw.sessionLayout as SessionLayout;
+  }
   return out;
 }
 
@@ -178,6 +192,10 @@ function readLocalMirror(): Partial<UiPreferences> {
   ] as const) {
     if (readString(key) !== null) partial[key] = readBool(key, false);
   }
+  const sessionLayout = readString('sessionLayout');
+  if (sessionLayout !== null && SESSION_LAYOUTS.includes(sessionLayout as SessionLayout)) {
+    partial.sessionLayout = sessionLayout as SessionLayout;
+  }
   return partial;
 }
 
@@ -209,6 +227,7 @@ function writeLocalMirror(prefs: UiPreferences): void {
   writeString('historyCompletionEnabled', prefs.historyCompletionEnabled ? 'true' : 'false');
   writeString('skipCompactConfirm', prefs.skipCompactConfirm ? 'true' : 'false');
   writeString('detailedOutputEnabled', prefs.detailedOutputEnabled ? 'true' : 'false');
+  writeString('sessionLayout', prefs.sessionLayout);
 }
 
 function emit(source: UiPreferencesChangedDetail['source']): void {
@@ -230,6 +249,10 @@ function emit(source: UiPreferencesChangedDetail['source']): void {
   window.dispatchEvent(new CustomEvent<BoolPreferenceChangedDetail>(
     SKIP_COMPACT_CONFIRM_CHANGED_EVENT,
     { detail: { enabled: current.skipCompactConfirm } },
+  ));
+  window.dispatchEvent(new CustomEvent<SessionLayoutChangedDetail>(
+    SESSION_LAYOUT_CHANGED_EVENT,
+    { detail: { layout: current.sessionLayout } },
   ));
 }
 

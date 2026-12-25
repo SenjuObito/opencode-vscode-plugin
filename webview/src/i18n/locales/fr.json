@@ -119,7 +119,6 @@
     "streamingConnected": "En train de comprendre votre question…",
     "showEarlierMessages": "Afficher {{count}} messages précédents",
     "showEarlierTurns": "Afficher {{count}} tours précédents ({{remaining}} restants)",
-
     "showEarlierConversation": "Afficher la conversation précédente",
     "loadEarlierMessages": "Charger {{count}} messages précédents ({{remaining}} sur {{total}} restants)",
     "loadingEarlierTurns": "Chargement des tours précédents",
@@ -191,7 +190,15 @@
     "closeAllTabs": "Fermer tous les onglets",
     "tabBusy": "Génération en cours",
     "tabWaiting": "Action requise",
-    "sendFailedNoTab": "Échec de l'envoi : aucun onglet actif"
+    "sendFailedNoTab": "Échec de l'envoi : aucun onglet actif",
+    "sessionRail": {
+      "title": "Sessions",
+      "filterPlaceholder": "Filtrer les sessions…",
+      "empty": "Aucune session correspondante",
+      "expand": "Déplier le panneau",
+      "collapse": "Replier le panneau",
+      "running": "En cours"
+    }
   },
   "settings": {
     "title": "Paramètres",
@@ -400,6 +407,14 @@
         "label": "Chemin d'OpenCode",
         "placeholder": "ex. /usr/local/bin/opencode — laisser vide pour détection auto",
         "hint": "Binaire opencode personnalisé (facultatif) utilisé pour démarrer le service opencode. Laissez vide pour rechercher dans le PATH et les emplacements par défaut (~/.opencode/bin). Prend effet après le redémarrage du démon lors de la sauvegarde."
+      },
+      "sessionLayout": {
+        "label": "Gestion des sessions",
+        "description": "Choisissez le mode d’affichage et de basculement (volet vertical uniquement dans le chat)",
+        "default": "Par défaut",
+        "defaultDesc": "Onglets horizontaux en haut, survol pour afficher le titre complet",
+        "vertical": "Vertical",
+        "verticalDesc": "Volet latéral rétractable à gauche dans la vue chat"
       }
     },
     "providers": "Gestion des fournisseurs",
@@ -723,7 +738,11 @@
       "summary": "{{installed}} / {{total}} installés",
       "moreComingSoon": "D’autres à venir",
       "copyPath": "Copier le chemin"
-    }
+    },
+    "contactTitle": "Contact",
+    "contactDesc": "Suivez ou contactez l’auteur sur les plateformes ci-dessous",
+    "contactDouyin": "Douyin",
+    "contactXiaohongshu": "Xiaohongshu"
   },
   "history": {
     "title": "Historique des sessions",
@@ -1521,7 +1540,7 @@
     "resolvingUsage": "Résolution de la configuration…"
   },
   "fileContext": {
-    "placeholder": "Contexte de fichier",
+    "placeholder": "Contexte fichier",
     "enableTitle": "Activer le contexte de fichier ?",
     "enableDescription": "Lorsque activé, le chemin du fichier ouvert dans l'éditeur sera envoyé à l'IA. Note : seul le chemin du fichier est transmis, pas son contenu.",
     "enable": "Activer",

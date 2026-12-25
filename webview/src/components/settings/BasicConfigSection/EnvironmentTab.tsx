@@ -1,5 +1,6 @@
 import styles from './style.module.less';
 import { useTranslation } from 'react-i18next';
+import { SettingInfoIcon } from './SettingInfoIcon';
 
 export interface EnvironmentTabProps {
   opencodeCliPath?: string;
@@ -26,72 +27,73 @@ const EnvironmentTab = ({
 
   return (
     <div className={styles.tabContent}>
-      {/* Custom Claude CLI path */}
-      <div className={styles.nodePathSection}>
-        <div className={styles.fieldHeader}>
-          <span className="codicon codicon-rocket" />
-          <span className={styles.fieldLabel}>{t('settings.basic.opencodeCliPath.label')}</span>
+      <div className={styles.groupCard}>
+        <div className={styles.groupCardHeader}>
+          <div className={styles.groupCardTitle}>OpenCode</div>
+          <div className={styles.groupCardDesc}>{t('settings.basic.opencodeCliPath.hint')}</div>
         </div>
-        <div className={styles.nodePathInputWrapper}>
-          <input
-            type="text"
-            className={styles.nodePathInput}
-            placeholder={t('settings.basic.opencodeCliPath.placeholder')}
-            value={opencodeCliPath}
-            onChange={(e) => onOpencodeCliPathChange(e.target.value)}
-          />
-          <button
-            className={styles.saveBtn}
-            onClick={onSaveOpencodeCliPath}
-            disabled={savingOpencodeCliPath}
-          >
-            {savingOpencodeCliPath && (
-              <span
-                className="codicon codicon-loading codicon-modifier-spin"
-              />
-            )}
-            {t('common.save')}
-          </button>
-        </div>
-        <small className={styles.formHint}>
-          <span className="codicon codicon-info" />
-          <span>{t('settings.basic.opencodeCliPath.hint')}</span>
-        </small>
-      </div>
 
-      {/* Working directory configuration */}
-      <div className={styles.workingDirSection}>
-        <div className={styles.fieldHeader}>
-          <span className="codicon codicon-folder" />
-          <span className={styles.fieldLabel}>{t('settings.basic.workingDirectory.label')}</span>
-        </div>
-        <div className={styles.nodePathInputWrapper}>
-          <input
-            type="text"
-            className={styles.nodePathInput}
-            placeholder={t('settings.basic.workingDirectory.placeholder')}
-            value={workingDirectory}
-            onChange={(e) => onWorkingDirectoryChange(e.target.value)}
-          />
-          <button
-            className={styles.saveBtn}
-            onClick={onSaveWorkingDirectory}
-            disabled={savingWorkingDirectory}
-          >
-            {savingWorkingDirectory && (
-              <span
-                className="codicon codicon-loading codicon-modifier-spin"
+        {/* OpenCode CLI path */}
+        <div className={styles.settingRow}>
+          <div className={styles.settingRowMeta}>
+            <span className={styles.settingRowLabel}>
+              {t('settings.basic.opencodeCliPath.label')}
+              <SettingInfoIcon text={t('settings.basic.opencodeCliPath.hint')} />
+            </span>
+          </div>
+          <div className={styles.settingRowControl}>
+            <div className={styles.compactInputGroup}>
+              <input
+                type="text"
+                className={styles.compactPathInput}
+                placeholder={t('settings.basic.opencodeCliPath.placeholder')}
+                value={opencodeCliPath}
+                onChange={(e) => onOpencodeCliPathChange(e.target.value)}
               />
-            )}
-            {t('common.save')}
-          </button>
+              <button
+                className={styles.compactSaveBtn}
+                onClick={onSaveOpencodeCliPath}
+                disabled={savingOpencodeCliPath}
+              >
+                {savingOpencodeCliPath && (
+                  <span className="codicon codicon-loading codicon-modifier-spin" />
+                )}
+                {t('common.save')}
+              </button>
+            </div>
+          </div>
         </div>
-        <small className={styles.formHint}>
-          <span className="codicon codicon-info" />
-          <span>
-            {t('settings.basic.workingDirectory.hint')}
-          </span>
-        </small>
+
+        {/* Working directory */}
+        <div className={styles.settingRow}>
+          <div className={styles.settingRowMeta}>
+            <span className={styles.settingRowLabel}>
+              {t('settings.basic.workingDirectory.label')}
+              <SettingInfoIcon text={t('settings.basic.workingDirectory.hint')} />
+            </span>
+          </div>
+          <div className={styles.settingRowControl}>
+            <div className={styles.compactInputGroup}>
+              <input
+                type="text"
+                className={styles.compactPathInput}
+                placeholder={t('settings.basic.workingDirectory.placeholder')}
+                value={workingDirectory}
+                onChange={(e) => onWorkingDirectoryChange(e.target.value)}
+              />
+              <button
+                className={styles.compactSaveBtn}
+                onClick={onSaveWorkingDirectory}
+                disabled={savingWorkingDirectory}
+              >
+                {savingWorkingDirectory && (
+                  <span className="codicon codicon-loading codicon-modifier-spin" />
+                )}
+                {t('common.save')}
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

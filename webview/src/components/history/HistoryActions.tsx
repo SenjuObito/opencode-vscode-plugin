@@ -71,7 +71,6 @@ export const HistoryActions = memo(({
         title={t('history.selectMode')}
         aria-label={t('history.selectMode')}
       >
-        <span className="codicon codicon-checklist"></span>
         <span>{t('history.selectMode')}</span>
       </button>
       <button

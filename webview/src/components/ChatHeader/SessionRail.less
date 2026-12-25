@@ -1,0 +1,250 @@
+/* Vertical collapsible session rail (only rendered in chat view when sessionLayout === 'vertical'). */
+
+.session-rail-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  background: rgba(0, 0, 0, 0.36);
+}
+
+.session-rail {
+  width: 0;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  background: var(--bg-secondary);
+  border-right: 0 solid var(--border-primary);
+  transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
+
+  &.is-open {
+    width: 212px;
+    opacity: 1;
+    pointer-events: auto;
+    border-right-width: 1px;
+  }
+
+  &.is-drawer {
+    position: fixed;
+    top: 38px;
+    bottom: 0;
+    left: 0;
+    z-index: 50;
+    box-shadow: 16px 0 36px rgba(0, 0, 0, 0.42);
+  }
+}
+
+.session-rail-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 36px;
+  padding: 0 8px 0 10px;
+  border-bottom: 1px solid var(--border-primary);
+  flex-shrink: 0;
+}
+
+.session-rail-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.session-rail-count {
+  font-size: 10.5px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+}
+
+.session-rail-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.session-rail-icon-btn {
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-tertiary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+
+  .codicon {
+    font-size: 13px;
+  }
+
+  &:hover {
+    background: var(--bg-hover);
+    color: var(--text-secondary);
+  }
+}
+
+.session-rail-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 8px 4px;
+  padding: 0 8px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid var(--border-primary);
+  background: var(--bg-primary);
+  flex-shrink: 0;
+
+  &:focus-within {
+    border-color: var(--accent-primary);
+  }
+}
+
+.session-rail-search-icon {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+
+.session-rail-search-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 11.5px;
+
+  &::placeholder {
+    color: var(--text-placeholder);
+  }
+}
+
+.session-rail-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.session-rail-empty {
+  padding: 20px 8px;
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--text-tertiary);
+}
+
+.session-rail-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 30px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+
+  &:hover {
+    background: var(--bg-hover);
+    color: var(--text-secondary);
+
+    .session-rail-item-close {
+      opacity: 0.7;
+    }
+  }
+
+  &.is-active {
+    background: rgba(82, 148, 255, 0.13);
+    border-color: rgba(82, 148, 255, 0.3);
+    color: var(--text-secondary);
+    font-weight: 500;
+  }
+}
+
+.session-rail-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--text-muted);
+  opacity: 0.35;
+  flex-shrink: 0;
+
+  &.is-busy {
+    background: var(--color-success);
+    opacity: 1;
+    animation: session-rail-pulse 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes session-rail-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(0.84);
+  }
+}
+
+.session-rail-item-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.session-rail-rename-input {
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  padding: 0 5px;
+  border: 1px solid var(--accent-primary);
+  border-radius: 4px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 12px;
+  outline: none;
+}
+
+.session-rail-item-close {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-tertiary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: opacity 0.12s ease, background-color 0.12s ease;
+
+  .codicon {
+    font-size: 11px;
+  }
+
+  &:hover {
+    opacity: 1 !important;
+    background: var(--bg-active);
+    color: var(--text-secondary);
+  }
+}

@@ -38,6 +38,8 @@ export interface UiPreferences {
 	/** 跳过「压缩会话」确认弹窗（与 webview skipCompactConfirm 同义）。 */
 	skipCompactConfirm: boolean;
 	detailedOutputEnabled: boolean;
+	/** 会话管理布局：'default'（顶部横向标签栏）| 'vertical'（左侧可折叠会话栏）。 */
+	sessionLayout: 'default' | 'vertical';
 }
 
 export const DEFAULT_UI_PREFERENCES: UiPreferences = {
@@ -51,6 +53,7 @@ export const DEFAULT_UI_PREFERENCES: UiPreferences = {
 	historyCompletionEnabled: true,
 	skipCompactConfirm: false,
 	detailedOutputEnabled: false,
+	sessionLayout: 'default',
 };
 
 const UI_PREFERENCES_KEY = 'uiPreferences';
@@ -331,6 +334,9 @@ export class SettingsService {
 				: DEFAULT_UI_PREFERENCES.diffTheme;
 		const bool = (value: unknown, fallback: boolean): boolean =>
 			typeof value === 'boolean' ? value : fallback;
+		const sessionLayout = raw.sessionLayout === 'vertical' || raw.sessionLayout === 'default'
+			? raw.sessionLayout
+			: DEFAULT_UI_PREFERENCES.sessionLayout;
 		return {
 			theme,
 			fontSizeLevel,
@@ -342,6 +348,7 @@ export class SettingsService {
 			historyCompletionEnabled: bool(raw.historyCompletionEnabled, DEFAULT_UI_PREFERENCES.historyCompletionEnabled),
 			skipCompactConfirm: bool(raw.skipCompactConfirm, DEFAULT_UI_PREFERENCES.skipCompactConfirm),
 			detailedOutputEnabled: bool(raw.detailedOutputEnabled, DEFAULT_UI_PREFERENCES.detailedOutputEnabled),
+			sessionLayout,
 		};
 	}
 

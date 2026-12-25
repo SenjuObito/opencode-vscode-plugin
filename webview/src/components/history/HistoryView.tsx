@@ -1,12 +1,28 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { HistoryData, HistorySessionSummary } from '../../types';
-import VirtualList from './VirtualList';
 import { sendWindowCommand } from '../../utils/bridge';
 import { copyToClipboard } from '../../utils/copyUtils';
 import { HistoryListItem, stopPropagationHandler } from './HistoryListItem';
 import { HistoryFilters } from './HistoryFilters';
 import { HistoryActions } from './HistoryActions';
+
+type HistoryGroupKey = 'today' | 'yesterday' | 'thisWeek' | 'earlier';
+
+const getHistoryGroupKey = (timestamp: string | undefined): HistoryGroupKey => {
+  if (!timestamp) return 'earlier';
+  const date = new Date(timestamp);
+  if (Number.isNaN(date.getTime())) return 'earlier';
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const startOfYesterday = startOfToday - 86400000;
+  const startOfWeek = startOfToday - 6 * 86400000;
+  const ts = date.getTime();
+  if (ts >= startOfToday) return 'today';
+  if (ts >= startOfYesterday) return 'yesterday';
+  if (ts >= startOfWeek) return 'thisWeek';
+  return 'earlier';
+};
 
 // Deep search timeout (milliseconds)
 const DEEP_SEARCH_TIMEOUT_MS = 30000;
@@ -117,8 +133,8 @@ const PAGE_SIZE = 20;
 const HistoryView = ({ historyData, onLoadSession, onDeleteSession, onDeleteSessions, onExportSession, onToggleFavorite, onUpdateTitle, onRetry }: HistoryViewProps) => {
   const { t } = useTranslation();
   const [loadTimedOut, setLoadTimedOut] = useState(false);
-  const [viewportHeight, setViewportHeight] = useState(() => window.innerHeight || 600);
   const [displayLimit, setDisplayLimit] = useState(PAGE_SIZE);
+  const [filterTab, setFilterTab] = useState<'all' | 'favorite'>('all');
   const [deletingSessionId, setDeletingSessionId] = useState<string | null>(null); // Session ID pending deletion
   const [inputValue, setInputValue] = useState(''); // Immediate value of search input
   const [searchQuery, setSearchQuery] = useState(''); // Actual search keyword (debounced)
@@ -156,12 +172,6 @@ const HistoryView = ({ historyData, onLoadSession, onDeleteSession, onDeleteSess
     };
   }, []);
 
-  useEffect(() => {
-    const handleResize = () => setViewportHeight(window.innerHeight || 600);
-    window.addEventListener('resize', handleResize, { passive: true });
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
   // Debounce: update search keyword 300ms after input stops
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -171,60 +181,66 @@ const HistoryView = ({ historyData, onLoadSession, onDeleteSession, onDeleteSess
     return () => clearTimeout(timer);
   }, [inputValue]);
 
-  // Reset displayLimit when search query or history sessions list updates
+  // Reset displayLimit when search query, filter tab, or history sessions list updates
   useEffect(() => {
     setDisplayLimit(PAGE_SIZE);
-  }, [searchQuery, historyData?.sessions?.length]);
+  }, [searchQuery, filterTab, historyData?.sessions?.length]);
 
-  // Sort and filter sessions: favorited on top (by favorite time descending), unfavorited below (original order)
+  // Sort and filter sessions: honor favorite filter tab, search title/ID
   const sessions = useMemo(() => {
     const rawSessions = deduplicateHistorySessions(historyData?.sessions ?? []);
+    const q = searchQuery.trim().toLowerCase();
 
-    // Search filter (case-insensitive)
-    const filteredSessions = searchQuery.trim()
-      ? rawSessions.filter(s =>
-          s.title?.toLowerCase().includes(searchQuery.toLowerCase())
-        )
-      : rawSessions;
-
-    // Separate favorited and unfavorited sessions
-    const favorited = filteredSessions.filter(s => s.isFavorited);
-    const unfavorited = filteredSessions.filter(s => !s.isFavorited);
-
-    // Sort favorited sessions by favorite time descending
-    favorited.sort((a, b) => (b.favoritedAt || 0) - (a.favoritedAt || 0));
-
-    // Merge: favorited first, unfavorited after
-    return [...favorited, ...unfavorited];
-  }, [historyData?.sessions, searchQuery]);
-
-  const handleReachBottom = useCallback(() => {
-    setDisplayLimit(prev => {
-      if (prev < sessions.length) {
-        return Math.min(prev + PAGE_SIZE, sessions.length);
-      }
-      return prev;
+    const filteredSessions = rawSessions.filter((s) => {
+      if (filterTab === 'favorite' && !s.isFavorited) return false;
+      if (!q) return true;
+      return (
+        (s.title?.toLowerCase().includes(q) ?? false)
+        || (s.sessionId?.toLowerCase().includes(q) ?? false)
+      );
     });
+
+    // Keep chronological order within time buckets; sort favorites tab by favoritedAt desc
+    if (filterTab === 'favorite') {
+      return [...filteredSessions].sort((a, b) => (b.favoritedAt || 0) - (a.favoritedAt || 0));
+    }
+
+    return [...filteredSessions].sort(
+      (a, b) => getComparableTimestamp(b.lastTimestamp) - getComparableTimestamp(a.lastTimestamp),
+    );
+  }, [historyData?.sessions, searchQuery, filterTab]);
+
+  const handleListScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 120) {
+      setDisplayLimit(prev => (prev < sessions.length ? Math.min(prev + PAGE_SIZE, sessions.length) : prev));
+    }
   }, [sessions.length]);
 
   const visibleSessions = useMemo(() => {
     return sessions.slice(0, displayLimit);
   }, [sessions, displayLimit]);
 
-  const infoBar = useMemo(() => {
-    if (!historyData) return '';
-    const totalMsgCount = sessions.reduce((sum, s) => sum + (s.messageCount || 0), 0);
-    if (totalMsgCount > 0) {
-      return t('history.totalSessions', {
-        count: sessions.length,
-        total: totalMsgCount,
-      });
+  const groupedSessions = useMemo(() => {
+    const buckets: Record<HistoryGroupKey, HistorySessionSummary[]> = {
+      today: [],
+      yesterday: [],
+      thisWeek: [],
+      earlier: [],
+    };
+    for (const s of visibleSessions) {
+      buckets[getHistoryGroupKey(s.lastTimestamp)].push(s);
     }
-    return t('history.totalSessionsCount', {
-      count: sessions.length,
-      defaultValue: `${sessions.length} sessions`,
-    });
-  }, [historyData, sessions, t]);
+    const order: { key: HistoryGroupKey; label: string }[] = [
+      { key: 'today', label: t('history.group.today', { defaultValue: '今天' }) },
+      { key: 'yesterday', label: t('history.group.yesterday', { defaultValue: '昨天' }) },
+      { key: 'thisWeek', label: t('history.group.thisWeek', { defaultValue: '本周' }) },
+      { key: 'earlier', label: t('history.group.earlier', { defaultValue: '更早' }) },
+    ];
+    return order
+      .map((entry) => ({ ...entry, items: buckets[entry.key] }))
+      .filter((entry) => entry.items.length > 0);
+  }, [visibleSessions, t]);
 
   const listFooter = useMemo(() => {
     if (sessions.length <= PAGE_SIZE) {
@@ -537,53 +553,83 @@ const HistoryView = ({ historyData, onLoadSession, onDeleteSession, onDeleteSess
     />
   );
 
-  const listHeight = Math.max(240, viewportHeight - 118);
-
   return (
     <div style={ROOT_STYLE}>
       <div className="history-header">
-        <div className="history-header-main">
-          {isSelectionMode ? (
+        {isSelectionMode ? (
+          <div className="history-header-main">
             <div className="history-selection-summary">
               {t('history.selectedSessions', { count: selectedCount })}
             </div>
-          ) : (
-            <div className="history-info">{infoBar}</div>
-          )}
-          <HistoryActions
-            isSelectionMode={isSelectionMode}
-            selectedCount={selectedCount}
-            visibleCount={sessions.length}
-            allVisibleSelected={allVisibleSelected}
-            isDeepSearching={isDeepSearching}
-            t={t}
-            onEnterSelectionMode={enterSelectionMode}
-            onExitSelectionMode={exitSelectionMode}
-            onToggleSelectAllVisible={toggleSelectAllVisible}
-            onStartDeleteSelected={handleStartDeleteSelected}
-            onDeepSearch={handleDeepSearch}
-          />
-        </div>
-        {!isSelectionMode && (
-          <HistoryFilters
-            inputValue={inputValue}
-            onInputChange={handleInputChange}
-            t={t}
-          />
+            <HistoryActions
+              isSelectionMode={isSelectionMode}
+              selectedCount={selectedCount}
+              visibleCount={sessions.length}
+              allVisibleSelected={allVisibleSelected}
+              isDeepSearching={isDeepSearching}
+              t={t}
+              onEnterSelectionMode={enterSelectionMode}
+              onExitSelectionMode={exitSelectionMode}
+              onToggleSelectAllVisible={toggleSelectAllVisible}
+              onStartDeleteSelected={handleStartDeleteSelected}
+              onDeepSearch={handleDeepSearch}
+            />
+          </div>
+        ) : (
+          <div className="history-toolbar-row">
+            <HistoryFilters
+              inputValue={inputValue}
+              onInputChange={handleInputChange}
+              t={t}
+            />
+            <div className="history-filter-segment" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={filterTab === 'all'}
+                className={`history-segment-btn ${filterTab === 'all' ? 'active' : ''}`}
+                onClick={() => setFilterTab('all')}
+              >
+                {t('history.filterAll', { defaultValue: '全部' })}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={filterTab === 'favorite'}
+                className={`history-segment-btn ${filterTab === 'favorite' ? 'active' : ''}`}
+                onClick={() => setFilterTab('favorite')}
+              >
+                {t('history.filterFavorite', { defaultValue: '收藏' })}
+              </button>
+            </div>
+            <HistoryActions
+              isSelectionMode={isSelectionMode}
+              selectedCount={selectedCount}
+              visibleCount={sessions.length}
+              allVisibleSelected={allVisibleSelected}
+              isDeepSearching={isDeepSearching}
+              t={t}
+              onEnterSelectionMode={enterSelectionMode}
+              onExitSelectionMode={exitSelectionMode}
+              onToggleSelectAllVisible={toggleSelectAllVisible}
+              onStartDeleteSelected={handleStartDeleteSelected}
+              onDeepSearch={handleDeepSearch}
+            />
+          </div>
         )}
-        </div>
+      </div>
+
       <div style={LIST_WRAPPER_STYLE}>
         {sessions.length > 0 ? (
-          <VirtualList
-            items={visibleSessions}
-            itemHeight={78}
-            height={listHeight}
-            renderItem={renderHistoryItem}
-            getItemKey={(session) => `${session.sessionId}-${session.lastTimestamp ?? '0'}`}
-            className="messages-container"
-            onReachBottom={handleReachBottom}
-            footer={listFooter}
-          />
+          <div className="messages-container history-scroll-container" onScroll={handleListScroll}>
+            {groupedSessions.map((group) => (
+              <div key={group.key} className="history-group">
+                <div className="history-group-label">{group.label}</div>
+                {group.items.map(renderHistoryItem)}
+              </div>
+            ))}
+            {listFooter}
+          </div>
         ) : (
           renderEmptyState()
         )}

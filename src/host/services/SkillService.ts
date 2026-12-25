@@ -98,9 +98,6 @@ const SKILL_FILE_NAMES = ['SKILL.md', 'skill.md'];
 /** v2 允许分组目录，最多向下找 6 层。 */
 const MAX_SCAN_DEPTH = 6;
 
-const VALID_NAME_RE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/;
-const MAX_NAME_LENGTH = 64;
-
 // ── Directory layout ───────────────────────────────────────────────────────
 
 function configOpencodeDir(home: string): string {
@@ -174,13 +171,6 @@ function isInsideDirectory(filePath: string, dir: string): boolean {
 	const resolved = resolve(filePath);
 	const resolvedDir = resolve(dir).replace(new RegExp(`\\${sep}$`), '');
 	return resolved === resolvedDir || resolved.startsWith(resolvedDir + sep);
-}
-
-function isSafeSkillName(name: string): boolean {
-	if (!name || name.length > MAX_NAME_LENGTH) {
-		return false;
-	}
-	return VALID_NAME_RE.test(name);
 }
 
 /**
@@ -473,11 +463,27 @@ export class SkillService {
 				continue;
 			}
 
-			// Determine skill name from source path
-			const skillName = basename(resolved);
+			// Determine skill name from source path (strip `.md` for single-file skills; if `SKILL.md`, use parent folder name)
+			let stat;
+			try {
+				stat = await fsp.stat(resolved);
+			} catch {
+				result.errors.push(`Source not found: ${sourcePath}`);
+				continue;
+			}
 
-			// Validate name safety
-			if (!isSafeSkillName(skillName)) {
+			let skillName = basename(resolved);
+			if (!stat.isDirectory()) {
+				const lower = skillName.toLowerCase();
+				if (lower === 'skill.md') {
+					skillName = basename(resolve(resolved, '..'));
+				} else if (lower.endsWith('.md')) {
+					skillName = skillName.slice(0, -3);
+				}
+			}
+
+			// Validate name safety (allows uppercase, underscores, dots, CJK; blocks path traversal)
+			if (!isSafeSkillId(skillName)) {
 				result.errors.push(`Invalid skill name: ${skillName}`);
 				continue;
 			}
@@ -491,7 +497,6 @@ export class SkillService {
 
 			// Copy to target — v1/v2 都认 `<name>/SKILL.md`
 			try {
-				const stat = await fsp.stat(resolved);
 				if (stat.isDirectory()) {
 					await copyDirRecursive(resolved, targetPath);
 				} else {
@@ -513,13 +518,13 @@ export class SkillService {
 	/**
 	 * Delete a skill by its path-derived skillId.
 	 *
-	 * `pathHint`（webview 上已经持有的绝对路径）优先，但必须落在该 scope
-	 * 允许的目录内；否则按 skillId 在候选目录里查找。
+	 * 删除当前作用域下全部目录（含所有启用目录与停用目录 / `.dups/`）中的同名副本，
+	 * 并清理 `.restore-manifest.json` 中的对应记录。
 	 */
 	static async deleteSkill(
 		skillId: string,
 		scope: SkillScope,
-		enabled: boolean,
+		_enabled: boolean,
 		workspaceRoot?: string | null,
 		pathHint?: string | null,
 	): Promise<DeleteResult> {
@@ -527,45 +532,61 @@ export class SkillService {
 			return { success: false, error: `Invalid skill id: ${skillId}` };
 		}
 
-		const roots = enabled
-			? (scope === 'local' ? localActiveDirs(workspaceRoot ?? '') : globalActiveDirs())
-			: [scope === 'local' ? localDisabledDir(workspaceRoot ?? '') : globalDisabledDir()];
+		const local = scope === 'local';
+		const activeDirs = local ? localActiveDirs(workspaceRoot ?? '') : globalActiveDirs();
+		const disabledDir = local ? localDisabledDir(workspaceRoot ?? '') : globalDisabledDir();
+		const allRoots = [...activeDirs, disabledDir];
 
-		const candidates: string[] = [];
-		if (pathHint) {
-			const resolvedHint = resolve(pathHint);
-			if (roots.some((root) => isInsideDirectory(resolvedHint, root))) {
-				candidates.push(resolvedHint);
+		let removedCount = 0;
+
+		try {
+			// 1. Delete all matching copies across active dirs and disabledDir root
+			const targets = await locateAllActiveSkillPaths(skillId, allRoots, pathHint);
+			for (const target of targets) {
+				await removePath(target);
+				removedCount++;
 			}
-		}
-		for (const root of roots) {
-			candidates.push(join(root, skillId));
-			candidates.push(join(root, `${skillId}.md`));
+
+			// 2. Delete any tracked duplicate copies in `.dups/` and clean manifest entries
+			const manifest = await readRestoreManifest(disabledDir);
+			let manifestDirty = false;
+			for (const key of Object.keys(manifest)) {
+				if (manifest[key]?.skillId !== skillId) {
+					continue;
+				}
+				const disabledPath = join(disabledDir, key);
+				if (isInsideDirectory(disabledPath, disabledDir)) {
+					try {
+						await fsp.lstat(disabledPath);
+						await removePath(disabledPath);
+						removedCount++;
+					} catch {
+						// already removed
+					}
+				}
+				delete manifest[key];
+				manifestDirty = true;
+			}
+			if (manifestDirty) {
+				await writeRestoreManifest(disabledDir, manifest);
+			}
+		} catch (err) {
+			return { success: false, error: `Failed to delete: ${String(err)}` };
 		}
 
-		for (const candidate of candidates) {
-			if (!(await pathExists(candidate))) {
-				continue;
-			}
-			if (!roots.some((root) => isInsideDirectory(candidate, root))) {
-				continue;
-			}
-			try {
-				await removePath(candidate);
-				return { success: true };
-			} catch (err) {
-				return { success: false, error: `Failed to delete: ${String(err)}` };
-			}
+		if (removedCount === 0) {
+			return { success: false, error: `Skill not found: ${skillId}` };
 		}
-
-		return { success: false, error: `Skill not found: ${skillId}` };
+		return { success: true };
 	}
 
 	/**
 	 * Toggle a skill between enabled and disabled states.
 	 *
-	 * 停用：从任意活动目录移到本插件的停用目录（保留文件名/目录名）。
-	 * 启用：从停用目录移回主活动目录（沿用磁盘上已有的 v1/v2 布局）。
+	 * 停用：把该作用域下所有启用目录里的同名 skill 副本全部移到本插件的停用目录
+	 *       （主副本放 `skills-disabled/<skillId>`，其余副本放隐藏目录 `skills-disabled/.dups/`），
+	 *       并记录原路径到 `.restore-manifest.json` 以便精确还原。
+	 * 启用：按 manifest 把该 skillId 的所有副本全部移回各自原目录（无记录的旧条目移回主活动目录）。
 	 */
 	static async toggleSkill(
 		skillId: string,
@@ -582,33 +603,90 @@ export class SkillService {
 		const activeDirs = local ? localActiveDirs(workspaceRoot ?? '') : globalActiveDirs();
 		const disabledDir = local ? localDisabledDir(workspaceRoot ?? '') : globalDisabledDir();
 
-		const source = await locateSkillPath(skillId, currentEnabled, activeDirs, disabledDir, pathHint);
-		if (!source) {
-			return {
-				success: false,
-				error: `Skill not found: ${skillId}`,
-			};
-		}
-
-		const isFile = !(await dirExists(source));
-		const targetDir = currentEnabled
-			? disabledDir
-			: resolvePrimaryActiveDir(scope, workspaceRoot);
-		if (!targetDir) {
-			return { success: false, error: 'Unable to resolve skills directory' };
-		}
-
-		const target = join(targetDir, isFile ? `${skillId}.md` : skillId);
-		if (await pathExists(target)) {
-			return {
-				success: false,
-				error: `Skill already exists at target: ${skillId}`,
-			};
-		}
-
 		try {
-			await ensureDir(targetDir);
-			await movePath(source, target);
+			if (currentEnabled) {
+				const sources = await locateAllActiveSkillPaths(skillId, activeDirs, pathHint);
+				if (sources.length === 0) {
+					return { success: false, error: `Skill not found: ${skillId}` };
+				}
+
+				await ensureDir(disabledDir);
+				const dupsDir = join(disabledDir, '.dups');
+				const manifest = await readRestoreManifest(disabledDir);
+
+				for (let i = 0; i < sources.length; i++) {
+					const source = sources[i];
+					const isFile = !(await dirExists(source));
+					const baseName = isFile ? `${skillId}.md` : skillId;
+					const primaryTarget = join(disabledDir, baseName);
+
+					let target: string;
+					let manifestKey: string;
+					if (!(await pathExists(primaryTarget))) {
+						target = primaryTarget;
+						manifestKey = baseName;
+					} else {
+						await ensureDir(dupsDir);
+						let idx = 1;
+						while (await pathExists(join(dupsDir, `${skillId}__${idx}${isFile ? '.md' : ''}`))) {
+							idx++;
+						}
+						const dupName = `${skillId}__${idx}${isFile ? '.md' : ''}`;
+						target = join(dupsDir, dupName);
+						manifestKey = `.dups/${dupName}`;
+					}
+
+					await movePath(source, target);
+					manifest[manifestKey] = { skillId, originPath: source };
+				}
+
+				await writeRestoreManifest(disabledDir, manifest);
+				return { success: true };
+			}
+
+			// Re-enable: restore all manifest entries belonging to this skillId + any legacy untracked entry.
+			const manifest = await readRestoreManifest(disabledDir);
+			const matchedKeys = Object.keys(manifest).filter((k) => manifest[k]?.skillId === skillId);
+			let restoredCount = 0;
+
+			for (const key of matchedKeys) {
+				const meta = manifest[key];
+				const disabledPath = join(disabledDir, key);
+				if (!(await pathExists(disabledPath))) {
+					delete manifest[key];
+					continue;
+				}
+				const targetPath = meta.originPath;
+				if (!activeDirs.some((root) => isInsideDirectory(targetPath, root))) {
+					delete manifest[key];
+					continue;
+				}
+				if (!(await pathExists(targetPath))) {
+					await ensureDir(join(targetPath, '..'));
+					await movePath(disabledPath, targetPath);
+					restoredCount++;
+				}
+				delete manifest[key];
+			}
+
+			// Legacy untracked copy directly inside disabledDir
+			const fallbackTargetDir = resolvePrimaryActiveDir(scope, workspaceRoot);
+			for (const candidateName of [skillId, `${skillId}.md`]) {
+				const legacySource = join(disabledDir, candidateName);
+				if (await pathExists(legacySource) && fallbackTargetDir) {
+					const target = join(fallbackTargetDir, candidateName);
+					if (!(await pathExists(target))) {
+						await ensureDir(fallbackTargetDir);
+						await movePath(legacySource, target);
+						restoredCount++;
+					}
+				}
+			}
+
+			await writeRestoreManifest(disabledDir, manifest);
+			if (restoredCount === 0) {
+				return { success: false, error: `Skill not found: ${skillId}` };
+			}
 			return { success: true };
 		} catch (err) {
 			return { success: false, error: `Failed to toggle: ${String(err)}` };
@@ -641,29 +719,69 @@ export class SkillService {
 	}
 }
 
-/** 定位一个 skill 在磁盘上的实际路径（文件或目录）。 */
-async function locateSkillPath(
+const RESTORE_MANIFEST_FILE = '.restore-manifest.json';
+
+interface RestoreManifestEntry {
+	skillId: string;
+	originPath: string;
+}
+
+type RestoreManifest = Record<string, RestoreManifestEntry>;
+
+async function readRestoreManifest(disabledDir: string): Promise<RestoreManifest> {
+	const manifestPath = join(disabledDir, RESTORE_MANIFEST_FILE);
+	try {
+		const raw = await fsp.readFile(manifestPath, 'utf8');
+		const parsed = JSON.parse(raw) as unknown;
+		if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+			return parsed as RestoreManifest;
+		}
+	} catch {
+		// missing or unreadable manifest starts fresh
+	}
+	return {};
+}
+
+async function writeRestoreManifest(disabledDir: string, manifest: RestoreManifest): Promise<void> {
+	const manifestPath = join(disabledDir, RESTORE_MANIFEST_FILE);
+	await fsp.writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
+}
+
+/** 收集某作用域下所有启用目录中命中的同名 skill 路径（去重）。 */
+async function locateAllActiveSkillPaths(
 	skillId: string,
-	enabled: boolean,
 	activeDirs: string[],
-	disabledDir: string,
 	pathHint?: string | null,
-): Promise<string | null> {
-	const roots = enabled ? activeDirs : [disabledDir];
+): Promise<string[]> {
+	const seen = new Set<string>();
+	const results: string[] = [];
+
+	const addIfValid = async (candidate: string) => {
+		const resolved = resolve(candidate);
+		if (seen.has(resolved)) {
+			return;
+		}
+		if (!activeDirs.some((root) => isInsideDirectory(resolved, root))) {
+			return;
+		}
+		// Use lstat so symlinks themselves are also detected and safely moved.
+		try {
+			await fsp.lstat(resolved);
+			seen.add(resolved);
+			results.push(resolved);
+		} catch {
+			// does not exist
+		}
+	};
 
 	if (pathHint) {
-		const hint = resolve(pathHint);
-		if (roots.some((root) => isInsideDirectory(hint, root)) && (await pathExists(hint))) {
-			return hint;
-		}
+		await addIfValid(pathHint);
 	}
 
-	for (const root of roots) {
-		for (const candidate of [join(root, skillId), join(root, `${skillId}.md`)]) {
-			if (await pathExists(candidate)) {
-				return candidate;
-			}
-		}
+	for (const root of activeDirs) {
+		await addIfValid(join(root, skillId));
+		await addIfValid(join(root, `${skillId}.md`));
 	}
-	return null;
+
+	return results;
 }

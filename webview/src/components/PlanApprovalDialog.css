@@ -2,11 +2,11 @@
 
 .plan-approval-dialog {
   position: relative;
-  background: var(--bg-primary);
+  background: var(--bg-secondary);
   border: 1px solid var(--border-secondary);
-  border-radius: 8px;
-  padding: 24px;
-  padding-top: 28px; /* extra space for resize handle */
+  border-radius: 14px;
+  padding: 20px;
+  padding-top: 26px; /* extra space for resize handle */
   /* Set to 100% width */
   max-width: 100%;
   width: 100%;
@@ -18,15 +18,11 @@
   gap: 20px;
 
   /*
-   * Local card layering.
-   * --bg-primary (dialog surface) and --bg-elevated (cards) are only ~15
-   * brightness steps apart in the dark theme, so nested cards visually merge
-   * with the dialog surface. These local tokens give inner blocks a clearly
-   * distinct surface + border without touching the global variables.
+   * Local card layering matching neutral dark VS Code surface.
    */
-  --plan-card-bg: #33333b;
-  --plan-card-bg-hover: #3e3e47;
-  --plan-card-border: #4d4d57;
+  --plan-card-bg: #2b2d31;
+  --plan-card-bg-hover: #35373c;
+  --plan-card-border: #3e3e42;
 }
 
 [data-theme="light"] .plan-approval-dialog {
@@ -423,4 +419,9 @@
     width: 100%;
     justify-content: space-between;
   }
+}
+
+/* Redesigned PlanApprovalDialog polish (keeps collapse & approval actions) */
+.plan-approval-dialog {
+  border-color: rgba(62, 207, 142, 0.36) !important;
 }

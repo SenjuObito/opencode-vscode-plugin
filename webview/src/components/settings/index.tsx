@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ToastContainer } from '../Toast';
 
 // Import split-out components
@@ -53,6 +54,7 @@ const SettingsView = ({
   permissionDialogTimeoutSeconds: permissionDialogTimeoutSecondsProp,
   onPermissionDialogTimeoutChange: onPermissionDialogTimeoutChangeProp,
 }: SettingsViewProps) => {
+  const { t } = useTranslation();
   // Page state: tabs, toasts, sidebar collapse, alert dialog
   const {
     currentTab,
@@ -243,7 +245,26 @@ const SettingsView = ({
   return (
     <div className={styles.settingsPage}>
       {/* Top header bar */}
-      <SettingsHeader onClose={onClose} />
+      <SettingsHeader
+        onClose={onClose}
+        sectionTitle={
+          currentTab === 'basic'
+            ? t('settings.basic.title')
+            : currentTab === 'providers'
+              ? t('settings.providers.title', { defaultValue: 'CLI 管理' })
+              : currentTab === 'usage'
+                ? t('settings.usage.title', { defaultValue: 'Token 统计' })
+                : currentTab === 'mcp'
+                  ? t('settings.mcp.title', { defaultValue: 'MCP 服务' })
+                  : currentTab === 'skills'
+                    ? t('settings.skills.title', { defaultValue: '提示词管理' })
+                    : currentTab === 'other'
+                      ? t('settings.other.title', { defaultValue: '其他设置' })
+                      : currentTab === 'community'
+                        ? t('settings.community.title', { defaultValue: '赞赏支持' })
+                        : undefined
+        }
+      />
 
       {/* Main content */}
       <div className={styles.settingsMain}>

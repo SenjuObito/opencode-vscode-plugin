@@ -104,13 +104,13 @@
 .context-item {
   display: flex;
   align-items: center;
-  background: var(--dropdown-bg);
-  border: 1px solid var(--input-border);
-  border-radius: 4px;
-  padding: 1px 6px;
+  background: var(--bg-elevated, var(--dropdown-bg));
+  border: 1px solid var(--border-primary, var(--input-border));
+  border-radius: 7px;
+  padding: 2px 9px;
   font-size: 12px;
-  color: var(--text-primary);
-  max-width: 200px;
+  color: var(--text-secondary, var(--text-primary));
+  max-width: 240px;
 }
 
 /* Tooltip styles - for ContextBar item (CSS implementation) */
@@ -240,17 +240,17 @@
 button.context-file-placeholder {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 1px 8px;
-  border: 1px dashed var(--input-border);
-  border-radius: 4px;
-  font-size: 11px;
+  gap: 5px;
+  padding: 2px 9px;
+  border: 1px dashed var(--border-secondary, var(--input-border));
+  border-radius: 7px;
+  font-size: 12px;
   font-family: inherit;
-  color: var(--text-secondary);
+  color: var(--text-tertiary, var(--text-secondary));
   background: transparent;
   cursor: pointer;
-  transition: all 0.2s;
-  opacity: 0.7;
+  transition: all 0.16s ease;
+  opacity: 0.8;
   outline: none;
 }
 
@@ -370,3 +370,18 @@ button.context-file-placeholder:focus-visible {
   }
 }
 
+
+/* Minimal ContextBar matching redesigned floating composer */
+.context-bar.context-bar--minimal {
+  border-bottom: none !important;
+  padding: 10px 14px 4px !important;
+  min-height: 28px !important;
+  background: transparent !important;
+}
+
+.context-bar.context-bar--minimal .context-tools-right {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

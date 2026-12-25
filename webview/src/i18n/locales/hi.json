@@ -119,7 +119,6 @@
     "streamingConnected": "आपके प्रश्न को समझ रहा है…",
     "showEarlierMessages": "{{count}} पुराने संदेश दिखाएं",
     "showEarlierTurns": "पिछले {{count}} टर्न दिखाएँ ({{remaining}} शेष)",
-
     "showEarlierConversation": "पिछली बातचीत दिखाएँ",
     "loadEarlierMessages": "पहले के {{count}} संदेश लोड करें ({{total}} में से {{remaining}} शेष)",
     "loadingEarlierTurns": "पहले के संवाद लोड हो रहे हैं",
@@ -191,7 +190,15 @@
     "closeAllTabs": "सभी टैब बंद करें",
     "tabBusy": "उत्पन्न हो रहा है",
     "tabWaiting": "कार्रवाई आवश्यक",
-    "sendFailedNoTab": "भेजना विफल: कोई टैब नहीं मिला"
+    "sendFailedNoTab": "भेजना विफल: कोई टैब नहीं मिला",
+    "sessionRail": {
+      "title": "सत्र",
+      "filterPlaceholder": "सत्र फ़िल्टर करें…",
+      "empty": "कोई मिलता सत्र नहीं",
+      "expand": "पैनल खोलें",
+      "collapse": "पैनल बंद करें",
+      "running": "चल रहा है"
+    }
   },
   "settings": {
     "title": "सेटिंग्स",
@@ -400,6 +407,14 @@
         "label": "OpenCode पथ",
         "placeholder": "जैसे /usr/local/bin/opencode — खाली छोड़ें तो स्वतः पहचान",
         "hint": "वैकल्पिक कस्टम opencode बाइनरी, जो opencode सेवा शुरू करने के लिए उपयोग होती है। खाली छोड़ने पर PATH और डिफ़ॉल्ट इंस्टॉल स्थान (~/.opencode/bin) में खोजा जाएगा। सहेजने पर डेमन पुनः आरंभ होने के बाद लागू होगा।"
+      },
+      "sessionLayout": {
+        "label": "सत्र प्रबंधन",
+        "description": "एकाधिक सत्रों का लेआउट चुनें (वर्टिकल पैनल केवल चैट दृश्य में)",
+        "default": "डिफ़ॉल्ट",
+        "defaultDesc": "शीर्ष पर क्षैतिज टैब, होवर करने पर पूरा शीर्षक दिखता है",
+        "vertical": "वर्टिकल",
+        "verticalDesc": "चैट दृश्य में बाईं ओर फोल्ड होने वाला सत्र पैनल"
       }
     },
     "providers": "प्रदाता प्रबंधन",
@@ -723,7 +738,11 @@
       "summary": "{{installed}} / {{total}} स्थापित",
       "moreComingSoon": "जल्द और समर्थन",
       "copyPath": "पथ कॉपी करें"
-    }
+    },
+    "contactTitle": "संपर्क",
+    "contactDesc": "नीचे दिए गए प्लेटफ़ॉर्म पर फ़ॉलो या संपर्क करें",
+    "contactDouyin": "Douyin",
+    "contactXiaohongshu": "Xiaohongshu"
   },
   "history": {
     "title": "इतिहास सत्र",
@@ -1520,7 +1539,7 @@
     "resolvingUsage": "Resolving runtime config…"
   },
   "fileContext": {
-    "placeholder": "File Context",
+    "placeholder": "फ़ाइल संदर्भ",
     "enableTitle": "Enable File Context?",
     "enableDescription": "When enabled, the currently opened file path in the editor will be sent to AI. Note: only the file path is transmitted, not the file content.",
     "enable": "Enable",

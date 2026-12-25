@@ -16,7 +16,6 @@ import {
 } from '../modelSelectUtils';
 
 const RELATIVE_INLINE_BLOCK_STYLE: React.CSSProperties = { position: 'relative', display: 'inline-block' };
-const CHEVRON_ICON_STYLE: React.CSSProperties = { fontSize: '10px', marginLeft: '2px' };
 const DROPDOWN_STYLE: React.CSSProperties = {
   position: 'absolute',
   bottom: '100%',
@@ -235,6 +234,7 @@ export const ModelSelect = ({
     };
     itemHeightRef.current = rect.height;
     itemWidthRef.current = rect.width;
+    floatingPosRef.current = { x: rect.left, y: rect.top };
     dragStartPosRef.current = { x: e.clientX, y: e.clientY };
     dragSourceIndexRef.current = index;
     dragOverIndexRef.current = index;
@@ -247,6 +247,10 @@ export const ModelSelect = ({
     }
     longPressTimerRef.current = setTimeout(() => {
       if (isDraggingActiveRef.current && draggingModelIdRef.current) {
+        floatingPosRef.current = {
+          x: e.clientX - dragOffsetRef.current.x,
+          y: e.clientY - dragOffsetRef.current.y,
+        };
         setDraggingModelId(draggingModelIdRef.current);
         setDragOverIndex(dragSourceIndexRef.current);
 
@@ -262,11 +266,6 @@ export const ModelSelect = ({
           }
         }
         pinnedBoundariesRef.current = bounds;
-
-        floatingPosRef.current = {
-          x: e.clientX - dragOffsetRef.current.x,
-          y: e.clientY - dragOffsetRef.current.y,
-        };
       }
     }, 180);
   }, [searchQuery, pinnedModels]);
@@ -288,6 +287,10 @@ export const ModelSelect = ({
         }
 
         if (draggingModelIdRef.current && draggingModelIdRef.current !== draggingModelId) {
+          floatingPosRef.current = {
+            x: e.clientX - dragOffsetRef.current.x,
+            y: e.clientY - dragOffsetRef.current.y,
+          };
           setDraggingModelId(draggingModelIdRef.current);
           setDragOverIndex(dragSourceIndexRef.current);
 
@@ -303,11 +306,6 @@ export const ModelSelect = ({
             }
           }
           pinnedBoundariesRef.current = bounds;
-
-          floatingPosRef.current = {
-            x: e.clientX - dragOffsetRef.current.x,
-            y: e.clientY - dragOffsetRef.current.y,
-          };
         }
       }
 
@@ -521,12 +519,11 @@ export const ModelSelect = ({
           <ProviderModelIcon
             providerId={currentProvider}
             modelId={currentModel.id}
-            size={12}
+            size={14}
             colored
           />
         </span>
         <span className="selector-button-text">{getModelLabel(currentModel)}</span>
-        <span className={`codicon codicon-chevron-${isOpen ? 'up' : 'down'}`} style={CHEVRON_ICON_STYLE} />
       </button>
 
       {isOpen && (

@@ -94,9 +94,9 @@
     background-color: var(--color-message-user-bg);
     color: var(--color-message-user-text);
     padding: 10px 14px;
-    border-radius: 12px 12px 2px 12px;
+    border-radius: 16px 16px 4px 16px;
     max-width: 85%;
-    border: 1px solid rgba(255,255,255,0.06);
+    border: 1px solid rgba(130, 165, 255, 0.24);
     word-wrap: break-word;
     word-break: break-word;
     overflow-wrap: break-word;
@@ -421,9 +421,9 @@
    for known errors that have well-defined user-side resolutions. */
 .error-diagnostic-card {
     margin-top: 10px;
-    background: var(--color-provider-card-bg);
-    border: 1px solid var(--color-provider-card-border);
-    border-radius: 8px;
+    background: rgba(248, 113, 113, 0.08);
+    border: 1px solid rgba(248, 113, 113, 0.3);
+    border-radius: 12px;
     padding: 14px 16px;
     display: flex;
     flex-direction: column;
@@ -645,8 +645,8 @@
 
 /* Message Content */
 .message-content {
-    font-size: var(--idea-editor-font-size, 13.5px);
-    line-height: 1.6;
+    font-size: var(--idea-editor-font-size, 13px);
+    line-height: 1.56;
     color: var(--text-primary);
     min-width: 0; /* Allow flex items to shrink below content size */
 }
@@ -668,8 +668,8 @@
 
 /* Markdown Content */
 .markdown-content {
-    font-size: var(--idea-editor-font-size, 13.5px);
-    line-height: 1.6;
+    font-size: var(--idea-editor-font-size, 13px);
+    line-height: 1.56;
     color: var(--text-primary);
     word-wrap: break-word;
     word-break: break-word;
@@ -880,7 +880,7 @@
  * or math italics, large delimiters and AMS symbols break. Only adjust size
  * and color. */
 .markdown-content .katex {
-    font-size: 1.04em;
+    font-size: 1em;
     color: var(--text-primary);
 }
 
@@ -1296,17 +1296,9 @@
     justify-content: center;
 }
 
-/* The vertical track line */
+/* The vertical track line (hidden for cleaner floating evenly-spaced anchor dots) */
 .messages-anchor-track {
-    position: absolute;
-    left: 50%;
-    top: 0;
-    bottom: 0;
-    width: 2px;
-    transform: translateX(-50%);
-    background: var(--border-primary);
-    border-radius: 1px;
-    opacity: 0.5;
+    display: none;
 }
 
 /* Each anchor dot */
@@ -1314,14 +1306,14 @@
     position: absolute;
     left: 50%;
     transform: translate(-50%, -50%);
-    width: 10px;
-    height: 10px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
     background: var(--bg-secondary);
-    border: 2px solid var(--border-secondary);
+    border: 1.5px solid var(--border-secondary);
     cursor: pointer;
     pointer-events: auto;
-    transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
     z-index: 1;
 
     /* Expand hit area with invisible pseudo-element */
@@ -1349,7 +1341,8 @@
     &.is-active {
         background: var(--accent-primary);
         border-color: var(--accent-primary);
-        box-shadow: 0 0 0 2px rgba(0, 120, 212, 0.25);
+        transform: translate(-50%, -50%) scale(1.2);
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.24);
     }
 }
 
@@ -1685,3 +1678,128 @@
     }
 }
 
+
+/* User bubble footer: timestamp + hover-revealed pure-icon action buttons below the bubble */
+.message.user .message-user-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 4px;
+  min-height: 22px;
+}
+
+.message.user .message-user-footer .message-timestamp-footer {
+  margin-top: 0;
+  font-size: 11px;
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.message.user .message-user-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+.message.user:hover .message-user-actions,
+.message.user:focus-within .message-user-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.message.user .message-user-actions .message-copy-btn-inline {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-tertiary);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.13s ease, color 0.13s ease;
+
+  &:hover:not(:disabled) {
+    background: var(--bg-hover);
+    color: var(--text-secondary);
+  }
+}
+
+.message.user .message-user-actions .message-undo-btn-inline:hover:not(:disabled) {
+  background: rgba(245, 165, 36, 0.12);
+  color: #f5a524;
+}
+
+/* Redesigned lightweight thinking block (matches approved mockup) */
+.thinking-block {
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  margin: 4px 0 !important;
+  padding: 0 !important;
+}
+
+.thinking-header {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 2px 4px !important;
+  margin-left: -4px;
+  border-radius: 6px;
+  background: transparent !important;
+  border: none !important;
+  color: var(--text-tertiary) !important;
+  font-size: 12px !important;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.14s ease, background-color 0.14s ease;
+
+  &:hover {
+    color: var(--text-secondary) !important;
+    background: var(--bg-secondary) !important;
+  }
+}
+
+.thinking-spark-icon {
+  color: #818cf8;
+  flex-shrink: 0;
+}
+
+.thinking-title {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.thinking-chevron {
+  color: var(--text-tertiary);
+  opacity: 0.65;
+  transform: rotate(-90deg);
+  transition: transform 0.15s ease, opacity 0.15s ease;
+
+  &.is-open {
+    transform: rotate(0deg);
+    opacity: 0.9;
+  }
+}
+
+.thinking-content-inner {
+  padding: 4px 0 6px 19px !important;
+  font-size: 11.5px !important;
+  line-height: 1.55 !important;
+  color: var(--text-tertiary) !important;
+}
+
+/* ConversationSearch floating card polish */
+.conversation-search {
+  border-radius: 12px !important;
+  border: 1px solid var(--border-secondary) !important;
+  background: var(--bg-elevated) !important;
+  box-shadow: var(--shadow-lg) !important;
+}

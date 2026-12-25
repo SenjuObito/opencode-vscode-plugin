@@ -1,0 +1,2021 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenCode Buddy — 融合版设计效果图（默认 + 竖版并存）</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .ide-frame[data-ide-theme="dark"] {
+      --bg: #0f1115;
+      --bg-side: #13161c;
+      --bg-elev: #171a22;
+      --hover: rgba(255, 255, 255, 0.055);
+      --active: rgba(82, 148, 255, 0.13);
+      --active-line: rgba(82, 148, 255, 0.34);
+      --line: rgba(255, 255, 255, 0.075);
+      --line-strong: rgba(255, 255, 255, 0.13);
+      --text: #eceff4;
+      --text-2: #aab3c2;
+      --text-3: #6c7689;
+      --accent: #5294ff;
+      --accent-soft: rgba(82, 148, 255, 0.13);
+      --indigo: #818cf8;
+      --green: #3ecf8e;
+      --green-soft: rgba(62, 207, 142, 0.11);
+      --amber: #f5a524;
+      --amber-soft: rgba(245, 165, 36, 0.11);
+      --red: #f25f5c;
+      --user-bubble: #1b2230;
+      --user-line: rgba(130, 165, 255, 0.22);
+      --code-bg: #0b0d11;
+      --diff-add: rgba(62, 207, 142, 0.09);
+      --diff-del: rgba(242, 95, 92, 0.09);
+      --composer-bg: #151821;
+      --composer-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.65);
+      --shadow-pop: 0 18px 44px -10px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.10);
+      --frame-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+    }
+
+    .ide-frame[data-ide-theme="light"] {
+      --bg: #f8f9fb;
+      --bg-side: #f1f3f7;
+      --bg-elev: #ffffff;
+      --hover: rgba(15, 23, 42, 0.045);
+      --active: rgba(37, 99, 235, 0.09);
+      --active-line: rgba(37, 99, 235, 0.28);
+      --line: rgba(15, 23, 42, 0.075);
+      --line-strong: rgba(15, 23, 42, 0.13);
+      --text: #10141c;
+      --text-2: #434d5e;
+      --text-3: #7c8798;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.09);
+      --indigo: #6366f1;
+      --green: #059669;
+      --green-soft: rgba(5, 150, 105, 0.09);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.09);
+      --red: #dc2626;
+      --user-bubble: #edf2ff;
+      --user-line: rgba(37, 99, 235, 0.18);
+      --code-bg: #f3f5f8;
+      --diff-add: rgba(5, 150, 105, 0.08);
+      --diff-del: rgba(220, 38, 38, 0.07);
+      --composer-bg: #ffffff;
+      --composer-shadow: 0 10px 28px -12px rgba(15, 23, 42, 0.14);
+      --shadow-pop: 0 18px 40px -12px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(15, 23, 42, 0.09);
+      --frame-shadow: 0 22px 60px rgba(15, 23, 42, 0.12);
+    }
+
+    .ide-frame {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--line-strong);
+      box-shadow: var(--frame-shadow);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "IBM Plex Sans", "PingFang SC", "Microsoft YaHei", sans-serif;
+      transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease;
+    }
+
+    .mono {
+      font-family: "JetBrains Mono", "SF Mono", "Fira Code", Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .slim-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+    .slim-scroll::-webkit-scrollbar-track { background: transparent; }
+    .slim-scroll::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 999px; }
+
+    .pop-card { background: var(--bg-elev); box-shadow: var(--shadow-pop); }
+
+    .composer-shell {
+      background: var(--composer-bg);
+      box-shadow: var(--composer-shadow);
+      border: 1.5px solid var(--mode-border, var(--line-strong));
+      transition: border-color 180ms ease, box-shadow 180ms ease;
+    }
+    .composer-shell:focus-within {
+      border-color: var(--mode-border-strong, var(--accent));
+      box-shadow: 0 14px 36px -10px rgba(0, 0, 0, 0.45), 0 0 0 3px var(--mode-glow, rgba(82, 148, 255, 0.14));
+    }
+    .composer-shell[data-mode="build"] {
+      --mode-border: rgba(82, 148, 255, 0.36);
+      --mode-border-strong: rgba(82, 148, 255, 0.72);
+      --mode-glow: rgba(82, 148, 255, 0.14);
+    }
+    .composer-shell[data-mode="plan"] {
+      --mode-border: rgba(245, 165, 36, 0.42);
+      --mode-border-strong: rgba(245, 165, 36, 0.78);
+      --mode-glow: rgba(245, 165, 36, 0.15);
+    }
+    .composer-shell[data-mode="ask"] {
+      --mode-border: rgba(62, 207, 142, 0.38);
+      --mode-border-strong: rgba(62, 207, 142, 0.72);
+      --mode-glow: rgba(62, 207, 142, 0.14);
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.42; transform: scale(0.84); }
+    }
+    .dot-pulse { animation: pulseDot 1.6s ease-in-out infinite; }
+
+    .accordion-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 190ms cubic-bezier(0.22, 1, 0.36, 1); }
+    .accordion-body[data-open="true"] { grid-template-rows: 1fr; }
+    .accordion-inner { overflow: hidden; }
+
+    .bubble-actions {
+      opacity: 0;
+      transition: opacity 150ms ease;
+    }
+    .user-turn:hover .bubble-actions,
+    .user-turn:focus-within .bubble-actions {
+      opacity: 1;
+    }
+    .bubble-actions button { color: var(--text-3); transition: background-color 130ms ease, color 130ms ease; }
+    .bubble-actions button:hover { background: var(--hover); color: var(--text); }
+    .bubble-actions button.is-undo:hover { color: var(--amber); background: var(--amber-soft); }
+
+    .ghost-btn { color: var(--text-2); transition: background-color 130ms ease, color 130ms ease; }
+    .ghost-btn:hover { background: var(--hover); color: var(--text); }
+
+    /* Collapsible Vertical Session Rail */
+    .session-rail {
+      width: 212px;
+      background: var(--bg-side);
+      border-right: 1px solid var(--line);
+      transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+    }
+    .session-rail.is-hidden {
+      width: 0 !important;
+      border-right-width: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .is-compact .session-rail {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      z-index: 50;
+      box-shadow: 16px 0 36px rgba(0, 0, 0, 0.45);
+    }
+    .is-compact .hide-compact { display: none !important; }
+
+    /* Horizontal Session Tab Pills (independent bubbles, NOT merged into one box) */
+    .top-tab-pill {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--bg-elev);
+      color: var(--text-3);
+      font-size: 12px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: max-width 220ms cubic-bezier(0.22, 1, 0.36, 1),
+                  background-color 140ms ease,
+                  border-color 140ms ease,
+                  color 140ms ease,
+                  box-shadow 140ms ease;
+    }
+    .top-tab-pill .tab-label {
+      max-width: 108px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      transition: max-width 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .top-tab-pill .tab-close {
+      opacity: 0;
+      margin-left: 1px;
+      font-size: 12px;
+      line-height: 1;
+      transition: opacity 140ms ease;
+    }
+    .top-tab-pill.is-active {
+      background: var(--active);
+      border-color: var(--active-line);
+      color: var(--text);
+      font-weight: 500;
+    }
+    .top-tab-pill.is-active .tab-close { opacity: 0.6; }
+    .top-tab-pill:hover {
+      z-index: 30;
+      border-color: var(--line-strong);
+      background: var(--bg-elev);
+      color: var(--text);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+    }
+    .top-tab-pill:hover .tab-label {
+      max-width: 340px;
+    }
+    .top-tab-pill:hover .tab-close { opacity: 0.8; }
+
+    /* Settings Icon-Only Sidebar Rail with Hover Tooltip */
+    .settings-icon-btn {
+      position: relative;
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-3);
+      cursor: pointer;
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+    .settings-icon-btn:hover {
+      background: var(--hover);
+      color: var(--text);
+    }
+    .settings-icon-btn.is-active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .settings-icon-btn .s-tip {
+      position: absolute;
+      left: 44px;
+      top: 50%;
+      transform: translateY(-50%);
+      padding: 5px 9px;
+      border-radius: 7px;
+      font-size: 11px;
+      white-space: nowrap;
+      background: var(--bg-elev);
+      color: var(--text);
+      box-shadow: var(--shadow-pop);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 60;
+      transition: opacity 130ms ease;
+    }
+    .settings-icon-btn:hover .s-tip { opacity: 1; }
+
+    .sw-track {
+      width: 32px; height: 18px; border-radius: 999px;
+      background: var(--hover); border: 1px solid var(--line-strong);
+      position: relative; cursor: pointer; flex-shrink: 0;
+      transition: background-color 140ms ease, border-color 140ms ease;
+    }
+    .sw-track[data-on="true"] { background: var(--accent); border-color: var(--accent); }
+    .sw-thumb {
+      width: 12px; height: 12px; border-radius: 999px; background: #fff;
+      position: absolute; top: 2px; left: 2px;
+      transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .sw-track[data-on="true"] .sw-thumb { transform: translateX(14px); }
+
+    /* Left-side MessageAnchorRail (User Bubble Position Lines — matches current project) */
+    .anchor-rail {
+      position: absolute;
+      left: 6px;
+      top: 18px;
+      bottom: 18px;
+      width: 18px;
+      z-index: 15;
+      pointer-events: none;
+    }
+    .anchor-tick {
+      position: absolute;
+      left: 2px;
+      transform: translateY(-50%);
+      width: 14px;
+      height: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      cursor: pointer;
+      pointer-events: auto;
+    }
+    .anchor-line {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--text-3);
+      opacity: 0.45;
+      transition: transform 150ms ease, background-color 150ms ease, opacity 150ms ease;
+    }
+    .anchor-tick:hover .anchor-line {
+      transform: scale(1.35);
+      opacity: 0.95;
+      background: var(--text-2);
+    }
+    .anchor-tick.is-active .anchor-line {
+      transform: scale(1.4);
+      opacity: 1;
+      background: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .anchor-tooltip {
+      position: absolute;
+      left: 22px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: max-content;
+      max-width: 210px;
+      padding: 6px 9px;
+      border-radius: 8px;
+      font-size: 11px;
+      line-height: 1.4;
+      background: var(--bg-elev);
+      color: var(--text);
+      box-shadow: var(--shadow-pop);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 140ms ease;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .anchor-tick:hover .anchor-tooltip { opacity: 1; }
+    .ai-row-chev { display: none; }
+    .ai-row:hover .ai-row-icon { display: none; }
+    .ai-row:hover .ai-row-chev { display: block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen flex flex-col">
+
+  <!-- Workbench Top Toolbar -->
+  <header class="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--card)]/95 backdrop-blur px-4 py-2.5">
+    <div class="max-w-[1300px] mx-auto flex flex-wrap items-center justify-between gap-2.5">
+      <div class="min-w-0">
+        <div class="text-sm font-semibold leading-tight">OpenCode Buddy · 融合版设计效果图</div>
+        <div class="text-xs text-[var(--muted-foreground)] leading-tight">默认（顶部 Tab）与竖版（左侧会话栏）并存 · 设置 → 外观中可实时切换 · 保留右侧用户气泡定位线</div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <div id="layout-quick" class="flex items-center gap-0.5 p-0.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs">
+          <button onclick="setSessionLayout('default')" data-layout="default" class="px-2.5 py-1 rounded-md font-medium cursor-pointer">默认（横向）</button>
+          <button onclick="setSessionLayout('vertical')" data-layout="vertical" class="px-2.5 py-1 rounded-md font-medium cursor-pointer">竖版（侧栏）</button>
+        </div>
+        <div id="page-quick" class="flex items-center gap-0.5 p-0.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs">
+          <button onclick="setPage('chat')" data-page="chat" class="px-2.5 py-1 rounded-md font-medium cursor-pointer">主界面</button>
+          <button onclick="setPage('chat'); toggleConvSearch(true)" data-page="search" class="px-2.5 py-1 rounded-md font-medium cursor-pointer">会话搜索</button>
+          <button onclick="setPage('history')" data-page="history" class="px-2.5 py-1 rounded-md font-medium cursor-pointer">历史记录</button>
+          <button onclick="setPage('cards')" data-page="cards" class="px-2.5 py-1 rounded-md font-medium cursor-pointer">AI 卡片 (13)</button>
+          <button onclick="setPage('dialogs')" data-page="dialogs" class="px-2.5 py-1 rounded-md font-medium cursor-pointer">审批与问答</button>
+          <button onclick="setPage('settings')" data-page="settings" class="px-2.5 py-1 rounded-md font-medium cursor-pointer">设置 · 外观</button>
+        </div>
+        <div id="width-switch" class="hidden sm:flex items-center gap-0.5 p-0.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs">
+          <button onclick="setWidth(400)" data-w="400" class="px-2 py-1 rounded-md cursor-pointer">400px</button>
+          <button onclick="setWidth(820)" data-w="820" class="px-2 py-1 rounded-md cursor-pointer">820px</button>
+          <button onclick="setWidth(1060)" data-w="1060" class="px-2 py-1 rounded-md cursor-pointer">1060px</button>
+        </div>
+        <button id="theme-btn" onclick="toggleTheme()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium cursor-pointer">深色</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 flex flex-col items-center px-3 py-5 sm:px-6">
+    <!-- IDE Frame -->
+    <div id="ide-frame" data-ide-theme="dark" class="ide-frame rounded-2xl overflow-hidden flex relative" style="width: 820px; max-width: 100%; height: 750px;">
+
+      <!-- Narrow Drawer Backdrop -->
+      <div id="drawer-backdrop" onclick="toggleSidebar(false)" class="hidden absolute inset-0 z-40" style="background: rgba(0,0,0,0.38);"></div>
+
+      <!-- ═══════════════════════════════════════════
+           VERTICAL SESSION RAIL (only shown when sessionLayout === 'vertical')
+           ═══════════════════════════════════════════ -->
+      <aside id="session-rail" class="session-rail hidden flex-col shrink-0 overflow-hidden">
+        <div class="h-[42px] px-2.5 flex items-center justify-between border-b shrink-0" style="border-color: var(--line);">
+          <span class="text-[11.5px] font-semibold tracking-tight px-1" style="color: var(--text-2);">会话 <span class="mono font-normal opacity-60 ml-0.5" id="session-count">5</span></span>
+          <div class="flex items-center gap-0.5">
+            <button onclick="newSession()" class="ghost-btn w-6 h-6 rounded-md flex items-center justify-center cursor-pointer" title="新建会话">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+            <button onclick="toggleSidebar(false)" class="ghost-btn w-6 h-6 rounded-md flex items-center justify-center cursor-pointer" title="收起会话栏">
+              <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="px-2 pt-2 pb-1 shrink-0">
+          <div class="flex items-center gap-1.5 h-7 px-2 rounded-lg border" style="background: var(--bg); border-color: var(--line);">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--text-3);"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+            <input id="rail-filter" oninput="renderRail()" type="text" placeholder="筛选会话…" class="w-full bg-transparent outline-none text-[11.5px]" style="color: var(--text);" />
+          </div>
+        </div>
+        <!-- Flat 1-click session list (right-click for exact SessionTabContextMenu) -->
+        <div id="rail-list" class="flex-1 overflow-y-auto slim-scroll px-2 py-1.5 space-y-0.5"></div>
+      </aside>
+
+      <!-- Context Menu matching SessionTabContextMenu.tsx -->
+      <div id="session-ctx-menu" class="hidden pop-card fixed z-[100] w-[184px] rounded-xl p-1.5 text-xs space-y-0.5" role="menu"></div>
+
+      <!-- ═══════════════════════════════════════════
+           MAIN COLUMN (Chat OR Settings)
+           ═══════════════════════════════════════════ -->
+      <div class="flex-1 flex flex-col min-w-0 h-full relative">
+
+        <!-- ── CHAT VIEW ── -->
+        <div id="page-chat" class="flex-1 flex flex-col min-h-0">
+          <!-- Adaptive Header: switches cleanly between Default Tabs and Vertical Title Bar -->
+          <header class="h-[44px] px-2.5 flex items-center justify-between gap-2 border-b shrink-0 relative z-20" style="border-color: var(--line); background: var(--bg);">
+            <!-- Default Mode: Independent Horizontal Session Tab Bubbles + Adjacent Overflow Collapse -->
+            <div id="header-default-left" class="flex items-center gap-1.5 min-w-0 flex-1 relative">
+              <div id="top-tabs-strip" class="flex items-center gap-1.5 min-w-0 overflow-visible"></div>
+              <button id="overflow-tabs-btn" onclick="event.stopPropagation(); toggleOverflowMenu()" class="flex items-center gap-1 h-[28px] px-2 rounded-lg text-[11px] mono shrink-0 cursor-pointer border"
+                      style="background: var(--bg-elev); border-color: var(--line-strong); color: var(--text-2);" title="展开其余折叠的会话">
+                <span class="w-1.5 h-1.5 rounded-full dot-pulse shrink-0" style="background: var(--green);"></span>
+                <span>+2</span>
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+              </button>
+              <div id="overflow-tabs-menu" class="hidden pop-card absolute left-0 top-[34px] z-40 w-[220px] rounded-xl p-1.5 space-y-0.5 text-xs"></div>
+            </div>
+
+            <!-- Vertical Mode: Sidebar Toggle + Active Title -->
+            <div id="header-vertical-left" class="hidden items-center gap-2 min-w-0">
+              <button onclick="toggleSidebar()" class="ghost-btn w-7 h-7 rounded-lg flex items-center justify-center shrink-0 cursor-pointer" title="展开/收起会话栏">
+                <svg width="14.5" height="14.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+              </button>
+              <span id="header-running-dot" class="w-1.5 h-1.5 rounded-full dot-pulse shrink-0" style="background: var(--green);"></span>
+              <h1 id="header-title" class="text-[13px] font-medium truncate" style="color: var(--text);">重构 StatusPanel 交互层级</h1>
+            </div>
+
+            <!-- Shared Direct Right Actions: [ + | Search | History | Settings ] -->
+            <div class="flex items-center gap-0.5 shrink-0">
+              <button onclick="newSession()" class="ghost-btn w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer" title="新建会话">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              </button>
+              <span class="w-[1px] h-3.5 mx-0.5" style="background: var(--line-strong);"></span>
+              <button onclick="toggleConvSearch()" class="ghost-btn w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer" title="会话内搜索 (⌘F)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+              </button>
+              <button onclick="setPage('history')" class="ghost-btn w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer" title="历史记录">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+              </button>
+              <button onclick="setPage('settings')" class="ghost-btn w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer" title="设置（外观中切换会话管理）">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09c-.658.003-1.25.396-1.51 1z"/></svg>
+              </button>
+            </div>
+          </header>
+
+          <!-- Messages Shell WITH Right-Side MessageAnchorRail (User Bubble Position Lines) -->
+          <div class="flex-1 min-h-0 relative">
+            <!-- Floating ConversationSearch Bar (1:1 with real ConversationSearch controls) -->
+            <div id="conv-search-bar" class="hidden pop-card absolute right-4 top-3 z-30 rounded-xl px-2 py-1.5 flex items-center gap-1 border" style="border-color: var(--line-strong); max-width: calc(100% - 32px);">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="ml-1 shrink-0" style="color: var(--text-3);"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+              <input id="conv-search-input" type="text" value="StatusPanel" class="w-[140px] sm:w-[180px] bg-transparent outline-none text-xs px-1" style="color: var(--text);" placeholder="搜索当前会话…" />
+              <!-- Match Case / Whole Word / Regex -->
+              <button onclick="this.classList.toggle('is-opt-on'); toggleSearchOpt(this)" class="mono w-6 h-6 rounded-md text-[11px] flex items-center justify-center cursor-pointer ghost-btn" title="区分大小写 (Alt+C)">Aa</button>
+              <button onclick="this.classList.toggle('is-opt-on'); toggleSearchOpt(this)" class="mono w-6 h-6 rounded-md text-[11px] flex items-center justify-center cursor-pointer ghost-btn" title="全词匹配 (Alt+W)">ab</button>
+              <button onclick="this.classList.toggle('is-opt-on'); toggleSearchOpt(this)" class="mono w-6 h-6 rounded-md text-[11px] flex items-center justify-center cursor-pointer ghost-btn" title="正则表达式 (Alt+R)">.*</button>
+              <span class="w-[1px] h-4 mx-0.5" style="background: var(--line-strong);"></span>
+              <span id="conv-search-count" class="mono text-[11px] px-1 shrink-0" style="color: var(--text-3);">1 / 4</span>
+              <button onclick="stepSearchMatch(-1)" class="ghost-btn w-6 h-6 rounded-md flex items-center justify-center cursor-pointer" title="上一个 (Shift+Enter)">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 15l-6-6-6 6"/></svg>
+              </button>
+              <button onclick="stepSearchMatch(1)" class="ghost-btn w-6 h-6 rounded-md flex items-center justify-center cursor-pointer" title="下一个 (Enter)">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg>
+              </button>
+              <button onclick="toggleConvSearch(false)" class="ghost-btn w-6 h-6 rounded-md flex items-center justify-center cursor-pointer" title="关闭 (Esc)">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+              </button>
+            </div>
+
+            <!-- MessageAnchorRail (present in BOTH default & vertical layouts!) -->
+            <div id="anchor-rail" class="anchor-rail" aria-label="用户消息定位线"></div>
+
+            <div id="messages-scroll" onscroll="updateActiveAnchor()" class="h-full overflow-y-auto slim-scroll pl-8 pr-5 py-6">
+              <div class="max-w-[620px] mx-auto space-y-7">
+
+                <!-- User Turn 1 -->
+                <div id="msg-u1" data-anchor-label="帮我分析下 StatusPanel 当前的渲染层级和性能问题" class="user-turn flex flex-col items-end gap-1.5">
+                  <div class="max-w-[86%] px-4 py-2.5 rounded-2xl rounded-br-sm text-[13.5px] leading-[1.6] border"
+                       style="background: var(--user-bubble); border-color: var(--user-line); color: var(--text);">
+                    帮我分析下 <code class="mono text-[12px] px-1.5 py-0.5 rounded" style="background: var(--hover); color: var(--accent);">StatusPanel</code> 当前的渲染层级和性能问题。
+                  </div>
+                  <div class="bubble-actions flex items-center gap-0.5 pr-0.5">
+                    <span class="mono text-[10.5px] mr-1.5" style="color: var(--text-3);">15:18</span>
+                    <button onclick="flashIcon(this)" class="w-6 h-6 rounded-md flex items-center justify-center cursor-pointer" title="复制"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+                    <button class="w-6 h-6 rounded-md flex items-center justify-center cursor-pointer" title="引用"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/></svg></button>
+                    <button class="w-6 h-6 rounded-md flex items-center justify-center cursor-pointer" title="分叉"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9"/><path d="M12 12v3"/></svg></button>
+                    <button class="is-undo w-6 h-6 rounded-md flex items-center justify-center cursor-pointer" title="撤销"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg></button>
+                  </div>
+                </div>
+
+                <!-- Assistant Reply 1 -->
+                <div class="text-[13.5px] leading-[1.72]" style="color: var(--text-2);">
+                  目前面板外层边框偏重且和输入框割裂。建议收敛为紧贴输入框的轻量状态胶囊条，明细抽屉按需向上展开，保留受控 `activeTab` 状态契约不变。
+                </div>
+
+                <!-- User Turn 2 -->
+                <div id="msg-u2" data-anchor-label="好的，优化视觉层级并保留单文件撤销能力" class="user-turn flex flex-col items-end gap-1.5">
+                  <div class="max-w-[86%] px-4 py-2.5 rounded-2xl rounded-br-sm text-[13.5px] leading-[1.6] border"
+                       style="background: var(--user-bubble); border-color: var(--user-line); color: var(--text);">
+                    好的，优化 <code class="mono text-[12px] px-1.5 py-0.5 rounded" style="background: var(--hover); color: var(--accent);">StatusPanel.tsx</code> 的视觉层级，并保留单文件撤销能力。
+                  </div>
+                  <div class="bubble-actions flex items-center gap-0.5 pr-0.5">
+                    <span class="mono text-[10.5px] mr-1.5" style="color: var(--text-3);">15:24</span>
+                    <button onclick="flashIcon(this)" class="w-6 h-6 rounded-md flex items-center justify-center cursor-pointer" title="复制"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+                    <button class="w-6 h-6 rounded-md flex items-center justify-center cursor-pointer" title="引用"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/></svg></button>
+                    <button class="w-6 h-6 rounded-md flex items-center justify-center cursor-pointer" title="分叉"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9"/><path d="M12 12v3"/></svg></button>
+                    <button class="is-undo w-6 h-6 rounded-md flex items-center justify-center cursor-pointer" title="撤销"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg></button>
+                  </div>
+                </div>
+
+                <!-- Assistant Timeline Stepper -->
+                <div class="space-y-4">
+                  <div>
+                    <button onclick="toggleAccordion('tl-group')" class="flex items-center gap-2 text-xs cursor-pointer py-1" style="color: var(--text-3);">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--indigo);"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8z"/></svg>
+                      <span class="font-medium" style="color: var(--text-2);">思考 2.4s · 执行 3 个步骤</span>
+                      <span class="mono text-[11px]" style="color: var(--green);">+28</span>
+                      <span class="mono text-[11px]" style="color: var(--red);">−14</span>
+                      <svg id="tl-group-chev" class="transition-transform rotate-180" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg>
+                    </button>
+                    <div id="tl-group" class="accordion-body" data-open="true">
+                      <div class="accordion-inner">
+                        <div class="ml-[6px] mt-1.5 pl-4 border-l space-y-2.5 text-xs" style="border-color: var(--line-strong);">
+                          <div class="flex items-center justify-between"><span style="color: var(--text-2);"><span style="color: var(--text-3);" class="mr-2">读取</span><span class="mono">StatusPanel.tsx</span></span><span class="mono text-[11px]" style="color: var(--text-3);">354L</span></div>
+                          <div class="space-y-1.5">
+                            <button onclick="toggleAccordion('tl-diff')" class="w-full flex items-center justify-between cursor-pointer">
+                              <span><span style="color: var(--amber);" class="mr-2">编辑</span><span class="mono" style="color: var(--text);">StatusPanel.less</span></span>
+                              <span class="mono text-[11px] flex gap-1.5"><span style="color: var(--green);">+28</span><span style="color: var(--red);">−14</span></span>
+                            </button>
+                            <div id="tl-diff" class="accordion-body" data-open="true">
+                              <div class="accordion-inner">
+                                <div class="rounded-lg border overflow-x-auto mono text-[11px] leading-[1.65]" style="background: var(--code-bg); border-color: var(--line);">
+                                  <div class="px-3 py-0.5 flex gap-3" style="background: var(--diff-del); color: var(--red);"><span class="opacity-45 w-4 text-right">42</span><span>- border-radius: 6px; padding: 8px 12px;</span></div>
+                                  <div class="px-3 py-0.5 flex gap-3" style="background: var(--diff-add); color: var(--green);"><span class="opacity-45 w-4 text-right">42</span><span>+ border-radius: 999px; padding: 4px 10px;</span></div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                          <div class="flex items-center justify-between">
+                            <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full dot-pulse" style="background: var(--accent);"></span><span class="mono" style="color: var(--text-2);">pnpm --dir webview run build</span></span>
+                            <span class="mono text-[11px]" style="color: var(--accent);">运行中</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- User Turn 3 (so scrolling & anchor rail jump are clearly visible) -->
+                <div id="msg-u3" data-anchor-label="右边加回用户气泡定位线，并支持设置切换布局" class="user-turn flex flex-col items-end gap-1.5">
+                  <div class="max-w-[86%] px-4 py-2.5 rounded-2xl rounded-br-sm text-[13.5px] leading-[1.6] border"
+                       style="background: var(--user-bubble); border-color: var(--user-line); color: var(--text);">
+                    右侧需要保留用户气泡定位线，另外把默认/竖版切换放进「设置 → 基础配置 → 外观」。
+                  </div>
+                  <div class="bubble-actions flex items-center gap-0.5 pr-0.5">
+                    <span class="mono text-[10.5px] mr-1.5" style="color: var(--text-3);">15:31</span>
+                    <button onclick="flashIcon(this)" class="w-6 h-6 rounded-md flex items-center justify-center cursor-pointer" title="复制"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+                    <button class="w-6 h-6 rounded-md flex items-center justify-center cursor-pointer" title="引用"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/></svg></button>
+                    <button class="w-6 h-6 rounded-md flex items-center justify-center cursor-pointer" title="分叉"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9"/><path d="M12 12v3"/></svg></button>
+                    <button class="is-undo w-6 h-6 rounded-md flex items-center justify-center cursor-pointer" title="撤销"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg></button>
+                  </div>
+                </div>
+
+                <div class="text-[13.5px] leading-[1.72] pb-8" style="color: var(--text-2);">
+                  已补齐！看消息区域最右侧的三根定位线（悬停显示消息摘要、点击平滑跳转）。点击顶部齿轮进入「设置 · 外观」，在 <strong style="color: var(--text);">会话管理</strong> 中可以实时切换「默认 / 竖版」两种布局。
+                </div>
+
+              </div>
+            </div>
+          </div>
+
+          <!-- Floating Composer + Quiet Status Strip -->
+          <div class="px-4 pb-4 pt-1 shrink-0">
+            <div class="max-w-[620px] mx-auto space-y-2">
+              <div class="flex items-center gap-3 px-1 text-[11.5px]" style="color: var(--text-3);">
+                <button class="flex items-center gap-1.5 cursor-pointer hover:opacity-100 opacity-85"><span class="w-1.5 h-1.5 rounded-full" style="background: var(--green);"></span><span>Todo <span class="mono" style="color: var(--text-2);">2/4</span></span></button>
+                <button class="flex items-center gap-1.5 cursor-pointer hover:opacity-100 opacity-85"><span>3 文件</span><span class="mono" style="color: var(--green);">+48</span><span class="mono" style="color: var(--red);">−14</span></button>
+                <button class="flex items-center gap-1.5 cursor-pointer hover:opacity-100 opacity-85"><span class="w-1.5 h-1.5 rounded-full dot-pulse" style="background: var(--accent);"></span><span>Subagent <span class="mono" style="color: var(--text-2);">1</span></span></button>
+              </div>
+
+              <div id="composer-shell" data-mode="build" class="composer-shell rounded-2xl relative">
+                <!-- Minimal Top Context Row -->
+                <div class="px-3.5 pt-2.5 flex items-center justify-between gap-2 relative">
+                  <div id="context-file-slot" class="flex items-center gap-1.5 min-w-0 relative"></div>
+                  <button class="flex items-center gap-1.5 text-[11px] mono shrink-0 cursor-pointer hover:opacity-100 opacity-85" style="color: var(--text-3);" title="上下文用量 33% · 点击压缩 (/compact)">
+                    <svg width="13" height="13" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="2.2" opacity="0.22"/><circle cx="10" cy="10" r="7.5" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-dasharray="47.1" stroke-dashoffset="31.5" stroke-linecap="round" transform="rotate(-90 10 10)"/></svg>
+                    <span>33%</span>
+                  </button>
+                </div>
+
+                <textarea rows="2" placeholder="向 OpenCode 描述任务…  @ 引用文件 · / 命令"
+                          class="w-full px-3.5 py-2.5 bg-transparent outline-none resize-none text-[13.5px] leading-relaxed"
+                          style="color: var(--text);"></textarea>
+
+                <div class="px-2.5 pb-2.5 flex items-center justify-between gap-2 relative">
+                  <div class="flex items-center gap-1 min-w-0 flex-wrap">
+                    <div class="relative">
+                      <button onclick="toggleComposerMenu(event, 'mode-menu')" id="mode-btn" class="flex items-center gap-1.5 h-[28px] px-2.5 rounded-lg text-[11.5px] font-medium cursor-pointer shrink-0"></button>
+                      <div id="mode-menu" class="hidden pop-card absolute left-0 bottom-[34px] z-40 w-[228px] rounded-xl overflow-hidden text-xs"></div>
+                    </div>
+                    <div class="relative">
+                      <button onclick="toggleComposerMenu(event, 'model-menu')" id="model-btn" class="ghost-btn flex items-center gap-1.5 h-[28px] px-2 rounded-lg text-[11.5px] cursor-pointer shrink-0" style="color: var(--text-2);"></button>
+                      <div id="model-menu" class="hidden pop-card absolute left-0 bottom-[34px] z-40 w-[288px] rounded-xl overflow-hidden text-xs flex flex-col" style="max-height: 320px;"></div>
+                    </div>
+                    <div class="relative hide-compact">
+                      <button onclick="toggleComposerMenu(event, 'effort-menu')" id="effort-btn" class="ghost-btn flex items-center gap-1.5 h-[28px] px-2 rounded-lg text-[11.5px] cursor-pointer shrink-0"></button>
+                      <div id="effort-menu" class="hidden pop-card absolute left-0 bottom-[34px] z-40 w-[210px] rounded-xl overflow-hidden text-xs"></div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button class="ghost-btn w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer" title="添加附件">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                    </button>
+                    <button class="w-8 h-7 rounded-lg flex items-center justify-center cursor-pointer shadow-sm"
+                            style="background: linear-gradient(135deg, #3b82f6, #6366f1); color: #fff;" title="发送 (Enter)">
+                      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M1 1.91l.78-.41L15 7.449v.95L1.78 14.33 1 13.91 2.583 8 1 1.91zm2.728 5.59H9v1H3.728L2.6 12.69 13.15 7.92 2.6 3.16 3.728 7.5z"/></svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── HISTORY VIEW (ALL REAL BUTTONS PRESERVED) ── -->
+        <div id="page-history" class="hidden flex-1 flex-col min-h-0">
+          <header class="h-[44px] px-3 flex items-center justify-between gap-2 border-b shrink-0" style="border-color: var(--line); background: var(--bg);">
+            <button onclick="setPage('chat')" class="ghost-btn flex items-center gap-1.5 h-[28px] px-2 rounded-lg text-xs font-medium cursor-pointer shrink-0">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+              <span>返回对话</span>
+            </button>
+            <span class="text-xs font-semibold" style="color: var(--text);">历史记录</span>
+            <span class="w-16"></span>
+          </header>
+          <!-- Filter & Actions Toolbar -->
+          <div class="px-4 py-2.5 border-b flex flex-wrap items-center gap-2 shrink-0" style="border-color: var(--line); background: var(--bg-side);">
+            <div class="flex items-center gap-2 flex-1 min-w-[160px] h-8 px-2.5 rounded-lg border" style="background: var(--bg); border-color: var(--line-strong);">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--text-3);"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+              <input id="hist-search" oninput="renderHistoryPage()" type="text" placeholder="搜索会话标题、内容或 ID…" class="flex-1 bg-transparent outline-none text-xs" style="color: var(--text);" />
+            </div>
+            <div class="flex items-center gap-0.5 p-0.5 rounded-lg border text-xs" style="border-color: var(--line); background: var(--bg);">
+              <button onclick="setHistFilter('all')" data-hf="all" class="hf-btn px-2 py-1 rounded-md cursor-pointer">全部</button>
+              <button onclick="setHistFilter('fav')" data-hf="fav" class="hf-btn px-2 py-1 rounded-md cursor-pointer">收藏</button>
+            </div>
+            <div id="hist-actions" class="flex items-center gap-1.5"></div>
+          </div>
+          <div id="hist-list" class="flex-1 overflow-y-auto slim-scroll px-4 py-3 space-y-3"></div>
+        </div>
+
+        <!-- ── AI CARDS SHOWCASE (ALL 13 REAL CARD TYPES) ── -->
+        <div id="page-cards" class="hidden flex-1 flex-col min-h-0">
+          <header class="h-[44px] px-3 flex items-center justify-between border-b shrink-0" style="border-color: var(--line); background: var(--bg);">
+            <span class="text-xs font-semibold" style="color: var(--text);">AI 返回消息卡片图鉴（13 类 · 可点击折叠/展开）</span>
+            <button onclick="setPage('chat')" class="ghost-btn px-2 py-1 rounded-lg text-xs cursor-pointer">返回主界面</button>
+          </header>
+          <div class="flex-1 overflow-y-auto slim-scroll px-5 py-5">
+            <div class="max-w-[660px] mx-auto space-y-5 text-xs">
+
+              <!-- 1. CompactSummary Divider -->
+              <div class="space-y-1.5">
+                <div class="mono text-[10.5px]" style="color: var(--text-3);">1. CompactSummary（上下文压缩分隔条）</div>
+                <div class="flex items-center gap-2.5">
+                  <span class="h-[1px] flex-1" style="background: var(--line);"></span>
+                  <button onclick="toggleAccordion('c-compact')" class="inline-flex items-center gap-2 h-[27px] px-3 rounded-full border cursor-pointer" style="background: var(--bg-elev); border-color: var(--line-strong); color: var(--text-2);">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>
+                    <span class="font-medium" style="color: var(--text);">上下文已压缩</span>
+                    <span class="mono text-[10.5px]" style="color: var(--text-3);">524.8K → 120.2K · 77% freed · 48s</span>
+                    <svg id="c-compact-chev" class="transition-transform" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+                  </button>
+                  <span class="h-[1px] flex-1" style="background: var(--line);"></span>
+                </div>
+                <div id="c-compact" class="accordion-body" data-open="false"><div class="accordion-inner">
+                  <div class="p-3 rounded-lg border leading-relaxed" style="background: var(--bg-elev); border-color: var(--line); color: var(--text-2);">已保留核心架构决策、修改过的文件路径及当前任务状态，释放历史冗长工具输出。</div>
+                </div></div>
+              </div>
+
+              <!-- 2. Thinking + Read / Edit / Bash / Search / Agent / Generic (ALL COLLAPSED BY DEFAULT) -->
+              <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="mono text-[10.5px]" style="color: var(--text-3);">2. 思考 / 查看 / 编辑 / 命令 / 搜索（全部默认折叠 · 点击展开体验）</span>
+                  <span class="text-[10.5px]" style="color: var(--text-3);">统一单行轻时间线，零厚重黑条</span>
+                </div>
+
+                <!-- Unified AI Action Group Card (Collapsed by default, icon swaps to chevron on hover) -->
+                <div class="rounded-xl border px-3 py-1.5 divide-y" style="background: var(--bg-elev); border-color: var(--line);">
+                  <!-- Thinking -->
+                  <div class="py-1" style="border-color: var(--line);">
+                    <button onclick="toggleAccordion('c-think')" class="ai-row w-full flex items-center justify-between py-1.5 px-1.5 -mx-1.5 rounded-lg cursor-pointer transition hover:bg-white/[0.04]">
+                      <span class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-[14px] h-[14px] flex items-center justify-center shrink-0">
+                          <svg class="ai-row-icon" width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="var(--indigo)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8z"/></svg>
+                          <svg class="ai-row-chev" width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="var(--text-2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+                        </span>
+                        <span class="text-xs font-medium shrink-0" style="color: var(--text-2);">思考</span>
+                        <span class="mono text-[10.5px] shrink-0" style="color: var(--text-3);">2.4s</span>
+                      </span>
+                    </button>
+                    <div id="c-think" class="accordion-body" data-open="false"><div class="accordion-inner">
+                      <div class="mt-1 mb-1.5 ml-[24px] pl-3 border-l text-[11.5px] leading-relaxed" style="border-color: var(--line-strong); color: var(--text-3);">先读取现有组件结构，保持所有受控状态与事件契约不被破坏，再收拢冗余边框。</div>
+                    </div></div>
+                  </div>
+
+                  <!-- ReadToolGroupBlock -->
+                  <div class="py-1" style="border-color: var(--line);">
+                    <button onclick="toggleAccordion('c-read')" class="ai-row w-full flex items-center justify-between py-1.5 px-1.5 -mx-1.5 rounded-lg cursor-pointer transition hover:bg-white/[0.04]">
+                      <span class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-[14px] h-[14px] flex items-center justify-center shrink-0">
+                          <svg class="ai-row-icon" width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                          <svg class="ai-row-chev" width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="var(--text-2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+                        </span>
+                        <span class="text-xs font-medium shrink-0" style="color: var(--text-2);">查看</span>
+                        <span class="mono text-[11.5px] truncate" style="color: var(--text-3);">StatusPanel.tsx 等 3 个文件</span>
+                      </span>
+                      <span class="mono text-[10.5px] shrink-0" style="color: var(--text-3);">3 个文件</span>
+                    </button>
+                    <div id="c-read" class="accordion-body" data-open="false"><div class="accordion-inner">
+                      <div class="mt-1 mb-1.5 ml-[24px] rounded-lg border px-2.5 py-2 space-y-1 mono text-[11px]" style="background: var(--code-bg); border-color: var(--line); color: var(--text-3);">
+                        <div class="flex justify-between"><span>StatusPanel.tsx</span><span class="opacity-65">354L</span></div>
+                        <div class="flex justify-between"><span>ContextBar.tsx</span><span class="opacity-65">253L</span></div>
+                        <div class="flex justify-between"><span>ModeSelect.tsx</span><span class="opacity-65">246L</span></div>
+                      </div>
+                    </div></div>
+                  </div>
+
+                  <!-- EditToolBlock -->
+                  <div class="py-1" style="border-color: var(--line);">
+                    <button onclick="toggleAccordion('c-edit')" class="ai-row w-full flex items-center justify-between py-1.5 px-1.5 -mx-1.5 rounded-lg cursor-pointer transition hover:bg-white/[0.04]">
+                      <span class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-[14px] h-[14px] flex items-center justify-center shrink-0">
+                          <svg class="ai-row-icon" width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+                          <svg class="ai-row-chev" width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="var(--text-2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+                        </span>
+                        <span class="text-xs font-medium shrink-0" style="color: var(--text-2);">编辑</span>
+                        <span class="mono text-[11.5px] truncate" style="color: var(--text-3);">StatusPanel.less</span>
+                      </span>
+                      <span class="mono text-[11px] flex gap-1.5 shrink-0"><span style="color: var(--green);">+28</span><span style="color: var(--red);">−14</span></span>
+                    </button>
+                    <div id="c-edit" class="accordion-body" data-open="false"><div class="accordion-inner">
+                      <div class="mt-1 mb-1.5 ml-[24px] rounded-lg border overflow-x-auto mono text-[11px] leading-[1.6]" style="background: var(--code-bg); border-color: var(--line);">
+                        <div class="px-3 py-0.5 flex gap-3" style="background: var(--diff-del); color: var(--red);"><span class="opacity-45 w-4 text-right">42</span><span>- border-radius: 6px; padding: 8px 12px;</span></div>
+                        <div class="px-3 py-0.5 flex gap-3" style="background: var(--diff-add); color: var(--green);"><span class="opacity-45 w-4 text-right">42</span><span>+ border-radius: 999px; padding: 4px 10px;</span></div>
+                      </div>
+                    </div></div>
+                  </div>
+
+                  <!-- BashToolBlock / Batch Commands -->
+                  <div class="py-1" style="border-color: var(--line);">
+                    <button onclick="toggleAccordion('c-bash')" class="ai-row w-full flex items-center justify-between py-1.5 px-1.5 -mx-1.5 rounded-lg cursor-pointer transition hover:bg-white/[0.04]">
+                      <span class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-[14px] h-[14px] flex items-center justify-center shrink-0">
+                          <svg class="ai-row-icon" width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                          <svg class="ai-row-chev" width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="var(--text-2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+                        </span>
+                        <span class="text-xs font-medium shrink-0" style="color: var(--text-2);">命令</span>
+                        <span class="mono text-[11.5px] truncate" style="color: var(--text-3);">pnpm --dir webview run build</span>
+                      </span>
+                      <span class="mono text-[10.5px] shrink-0" style="color: var(--green);">已完成 · 26.9s</span>
+                    </button>
+                    <div id="c-bash" class="accordion-body" data-open="false"><div class="accordion-inner">
+                      <pre class="mt-1 mb-1.5 ml-[24px] rounded-lg border p-2.5 mono text-[11px] overflow-x-auto" style="background: var(--code-bg); border-color: var(--line); color: var(--text-2);">✓ 7625 modules transformed.
+[copy-dist] 已同步 dist/webview/index.html</pre>
+                    </div></div>
+                  </div>
+
+                  <!-- SearchToolGroupBlock -->
+                  <div class="py-1" style="border-color: var(--line);">
+                    <button onclick="toggleAccordion('c-search')" class="ai-row w-full flex items-center justify-between py-1.5 px-1.5 -mx-1.5 rounded-lg cursor-pointer transition hover:bg-white/[0.04]">
+                      <span class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-[14px] h-[14px] flex items-center justify-center shrink-0">
+                          <svg class="ai-row-icon" width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+                          <svg class="ai-row-chev" width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="var(--text-2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+                        </span>
+                        <span class="text-xs font-medium shrink-0" style="color: var(--text-2);">搜索</span>
+                        <span class="mono text-[11.5px] truncate" style="color: var(--text-3);">"MessageAnchorRail"</span>
+                      </span>
+                      <span class="mono text-[10.5px] shrink-0" style="color: var(--text-3);">12 处 · 3 文件</span>
+                    </button>
+                    <div id="c-search" class="accordion-body" data-open="false"><div class="accordion-inner">
+                      <div class="mt-1 mb-1.5 ml-[24px] rounded-lg border px-2.5 py-2 space-y-1 mono text-[11px]" style="background: var(--code-bg); border-color: var(--line); color: var(--text-3);">
+                        <div>MessageAnchorRail.tsx:18</div>
+                        <div>ChatView.tsx:142</div>
+                      </div>
+                    </div></div>
+                  </div>
+
+                  <!-- AgentGroupBlock -->
+                  <div class="py-1.5 flex items-center justify-between px-1.5 -mx-1.5" style="border-color: var(--line);">
+                    <span class="flex items-center gap-2.5 min-w-0">
+                      <svg class="shrink-0" width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="var(--indigo)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg>
+                      <span class="text-xs font-medium shrink-0" style="color: var(--text-2);">子代理</span>
+                      <span class="text-[11.5px] truncate" style="color: var(--text-3);">样式回归检查</span>
+                    </span>
+                    <span class="mono text-[10.5px] flex items-center gap-1.5 shrink-0" style="color: var(--indigo);"><span class="w-1.5 h-1.5 rounded-full dot-pulse" style="background: var(--indigo);"></span>运行中 · 4.2s</span>
+                  </div>
+
+                  <!-- GenericToolBlock -->
+                  <div class="py-1.5 flex items-center justify-between px-1.5 -mx-1.5" style="border-color: var(--line);">
+                    <span class="flex items-center gap-2.5 min-w-0">
+                      <svg class="shrink-0" width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>
+                      <span class="text-xs font-medium shrink-0" style="color: var(--text-2);">MCP</span>
+                      <span class="mono text-[11.5px] truncate" style="color: var(--text-3);">filesystem.read_directory</span>
+                    </span>
+                    <span class="mono text-[10.5px] shrink-0" style="color: var(--text-3);">已完成</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 8. TaskExecutionBlock -->
+              <div class="space-y-1.5">
+                <div class="mono text-[10.5px]" style="color: var(--text-3);">3. TaskExecutionBlock（任务进度清单）</div>
+                <div class="rounded-xl border p-3 space-y-1.5" style="background: var(--bg-elev); border-color: var(--line);">
+                  <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full" style="background: var(--green);"></span><span class="line-through opacity-60">盘点所有 AI 返回卡片</span></div>
+                  <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full dot-pulse" style="background: var(--accent);"></span><span>更新 HTML 效果图供审批</span></div>
+                  <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full" style="background: var(--text-3); opacity: 0.4;"></span><span style="color: var(--text-3);">确认后分阶段实施源码</span></div>
+                </div>
+              </div>
+
+              <!-- 9. QuestionAnswerSummary (Ultra-clean, matches AI group card, hover icon→chevron) -->
+              <div class="space-y-1.5">
+                <div class="mono text-[10.5px]" style="color: var(--text-3);">4. QuestionAnswerSummary（问答结果卡片 · 默认折叠）</div>
+                <div class="rounded-xl border px-3 py-1.5" style="background: var(--bg-elev); border-color: var(--line);">
+                  <button onclick="toggleAccordion('c-qa')" class="ai-row w-full flex items-center justify-between py-1.5 px-1.5 -mx-1.5 rounded-lg cursor-pointer transition hover:bg-white/[0.04]">
+                    <span class="flex items-center gap-2.5 min-w-0">
+                      <span class="w-[14px] h-[14px] flex items-center justify-center shrink-0">
+                        <svg class="ai-row-icon" width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                        <svg class="ai-row-chev" width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="var(--text-2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+                      </span>
+                      <span class="text-xs font-medium shrink-0" style="color: var(--text-2);">问答</span>
+                      <span class="text-[11.5px] truncate" style="color: var(--text-3);">会话管理默认布局？</span>
+                    </span>
+                    <span class="flex items-center gap-1.5 text-[11px] shrink-0" style="color: var(--green);">
+                      <span class="w-1.5 h-1.5 rounded-full" style="background: var(--green);"></span>
+                      已回答
+                    </span>
+                  </button>
+                  <div id="c-qa" class="accordion-body" data-open="false"><div class="accordion-inner">
+                    <div class="mt-1 mb-1.5 ml-[24px] rounded-lg border px-3 py-2 space-y-1.5" style="background: var(--code-bg); border-color: var(--line);">
+                      <div class="flex items-baseline gap-2 text-[11.5px]">
+                        <span class="mono text-[10px] shrink-0" style="color: var(--text-3);">Q</span>
+                        <span style="color: var(--text-3);">会话管理默认提供哪几种布局？</span>
+                      </div>
+                      <div class="flex items-baseline gap-2 text-[11.5px]">
+                        <span class="mono text-[10px] shrink-0" style="color: var(--accent);">A</span>
+                        <span class="font-medium" style="color: var(--text);">默认（横向标签）与竖版（左侧会话栏）并存</span>
+                      </div>
+                    </div>
+                  </div></div>
+                </div>
+              </div>
+
+              <!-- 10. ErrorDiagnosticCard -->
+              <div class="space-y-1.5">
+                <div class="mono text-[10.5px]" style="color: var(--text-3);">5. ErrorDiagnosticCard（错误诊断卡）</div>
+                <div class="rounded-xl border p-3.5 space-y-2" style="background: rgba(242,95,92,0.08); border-color: rgba(242,95,92,0.32);">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-semibold flex items-center gap-1.5" style="color: var(--red);">⚠ opencode serve 连接超时</span>
+                    <div class="flex items-center gap-1.5">
+                      <button class="px-2 py-0.5 rounded border text-[11px] cursor-pointer" style="border-color: rgba(242,95,92,0.35); color: var(--text-2);">复制详情</button>
+                      <button class="px-2 py-0.5 rounded text-[11px] font-medium cursor-pointer" style="background: var(--red); color: #fff;">重试</button>
+                    </div>
+                  </div>
+                  <div class="mono text-[11px]" style="color: var(--text-2);">Error: ECONNREFUSED 127.0.0.1:4096</div>
+                </div>
+              </div>
+
+              <!-- 11. ProviderNotConfiguredCard -->
+              <div class="space-y-1.5">
+                <div class="mono text-[10.5px]" style="color: var(--text-3);">6. ProviderNotConfiguredCard（未配置提示卡）</div>
+                <div class="rounded-xl border p-3.5 flex items-center justify-between gap-3 flex-wrap" style="background: var(--amber-soft); border-color: rgba(245,165,36,0.34);">
+                  <div>
+                    <div class="font-semibold" style="color: var(--amber);">当前模型提供商尚未完成配置</div>
+                    <div class="text-[11px] mt-0.5" style="color: var(--text-2);">请前往设置检查 OpenCode 模型与凭证配置。</div>
+                  </div>
+                  <button onclick="setPage('settings')" class="px-3 py-1.5 rounded-lg text-[11px] font-medium cursor-pointer" style="background: var(--amber); color: #1b1204;">打开设置</button>
+                </div>
+              </div>
+
+              <!-- 12. MarkdownBlock Code Card -->
+              <div class="space-y-1.5">
+                <div class="mono text-[10.5px]" style="color: var(--text-3);">7. MarkdownBlock 代码块</div>
+                <div class="rounded-xl border overflow-hidden" style="background: var(--code-bg); border-color: var(--line);">
+                  <div class="px-3 py-1.5 border-b flex items-center justify-between text-[11px]" style="border-color: var(--line); color: var(--text-3);">
+                    <span class="mono">typescript</span>
+                    <button onclick="flashIcon(this)" class="ghost-btn px-1.5 py-0.5 rounded cursor-pointer">复制</button>
+                  </div>
+                  <pre class="p-3 mono text-[11.5px] leading-relaxed overflow-x-auto" style="color: var(--text-2);">export type SessionLayout = 'default' | 'vertical';</pre>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- ── DIALOGS SHOWCASE (PERMISSION / ASK USER QUESTION / PLAN APPROVAL) ── -->
+        <div id="page-dialogs" class="hidden flex-1 flex-col min-h-0">
+          <header class="h-[44px] px-3 flex items-center justify-between border-b shrink-0" style="border-color: var(--line); background: var(--bg);">
+            <span class="text-xs font-semibold" style="color: var(--text);">权限审批 &amp; 问题问答 &amp; 计划审批弹窗（保留折叠 + 实时倒计时）</span>
+            <button onclick="setPage('chat')" class="ghost-btn px-2 py-1 rounded-lg text-xs cursor-pointer">返回主界面</button>
+          </header>
+          <div class="flex-1 overflow-y-auto slim-scroll px-5 py-5">
+            <div class="max-w-[640px] mx-auto space-y-5">
+
+              <!-- PermissionDialog -->
+              <div class="rounded-2xl border overflow-hidden" style="background: var(--bg-elev); border-color: rgba(245,165,36,0.48); box-shadow: var(--shadow-pop);">
+                <div class="px-4 py-2.5 flex items-center justify-between gap-2 border-b" style="background: var(--amber-soft); border-color: rgba(245,165,36,0.22);">
+                  <div class="flex items-center gap-2 text-xs font-semibold" style="color: var(--amber);">
+                    <span>⚠ 请求执行终端命令 (bash)</span>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <span id="dlg-perm-timer" class="mono text-[11px] font-semibold px-2 py-0.5 rounded-full border" style="background: var(--bg-elev); border-color: rgba(245,165,36,0.38); color: var(--amber);">00:54</span>
+                    <button onclick="toggleAccordion('dlg-perm-body')" class="ghost-btn w-6 h-6 rounded-md flex items-center justify-center border cursor-pointer" style="border-color: var(--line-strong);" title="折叠 / 展开">
+                      <svg id="dlg-perm-body-chev" class="transition-transform rotate-180" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg>
+                    </button>
+                  </div>
+                </div>
+                <div id="dlg-perm-body" class="accordion-body" data-open="true"><div class="accordion-inner p-4 space-y-3">
+                  <div class="mono text-xs px-3 py-2.5 rounded-lg border" style="background: var(--code-bg); border-color: var(--line); color: var(--text);">pnpm run compile &amp;&amp; pnpm --dir webview run build</div>
+                  <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span class="mono text-[11px]" style="color: var(--text-3);">cwd: opencode-vscode-plugin</span>
+                    <div class="flex items-center gap-2">
+                      <button class="px-3 py-1.5 rounded-lg border cursor-pointer" style="border-color: var(--line-strong); color: var(--text-2);">拒绝 <span class="mono opacity-55 ml-1">N</span></button>
+                      <button class="px-3 py-1.5 rounded-lg border cursor-pointer" style="border-color: var(--active-line); background: var(--accent-soft); color: var(--accent);">本会话允许 <span class="mono opacity-65 ml-1">A</span></button>
+                      <button class="px-3 py-1.5 rounded-lg font-medium cursor-pointer" style="background: var(--accent); color: #fff;">允许一次 <span class="mono opacity-75 ml-1">Y</span></button>
+                    </div>
+                  </div>
+                </div></div>
+              </div>
+
+              <!-- AskUserQuestionDialog -->
+              <div class="rounded-2xl border overflow-hidden" style="background: var(--bg-elev); border-color: var(--line-strong); box-shadow: var(--shadow-pop);">
+                <div class="px-4 py-2.5 flex items-center justify-between gap-2 border-b" style="border-color: var(--line);">
+                  <div class="flex items-center gap-2 text-xs font-semibold" style="color: var(--text);">
+                    <span>需要你确认</span>
+                    <span class="mono text-[11px] font-normal" style="color: var(--text-3);">1 / 2</span>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <span id="dlg-ask-timer" class="mono text-[11px] px-2 py-0.5 rounded-full border" style="background: var(--hover); border-color: var(--line); color: var(--text-2);">02:45</span>
+                    <button onclick="toggleAccordion('dlg-ask-body')" class="ghost-btn w-6 h-6 rounded-md flex items-center justify-center border cursor-pointer" style="border-color: var(--line-strong);" title="折叠 / 展开">
+                      <svg id="dlg-ask-body-chev" class="transition-transform rotate-180" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg>
+                    </button>
+                  </div>
+                </div>
+                <div id="dlg-ask-body" class="accordion-body" data-open="true"><div class="accordion-inner p-4 space-y-2.5 text-xs">
+                  <div class="text-[13px] font-medium" style="color: var(--text);">默认启用哪一种会话管理布局？</div>
+                  <label class="flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer" style="background: var(--accent-soft); border-color: var(--active-line);">
+                    <input type="radio" name="dq1" checked class="mt-0.5 accent-[#5294ff]" />
+                    <div><div class="font-medium" style="color: var(--text);">默认（顶部标签栏）</div><div class="text-[11px]" style="color: var(--text-3);">兼容现有老用户习惯，可在设置随时切换为竖版</div></div>
+                  </label>
+                  <label class="flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer" style="background: var(--hover); border-color: var(--line);">
+                    <input type="radio" name="dq1" class="mt-0.5 accent-[#5294ff]" />
+                    <div><div class="font-medium" style="color: var(--text);">竖版（左侧会话栏）</div><div class="text-[11px]" style="color: var(--text-3);">所有会话平铺直达，窄屏自动折叠为抽屉</div></div>
+                  </label>
+                  <div class="flex justify-end gap-2 pt-1">
+                    <button class="px-3 py-1.5 rounded-lg border cursor-pointer" style="border-color: var(--line-strong); color: var(--text-2);">跳过</button>
+                    <button class="px-3.5 py-1.5 rounded-lg font-medium cursor-pointer" style="background: var(--accent); color: #fff;">提交回答</button>
+                  </div>
+                </div></div>
+              </div>
+
+              <!-- PlanApprovalDialog -->
+              <div class="rounded-2xl border overflow-hidden" style="background: var(--bg-elev); border-color: rgba(62,207,142,0.4); box-shadow: var(--shadow-pop);">
+                <div class="px-4 py-2.5 flex items-center justify-between gap-2 border-b" style="background: var(--green-soft); border-color: rgba(62,207,142,0.2);">
+                  <span class="text-xs font-semibold" style="color: var(--green);">✓ 计划已准备就绪</span>
+                  <button onclick="toggleAccordion('dlg-plan-body')" class="ghost-btn w-6 h-6 rounded-md flex items-center justify-center border cursor-pointer" style="border-color: rgba(62,207,142,0.35);" title="折叠 / 展开">
+                    <svg id="dlg-plan-body-chev" class="transition-transform rotate-180" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg>
+                  </button>
+                </div>
+                <div id="dlg-plan-body" class="accordion-body" data-open="true"><div class="accordion-inner p-4 flex items-center justify-between gap-3 flex-wrap text-xs">
+                  <span style="color: var(--text-2);">阶段 1：sessionLayout 配置与双模式头部 → 阶段 2：气泡与输入框 → 阶段 3：卡片与弹窗</span>
+                  <div class="flex items-center gap-2">
+                    <button class="px-3 py-1.5 rounded-lg border cursor-pointer" style="border-color: var(--line-strong); color: var(--text-2);">继续修改</button>
+                    <button class="px-3 py-1.5 rounded-lg font-medium cursor-pointer" style="background: var(--green); color: #09130e;">批准并执行</button>
+                  </div>
+                </div></div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- ── SETTINGS VIEW (Icon-only Rail + Complete Detailed 7 Tabs) ── -->
+        <div id="page-settings" class="hidden flex-1 flex-col min-h-0">
+          <header class="h-[44px] px-3 flex items-center justify-between border-b shrink-0" style="border-color: var(--line); background: var(--bg);">
+            <button onclick="setPage('chat')" class="ghost-btn flex items-center gap-1.5 h-[28px] px-2 rounded-lg text-xs font-medium cursor-pointer">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+              <span>返回对话</span>
+            </button>
+            <span id="settings-header-title" class="text-xs font-semibold" style="color: var(--text);">设置中心 · 基础配置</span>
+            <span class="w-16"></span>
+          </header>
+
+          <div class="flex flex-1 min-h-0">
+            <!-- Icon-only Navigation Rail (hover for detail tooltip) -->
+            <aside id="settings-icon-rail" class="w-[50px] shrink-0 border-r py-2.5 flex flex-col items-center gap-1.5 relative z-20"
+                   style="border-color: var(--line); background: var(--bg-side);"></aside>
+
+            <!-- Detailed Settings Body -->
+            <div id="settings-body" class="flex-1 overflow-y-auto slim-scroll p-4 sm:p-5 space-y-4"></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const frame = document.getElementById('ide-frame');
+    const rail = document.getElementById('session-rail');
+    const backdrop = document.getElementById('drawer-backdrop');
+    let theme = 'dark';
+    let sessionLayout = 'vertical'; // 'default' | 'vertical'
+    let currentPage = 'chat';
+    let sidebarOpen = true;
+    let isCompact = false;
+    let modeIdx = 0;
+    let effortIdx = 1;
+    let modelIdx = 0;
+    let modelSearch = '';
+    let autoOpenFile = true;
+    let enablePopoverOpen = false;
+    let pinnedModelIds = new Set(['claude-sonnet-4']);
+
+    const sessions = [
+      { id: 1, title: '重构 StatusPanel 交互层级', running: true, time: '刚刚', active: true },
+      { id: 2, title: '排查 SSE 流式响应断流', running: true, time: '2m', active: false },
+      { id: 3, title: '单测回归排查', running: false, time: '11:08', active: false },
+      { id: 4, title: 'README 架构说明更新', running: false, time: '昨天', active: false },
+      { id: 5, title: '优化 9.6MB 打包体积调研', running: false, time: '周一', active: false },
+    ];
+
+    const modes = [
+      { label: 'Build', color: 'var(--accent)', bg: 'var(--accent-soft)', desc: '直接读写文件并执行命令', icon: '<svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>' },
+      { label: 'Plan', color: 'var(--amber)', bg: 'var(--amber-soft)', desc: '只读分析并先生成执行计划', icon: '<svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>' },
+      { label: 'Ask', color: 'var(--green)', bg: 'var(--green-soft)', desc: '仅回答问题，不修改代码', icon: '<svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.8-2.5 2-2.5 3.5M12 16.5h.01"/></svg>' },
+    ];
+    const models = [
+      { id: 'claude-sonnet-4', group: 'Anthropic', desc: '均衡推荐 · 支持推理档位' },
+      { id: 'claude-opus-4', group: 'Anthropic', desc: '复杂架构与疑难排查' },
+      { id: 'gpt-5', group: 'OpenAI', desc: '长上下文与多步规划' },
+      { id: 'gpt-5-mini', group: 'OpenAI', desc: '快速日常修改' },
+      { id: 'deepseek-r1', group: 'DeepSeek', desc: '深度推理分析' },
+    ];
+    const efforts = ['Low', 'Medium', 'High', 'Max'];
+    const effortDescs = ['快速响应', '均衡默认', '深入思考', '最大算力'];
+
+    // ── Session Layout Switching (Drawer ONLY appears on 'chat' page!) ──
+    function setSessionLayout(layout) {
+      sessionLayout = layout;
+      const isVertical = layout === 'vertical';
+      document.getElementById('header-default-left').classList.toggle('hidden', isVertical);
+      document.getElementById('header-vertical-left').classList.toggle('hidden', !isVertical);
+      document.getElementById('header-vertical-left').classList.toggle('flex', isVertical);
+
+      const showRail = isVertical && currentPage === 'chat';
+      rail.classList.toggle('hidden', !showRail);
+      rail.classList.toggle('flex', showRail);
+      if (showRail) toggleSidebar(!isCompact);
+      else backdrop.classList.add('hidden');
+
+      document.querySelectorAll('#layout-quick button').forEach(b => {
+        const active = b.dataset.layout === layout;
+        b.style.background = active ? 'var(--primary)' : 'transparent';
+        b.style.color = active ? 'var(--primary-foreground)' : 'var(--muted-foreground)';
+      });
+
+      renderTopTabs();
+      renderRail();
+      if (currentPage === 'settings') renderSettingsView();
+    }
+
+    function setPage(page) {
+      currentPage = page;
+      ['chat', 'history', 'cards', 'dialogs', 'settings'].forEach(p => {
+        const el = document.getElementById(`page-${p}`);
+        if (el) { el.classList.toggle('hidden', p !== page); el.classList.toggle('flex', p === page); }
+      });
+      if (page !== 'chat') {
+        rail.classList.add('hidden');
+        rail.classList.remove('flex');
+      } else if (sessionLayout === 'vertical') {
+        rail.classList.remove('hidden');
+        rail.classList.add('flex');
+      }
+      document.querySelectorAll('#page-quick button').forEach(b => {
+        const active = b.dataset.page === page;
+        b.style.background = active ? 'var(--card)' : 'transparent';
+        b.style.color = active ? 'var(--foreground)' : 'var(--muted-foreground)';
+      });
+      if (page === 'chat') { renderAnchorRail(); }
+      if (page === 'history') { renderHistoryPage(); }
+      if (page === 'settings') { renderSettingsView(); }
+    }
+
+    // ── Settings Icon-Only Rail + Complete REAL 7 Tabs ──
+    let activeSettingsTab = 'basic';
+    let activeBasicSub = 'appearance';
+    const settingsTabs = [
+      { key: 'basic', name: '基础配置', desc: '外观 / 行为 / 环境', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09c-.658.003-1.25.396-1.51 1z"/></svg>' },
+      { key: 'cli', name: 'CLI 管理', desc: 'OpenCode CLI 路径、版本与状态', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>' },
+      { key: 'usage', name: '使用统计', desc: '打开现有 TokenTracker（不重设计）', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>' },
+      { key: 'mcp', name: 'MCP 服务器', desc: '运行态开关、工具、编辑、复制、删除与重启生效', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>' },
+      { key: 'skills', name: '提示词管理 (Skills)', desc: '管理、新建、导入、编辑与启停', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>' },
+      { key: 'other', name: '其他设置', desc: '输入历史补全与管理历史记录', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>' },
+      { key: 'community', name: '赞赏支持', desc: '二维码、抖音/小红书、GitHub 与版本历史', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>' },
+    ];
+    function toggleSw(el) { el.setAttribute('data-on', String(el.getAttribute('data-on') !== 'true')); }
+    function swHtml(on) { return `<button onclick="toggleSw(this)" class="sw-track" data-on="${on}"><span class="sw-thumb"></span></button>`; }
+    function valPill(txt) { return `<span class="mono text-[11px] px-2.5 py-1 rounded-lg border shrink-0" style="background: var(--bg); border-color: var(--line-strong); color: var(--text-2);">${txt}</span>`; }
+    function colorPaletteRow(colors) {
+      return `<div class="flex items-center flex-wrap gap-1.5 shrink-0 justify-end">
+        ${colors.map((c,i) => `<span class="w-4 h-4 rounded-full border cursor-pointer" style="background:${c}; border-color:${i===0?'var(--accent)':'var(--line-strong)'}" title="${c}"></span>`).join('')}
+        <label class="inline-flex items-center gap-1 px-1.5 h-5 rounded border text-[10px] cursor-pointer" style="border-color: var(--line-strong); color: var(--text-2);" title="自定义颜色">
+          <input type="color" value="${colors[0]}" class="w-3 h-3 bg-transparent border-0 p-0 cursor-pointer" />
+          <span>自定义</span>
+        </label>
+      </div>`;
+    }
+    function sCard(title, desc, rows) {
+      return `<div class="rounded-xl border overflow-hidden" style="background: var(--bg-elev); border-color: var(--line);">
+        <div class="px-4 py-2.5 border-b" style="border-color: var(--line);">
+          <div class="text-xs font-semibold" style="color: var(--text);">${title}</div>
+          ${desc ? `<div class="text-[11px] mt-0.5" style="color: var(--text-3);">${desc}</div>` : ''}
+        </div>
+        <div>${rows.map((r,i) => `<div class="px-4 py-2.5 flex items-center justify-between gap-4 flex-wrap ${i>0?'border-t':''}" style="border-color: var(--line);">
+          <div class="min-w-0 flex-1"><div class="text-xs font-medium" style="color: var(--text);">${r[0]}</div><div class="text-[11px] mt-0.5" style="color: var(--text-3);">${r[1]}</div></div>
+          ${r[2]}
+        </div>`).join('')}</div>
+      </div>`;
+    }
+    function renderSettingsView() {
+      const railEl = document.getElementById('settings-icon-rail');
+      railEl.innerHTML = settingsTabs.map(t => `
+        <button onclick="activeSettingsTab='${t.key}'; renderSettingsView()" class="settings-icon-btn ${activeSettingsTab===t.key?'is-active':''}" aria-label="${t.name}">
+          ${t.icon}
+          <span class="s-tip"><strong>${t.name}</strong><span class="opacity-60 ml-1.5">${t.desc}</span></span>
+        </button>`).join('');
+      const curMeta = settingsTabs.find(t => t.key === activeSettingsTab);
+      document.getElementById('settings-header-title').textContent = `设置中心 · ${curMeta.name}`;
+
+      const body = document.getElementById('settings-body');
+      const isV = sessionLayout === 'vertical';
+
+      if (activeSettingsTab === 'basic') {
+        const subTabs = `<div class="flex items-center gap-1 p-1 rounded-lg border w-fit text-xs" style="background: var(--bg-elev); border-color: var(--line);">
+          ${[['appearance','外观'],['behavior','行为'],['environment','环境']].map(([k,n]) => `<button onclick="activeBasicSub='${k}'; renderSettingsView()" class="px-3 py-1 rounded-md font-medium cursor-pointer" style="background:${activeBasicSub===k?'var(--accent-soft)':'transparent'}; color:${activeBasicSub===k?'var(--accent)':'var(--text-3)'}">${n}</button>`).join('')}
+        </div>`;
+        let inner = '';
+        if (activeBasicSub === 'appearance') {
+          inner = `
+            <div class="rounded-xl border overflow-hidden" style="background: var(--bg-elev); border-color: var(--active-line);">
+              <div class="px-4 py-2.5 border-b" style="border-color: var(--line);">
+                <div class="text-xs font-semibold flex items-center gap-2" style="color: var(--text);">会话管理 <span class="text-[10px] px-1.5 py-0.5 rounded font-medium" style="background: var(--accent-soft); color: var(--accent);">新增</span></div>
+                <div class="text-[11px] mt-0.5" style="color: var(--text-3);">切换仅影响主界面；设置页与历史页始终隐藏会话抽屉</div>
+              </div>
+              <div class="p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button onclick="setSessionLayout('default')" class="text-left p-3 rounded-xl border cursor-pointer space-y-1.5" style="border-color:${!isV?'var(--accent)':'var(--line-strong)'}; background:${!isV?'var(--accent-soft)':'transparent'};">
+                  <div class="flex items-center justify-between"><span class="text-xs font-semibold" style="color: var(--text);">默认（顶部标签）</span><span class="w-3.5 h-3.5 rounded-full border" style="border-color:${!isV?'var(--accent)':'var(--text-3)'}; background:${!isV?'var(--accent)':'transparent'};"></span></div>
+                  <div class="text-[11px]" style="color: var(--text-3);">独立标题气泡 · 悬停展开 · 紧邻折叠按钮</div>
+                </button>
+                <button onclick="setSessionLayout('vertical')" class="text-left p-3 rounded-xl border cursor-pointer space-y-1.5" style="border-color:${isV?'var(--accent)':'var(--line-strong)'}; background:${isV?'var(--accent-soft)':'transparent'};">
+                  <div class="flex items-center justify-between"><span class="text-xs font-semibold" style="color: var(--text);">竖版（左侧抽屉）</span><span class="w-3.5 h-3.5 rounded-full border" style="border-color:${isV?'var(--accent)':'var(--text-3)'}; background:${isV?'var(--accent)':'transparent'};"></span></div>
+                  <div class="text-[11px]" style="color: var(--text-3);">主界面可折叠侧栏 · 一键直达 · 右键菜单</div>
+                </button>
+              </div>
+            </div>` +
+            sCard('主题与配色（保留全部 8 种预设 + 自定义取色）', '跟随 VS Code 或自定义各区域色彩', [
+              ['界面主题', '跟随 IDE / 亮色 / 暗色', valPill('跟随 IDE')],
+              ['界面语言', '跟随 IDE / 简中 / 繁中 / English 等', valPill('简体中文')],
+              ['界面字号缩放', '等级 1 ~ 6', valPill('Level 2 · 100%')],
+              ['聊天背景色', '全部 8 个预设 + 自定义取色器', colorPaletteRow(['#1e1e1e','#1a1b26','#282c34','#2b2d30','#0d1117','#1e1f29','#262335','#292d3e'])],
+              ['用户气泡颜色', '全部 8 个预设 + 自定义取色器', colorPaletteRow(['#005fb8','#1a7f37','#6e40c9','#9a6700','#cf222e','#0e6b8a','#6b4c9a','#4a5568'])],
+              ['标题栏与状态栏配色', '全部 8 个预设 + 自定义取色器', colorPaletteRow(['#252526','#1e3a5f','#263f36','#3b3151','#4a3428','#3f2b36','#243b4a','#3b3b3b'])],
+              ['Diff 差异主题', '跟随 IDE / 暗色 / 亮色', valPill('跟随 IDE')],
+            ]) +
+            sCard('字体配置', '分别设置界面与代码字体（含自定义字体文件浏览）', [
+              ['UI 字体', '选择系统字体或自定义字体路径', valPill('System Sans')],
+              ['代码字体', '等宽字体用于代码、路径与输出', valPill('JetBrains Mono')],
+            ]);
+        } else if (activeBasicSub === 'behavior') {
+          inner = sCard('交互与快捷行为', '保留全部现有行为选项', [
+            ['文件上下文自动附带', '编辑器焦点文件自动出现在输入框上方', swHtml(true)],
+            ['发送快捷键', 'Enter 或 ⌘/Ctrl + Enter', valPill('Enter')],
+            ['默认展开 Diff 预览', '文件编辑工具自动展开差异块', swHtml(true)],
+            ['新建会话确认弹窗', '当前有消息时弹出确认', swHtml(true)],
+            ['压缩前确认 (/compact)', '执行上下文压缩前提示确认', swHtml(true)],
+            ['权限弹窗超时时间', '倒计时归零自动拒绝并中断会话', valPill('60 秒')],
+            ['详细输出信息', '显示更完整的工具原始参数', swHtml(false)],
+          ]) + sCard('声音与系统通知（保留完整提示音选择）', '任务完成及提问提醒设置', [
+            ['任务完成提示音', '开启完成后声音提醒', swHtml(true)],
+            ['仅窗口失焦时响铃', '当前聚焦时不打扰', swHtml(true)],
+            ['提示音选择', 'bell / chime / ding / success / task-complete / 自定义', `<div class="flex items-center gap-1.5"><select class="mono text-[11px] px-2 py-1 rounded-lg border bg-transparent" style="border-color:var(--line-strong);color:var(--text)"><option>chime.wav</option><option>bell.wav</option><option>ding.wav</option><option>success.wav</option><option>task-complete.wav</option><option>自定义文件…</option></select><button class="px-2 py-1 rounded-lg border text-[11px] cursor-pointer" style="border-color:var(--line-strong);color:var(--text-2)">试听</button><button class="px-2 py-1 rounded-lg border text-[11px] cursor-pointer" style="border-color:var(--line-strong);color:var(--text-2)">浏览</button></div>`],
+            ['系统通知（任务完成）', '后台完成长任务时发送系统通知', swHtml(true)],
+            ['AskUserQuestion 提问提醒', '需要确认方案时发送系统通知与提示音', swHtml(true)],
+          ]);
+        } else {
+          inner = sCard('OpenCode 运行环境', '本地 CLI 路径、工作区与守护进程诊断', [
+            ['OpenCode CLI 路径', '留空自动探测 PATH 与 ~/.opencode/bin', valPill('自动探测')],
+            ['默认工作目录', '新会话执行命令时的 cwd', valPill('当前工作区')],
+            ['守护进程状态', 'opencode-buddy-core NDJSON 服务', `<span class="text-[11px] px-2 py-0.5 rounded-full" style="background:var(--green-soft);color:var(--green)">运行中</span>`],
+          ]);
+        }
+        body.innerHTML = subTabs + inner;
+      } else if (activeSettingsTab === 'cli') {
+        body.innerHTML = sCard('CLI 管理', '管理本地 OpenCode CLI 安装、路径与运行状态', [
+          ['OpenCode CLI 状态', '检测本地 opencode 可执行文件与版本', `<span class="text-[11px] px-2 py-0.5 rounded-full" style="background:var(--green-soft);color:var(--green)">已安装 · 正常</span>`],
+          ['可执行文件路径', '支持自定义路径与保存', valPill('/usr/local/bin/opencode')],
+          ['重新检测 / 刷新', '检查最新版本与环境变量', `<button class="px-2.5 py-1 rounded-lg border text-[11px] cursor-pointer" style="border-color:var(--line-strong);color:var(--text-2)">检测更新</button>`],
+        ]);
+      } else if (activeSettingsTab === 'usage') {
+        body.innerHTML = sCard('使用统计（TokenTracker）', '按你的要求：直接打开现有 TokenTracker，不重新设计', [
+          ['TokenTracker 仪表盘', '保留现有界面、图表、热力图与所有功能原样不变', valPill('保持原样')],
+        ]);
+      } else if (activeSettingsTab === 'mcp') {
+        if (!window._mcpState) {
+          window._mcpState = {
+            pendingRestart: true,
+            restarting: false,
+            justRestarted: false,
+            expandedId: 'filesystem',
+            servers: [
+              { id: 'filesystem', desc: '本地文件读写 · stdio', status: 'connected', statusText: '已连接', on: true, pending: 'modified' },
+              { id: 'git-tools', desc: '提交历史与分支检查 · stdio', status: 'disabled', statusText: '已断开', on: false, pending: null },
+              { id: 'postgres', desc: 'ECONNREFUSED 127.0.0.1:5432', status: 'failed', statusText: '连接失败', on: true, pending: null },
+              { id: 'legacy-search', desc: '已从配置移除，重启后断开', status: 'connected', statusText: '已连接', on: false, pending: 'deleted' },
+            ],
+          };
+        }
+        const ms = window._mcpState;
+        const dotColor = (st) => st === 'connected' ? 'var(--green)' : (st === 'failed' ? 'var(--red)' : 'var(--text-3)');
+        const pendingTag = (p) => {
+          if (p === 'modified') return `<span class="text-[10px] px-1.5 py-[1px] rounded-full border font-normal" style="border-color:rgba(245,158,11,0.32);background:rgba(245,158,11,0.1);color:#e5b567">待重启</span>`;
+          if (p === 'deleted') return `<span class="text-[10px] px-1.5 py-[1px] rounded-full border font-normal" style="border-color:rgba(242,95,92,0.32);background:rgba(242,95,92,0.1);color:var(--red)">待移除</span>`;
+          return '';
+        };
+        const restartBanner = ms.pendingRestart ? `
+          <div class="rounded-xl border px-4 py-2.5 flex items-center justify-between gap-3" style="background:var(--accent-soft); border-color:rgba(82,148,255,0.28);">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:var(--accent)"></span>
+              <span class="text-xs truncate" style="color:var(--text-2)">配置已变更，重启 OpenCode 后生效</span>
+            </div>
+            <button onclick="window._mcpRestart()" ${ms.restarting ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg text-[11px] font-medium inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition" style="background:var(--accent);color:#fff;opacity:${ms.restarting ? 0.72 : 1}">
+              ${ms.restarting
+                ? `<span class="w-3 h-3 rounded-full border-2 border-white/40 border-t-white inline-block" style="animation:spin 0.7s linear infinite"></span>重启中…`
+                : `<svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>重启 OpenCode`}
+            </button>
+          </div>` : (ms.justRestarted ? `
+          <div class="rounded-xl border px-4 py-2 flex items-center justify-between gap-2 text-xs" style="background:var(--green-soft); border-color:rgba(52,211,153,0.25); color:var(--green);">
+            <span class="inline-flex items-center gap-2">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              已重启 OpenCode 并刷新 MCP 列表
+            </span>
+            <button onclick="window._mcpState.justRestarted=false;renderSettingsView();" class="text-[11px] cursor-pointer opacity-75 hover:opacity-100">关闭</button>
+          </div>` : '');
+        window._mcpExpand = (id) => {
+          window._mcpState.expandedId = window._mcpState.expandedId === id ? null : id;
+          renderSettingsView();
+        };
+        window._mcpMarkPending = (id, kind) => {
+          const s = window._mcpState.servers.find((x) => x.id === id);
+          if (s) { s.pending = kind; }
+          window._mcpState.pendingRestart = true;
+          window._mcpState.justRestarted = false;
+          renderSettingsView();
+        };
+        window._mcpToggle = (id, e) => {
+          if (e) e.stopPropagation();
+          const s = window._mcpState.servers.find((x) => x.id === id);
+          if (!s) return;
+          s.on = !s.on;
+          s.status = s.on ? 'connected' : 'disabled';
+          s.statusText = s.on ? '已连接' : '已断开';
+          renderSettingsView();
+        };
+        window._mcpRestart = () => {
+          if (window._mcpState.restarting) return;
+          window._mcpState.restarting = true;
+          renderSettingsView();
+          setTimeout(() => {
+            window._mcpState.servers = window._mcpState.servers
+              .filter((x) => x.pending !== 'deleted')
+              .map((x) => ({ ...x, pending: null }));
+            window._mcpState.restarting = false;
+            window._mcpState.pendingRestart = false;
+            window._mcpState.justRestarted = true;
+            renderSettingsView();
+          }, 950);
+        };
+        const connectedCount = ms.servers.filter((s) => s.status === 'connected').length;
+        body.innerHTML = `
+          <div class="flex items-center justify-between gap-2 pb-1">
+            <div class="flex items-center gap-2 text-xs" style="color:var(--text-3)">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full" style="background:var(--accent)"></span>
+                <span style="color:var(--text-2);font-weight:500">${connectedCount}</span> / ${ms.servers.length} 已连接
+              </span>
+              <button class="w-5 h-5 rounded-full inline-flex items-center justify-center cursor-pointer transition hover:opacity-100 opacity-65" style="color:var(--text-3)" title="列表与开关来自 OpenCode 运行态；修改或删除写入配置后重启生效" aria-label="帮助">
+                <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+              </button>
+            </div>
+            <div class="flex items-center gap-1 text-[11px]">
+              <button class="px-2 py-1 rounded-lg cursor-pointer inline-flex items-center gap-1 transition hover:bg-white/5" style="color:var(--text-2)" title="从内置常用模板快速添加">
+                <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+                预设
+              </button>
+              <button class="px-2 py-1 rounded-lg cursor-pointer inline-flex items-center gap-1 transition hover:bg-white/5" style="color:var(--text-2)" title="导入 JSON / Copilot MCP 配置">
+                <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                导入
+              </button>
+              <button class="px-2 py-1 rounded-lg cursor-pointer inline-flex items-center gap-1 transition hover:bg-white/5" style="color:var(--text-2)" title="浏览 MCP 市场">
+                <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                市场
+              </button>
+              <span class="w-px h-3.5 mx-1" style="background:var(--line)"></span>
+              <button onclick="renderSettingsView()" class="w-7 h-7 rounded-lg cursor-pointer inline-flex items-center justify-center transition hover:bg-white/5" style="color:var(--text-2)" title="刷新运行态列表">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+              </button>
+              <button onclick="window._mcpState.pendingRestart=true;window._mcpState.justRestarted=false;renderSettingsView();" class="px-2.5 py-1 rounded-lg font-medium cursor-pointer inline-flex items-center gap-1 ml-0.5" style="background:var(--accent);color:#fff">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                新增
+              </button>
+            </div>
+          </div>
+          ${restartBanner}
+          <div class="rounded-xl border overflow-hidden" style="background: var(--bg-elev); border-color: var(--line);">
+            ${ms.servers.map((s, idx) => {
+              const expanded = ms.expandedId === s.id;
+              return `
+              <div class="${idx > 0 ? 'border-t' : ''}" style="border-color: var(--line); opacity: ${s.pending === 'deleted' ? '0.6' : '1'};">
+                <div onclick="window._mcpExpand('${s.id}')" class="px-4 py-3 flex items-center justify-between gap-3 cursor-pointer select-none transition hover:bg-white/[0.025]">
+                  <div class="flex items-start gap-3 min-w-0">
+                    <span class="w-2 h-2 rounded-full mt-1.5 shrink-0" style="background:${dotColor(s.status)}" title="${s.statusText}"></span>
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2">
+                        <span class="text-xs font-medium ${s.pending === 'deleted' ? 'line-through' : ''}" style="color: var(--text);">${s.id}</span>
+                        ${pendingTag(s.pending)}
+                      </div>
+                      <div class="text-[11px] mt-0.5 truncate" style="color: ${s.status === 'failed' ? 'var(--red)' : 'var(--text-3)'};">${s.status === 'failed' ? '连接失败 · ' + s.desc : s.desc}</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-3 shrink-0">
+                    <button onclick="window._mcpToggle('${s.id}', event)" class="sw-track" data-on="${s.on}" title="切换运行态连接"><span class="sw-thumb"></span></button>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-3);transform:rotate(${expanded ? 180 : 0}deg);transition:transform 0.16s ease;opacity:${expanded ? 0.9 : 0.45}"><polyline points="6 9 12 15 18 9"/></svg>
+                  </div>
+                </div>
+                ${expanded ? `
+                <div class="px-4 py-2 flex items-center gap-1 text-[11px] border-t" style="border-color: var(--line); background: var(--bg);">
+                  <button class="px-2 py-1 rounded-md cursor-pointer inline-flex items-center gap-1.5 transition hover:bg-white/[0.06]" style="color:var(--text-2)">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+                    ${s.status === 'failed' ? '重连' : '刷新'}
+                  </button>
+                  <button onclick="window._mcpMarkPending('${s.id}','modified')" class="px-2 py-1 rounded-md cursor-pointer inline-flex items-center gap-1.5 transition hover:bg-white/[0.06]" style="color:var(--text-2)">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+                    编辑
+                  </button>
+                  <button class="px-2 py-1 rounded-md cursor-pointer inline-flex items-center gap-1.5 transition hover:bg-white/[0.06]" style="color:var(--text-2)">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    复制
+                  </button>
+                  <button onclick="window._mcpMarkPending('${s.id}','deleted')" class="px-2 py-1 rounded-md cursor-pointer inline-flex items-center gap-1.5 ml-auto transition hover:bg-red-500/10" style="color:var(--red)">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    删除
+                  </button>
+                </div>` : ''}
+              </div>`;
+            }).join('')}
+          </div>`;
+      } else if (activeSettingsTab === 'skills') {
+        if (!window._skillsState) {
+          window._skillsState = {
+            filter: 'all',
+            query: '',
+            expandedId: 'code-review',
+            items: [
+              { id: 'opencode', name: 'OpenCode', scope: 'builtin', scopeText: '内置', readonly: true, path: 'skill://opencode/SKILL.md', desc: '回答关于 OpenCode 本身的配置、迁移与使用问题', on: true },
+              { id: 'code-review', name: 'code-review', scope: 'global', scopeText: '全局', readonly: false, path: '~/.config/opencode/skills/code-review', desc: '按仓库规范审查变更与潜在问题', on: true },
+              { id: 'ui-ux-pro-max', name: 'ui-ux-pro-max', scope: 'global', scopeText: '全局', readonly: false, path: '~/.agents/skills/ui-ux-pro-max', desc: 'UI/UX 设计规范与视觉系统指南（来源：.agents）', on: true },
+              { id: 'opencode-ui-guide', name: 'opencode-ui-guide', scope: 'project', scopeText: '本项目', readonly: false, path: '{project}/.opencode/skills/opencode-ui-guide', desc: '本项目 UI/UX 与状态归属约束规范', on: true },
+            ],
+          };
+        }
+        const ss = window._skillsState;
+        window._skillsFilter = (f) => { ss.filter = f; renderSettingsView(); };
+        window._skillsExpand = (id) => { ss.expandedId = ss.expandedId === id ? null : id; renderSettingsView(); };
+        window._skillsToggle = (id, e) => {
+          if (e) e.stopPropagation();
+          const item = ss.items.find((x) => x.id === id);
+          if (item && !item.readonly) { item.on = !item.on; }
+          renderSettingsView();
+        };
+        window._skillsSearch = (val) => { ss.query = val || ''; renderSettingsView(); const inp = document.getElementById('skills-search-input'); if (inp) { inp.focus(); inp.setSelectionRange(val.length, val.length); } };
+        const q = ss.query.trim().toLowerCase();
+        const filtered = ss.items.filter((x) => {
+          if (ss.filter !== 'all' && x.scope !== ss.filter) return false;
+          if (!q) return true;
+          return x.id.toLowerCase().includes(q) || x.name.toLowerCase().includes(q) || x.desc.toLowerCase().includes(q) || x.path.toLowerCase().includes(q);
+        });
+        const enabledCount = ss.items.filter((x) => x.on).length;
+        const filterBtn = (key, label) => {
+          const active = ss.filter === key;
+          return `<button onclick="window._skillsFilter('${key}')" class="px-2 py-1 rounded-md text-[11px] font-medium cursor-pointer transition" style="background:${active ? 'var(--accent-soft)' : 'transparent'};color:${active ? 'var(--accent)' : 'var(--text-3)'}">${label}</button>`;
+        };
+        body.innerHTML = `
+          <div class="flex items-center justify-between gap-2 pb-1">
+            <div class="flex items-center gap-2 text-xs" style="color:var(--text-3)">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full" style="background:var(--accent)"></span>
+                <span style="color:var(--text-2);font-weight:500">${enabledCount}</span> / ${ss.items.length} 运行态已加载
+              </span>
+              <button class="w-5 h-5 rounded-full inline-flex items-center justify-center cursor-pointer transition hover:opacity-100 opacity-65" style="color:var(--text-3)" title="列表来自 OpenCode 运行态 API（/api/skill）；内置 skill 只读，本地磁盘 skill 支持编辑、停用与删除" aria-label="帮助">
+                <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+              </button>
+            </div>
+            <div class="flex items-center gap-1 text-[11px]">
+              <button class="px-2 py-1 rounded-lg cursor-pointer inline-flex items-center gap-1 transition hover:bg-white/5" style="color:var(--text-2)" title="导入本地 Skill">
+                <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                导入
+              </button>
+              <span class="w-px h-3.5 mx-1" style="background:var(--line)"></span>
+              <button onclick="flashRefresh(this)" class="w-7 h-7 rounded-lg cursor-pointer inline-flex items-center justify-center transition hover:bg-white/5" style="color:var(--text-2)" title="从 OpenCode 重新拉取">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex items-center gap-0.5 p-0.5 rounded-lg border shrink-0" style="border-color: var(--line); background: var(--bg);">
+              ${filterBtn('all', '全部')}
+              ${filterBtn('global', '全局')}
+              ${filterBtn('project', '本项目')}
+              ${filterBtn('builtin', '内置')}
+            </div>
+            <div class="flex-1 min-w-[140px] flex items-center gap-2 h-8 px-2.5 rounded-lg border" style="background: var(--bg); border-color: var(--line);">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" style="color: var(--text-3);"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+              <input id="skills-search-input" type="text" value="${ss.query.replace(/"/g, '&quot;')}" oninput="window._skillsSearch(this.value)" placeholder="搜索名称、描述或路径…" class="flex-1 bg-transparent outline-none text-xs" style="color: var(--text);" />
+            </div>
+          </div>
+
+          <div class="rounded-xl border overflow-hidden" style="background: var(--bg-elev); border-color: var(--line);">
+            ${filtered.length === 0
+              ? `<div class="px-4 py-6 text-center text-xs" style="color:var(--text-3)">没有匹配的 Skill</div>`
+              : filtered.map((s, idx) => {
+                  const expanded = ss.expandedId === s.id;
+                  const scopeStyle = s.scope === 'global'
+                    ? 'border-color:rgba(82,148,255,0.32);background:rgba(82,148,255,0.12);color:#7cb2ff'
+                    : s.scope === 'project'
+                      ? 'border-color:rgba(52,211,153,0.30);background:rgba(52,211,153,0.11);color:#6ee7b7'
+                      : 'border-color:rgba(245,158,11,0.30);background:rgba(245,158,11,0.11);color:#e5b567';
+                  return `
+                  <div class="${idx > 0 ? 'border-t' : ''}" style="border-color: var(--line);">
+                    <div onclick="window._skillsExpand('${s.id}')" class="px-4 py-3 flex items-center justify-between gap-3 cursor-pointer select-none transition hover:bg-white/[0.025]">
+                      <div class="flex items-start gap-3 min-w-0">
+                        <span class="w-2 h-2 rounded-full mt-1.5 shrink-0" style="background:${s.on ? 'var(--accent)' : 'var(--text-3)'}"></span>
+                        <div class="min-w-0">
+                          <div class="flex items-center gap-2">
+                            <span class="text-xs font-medium" style="color: ${s.on ? 'var(--text)' : 'var(--text-3)'};">${s.name}</span>
+                            <span class="text-[10px] px-1.5 py-[1px] rounded-full border font-medium" style="${scopeStyle}">${s.scopeText}</span>
+                          </div>
+                          <div class="text-[11px] mt-0.5 truncate" style="color: var(--text-3);">${s.desc}</div>
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-3 shrink-0">
+                        ${s.readonly
+                          ? `<span class="text-[10.5px] px-2 py-0.5 rounded-full border" style="color:var(--text-3);border-color:var(--line);background:transparent">只读</span>`
+                          : `<button onclick="window._skillsToggle('${s.id}', event)" class="sw-track" data-on="${s.on}" title="${s.on ? '点击停用' : '点击启用'}"><span class="sw-thumb"></span></button>`}
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-3);transform:rotate(${expanded ? 180 : 0}deg);transition:transform 0.16s ease;opacity:${expanded ? 0.9 : 0.45}"><polyline points="6 9 12 15 18 9"/></svg>
+                      </div>
+                    </div>
+                    ${expanded ? `
+                    <div class="px-4 py-2.5 border-t space-y-2" style="border-color: var(--line); background: var(--bg);">
+                      <div class="mono text-[10.5px] truncate" style="color: var(--text-3);" title="${s.path}">${s.path}</div>
+                      <div class="flex items-center gap-1 text-[11px]">
+                        ${s.readonly ? `
+                        <button class="px-2 py-1 rounded-md cursor-pointer inline-flex items-center gap-1.5 transition hover:bg-white/[0.06]" style="color:var(--text-2)">
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                          复制 ID
+                        </button>
+                        <span class="text-[10.5px] ml-auto" style="color:var(--text-3)">OpenCode 内置，不支持修改或删除</span>` : `
+                        <button class="px-2 py-1 rounded-md cursor-pointer inline-flex items-center gap-1.5 transition hover:bg-white/[0.06]" style="color:var(--text-2)">
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+                          编辑
+                        </button>
+                        <button class="px-2 py-1 rounded-md cursor-pointer inline-flex items-center gap-1.5 transition hover:bg-white/[0.06]" style="color:var(--text-2)">
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                          复制路径
+                        </button>
+                        <button class="px-2 py-1 rounded-md cursor-pointer inline-flex items-center gap-1.5 ml-auto transition hover:bg-red-500/10" style="color:var(--red)">
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                          删除
+                        </button>`}
+                      </div>
+                    </div>` : ''}
+                  </div>`;
+                }).join('')}
+          </div>`;
+      } else if (activeSettingsTab === 'other') {
+        if (!window._otherState) {
+          window._otherState = {
+            enabled: true,
+            items: [
+              { id: 1, text: '帮我优化 StatusPanel 的视觉层级与对齐', importance: 3, time: '10 分钟前' },
+              { id: 2, text: '排查 opencode v2 /api/skill 返回空项目列表的原因', importance: 2, time: '2 小时前' },
+              { id: 3, text: '运行全量编译并检查类型错误', importance: 1, time: '昨天' },
+            ],
+          };
+        }
+        const os = window._otherState;
+        window._otherToggle = (el) => { os.enabled = !os.enabled; el.setAttribute('data-on', String(os.enabled)); };
+        window._otherDelete = (id) => { os.items = os.items.filter((x) => x.id !== id); renderSettingsView(); };
+        window._otherClearLow = () => { os.items = os.items.filter((x) => x.importance > 1); renderSettingsView(); };
+        window._otherClearAll = () => { os.items = []; renderSettingsView(); };
+        const lowCount = os.items.filter((x) => x.importance <= 1).length;
+        const impStyle = (n) => n >= 3
+          ? 'border-color:rgba(245,158,11,0.32);background:rgba(245,158,11,0.12);color:#e5b567'
+          : n === 2
+            ? 'border-color:rgba(82,148,255,0.32);background:rgba(82,148,255,0.12);color:#7cb2ff'
+            : 'border-color:var(--line-strong);background:var(--bg);color:var(--text-3)';
+        const infoBtn = (tip) => `<button class="w-4 h-4 rounded-full inline-flex items-center justify-center opacity-60 hover:opacity-100 cursor-pointer" style="color:var(--text-3)" title="${tip}"><svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></button>`;
+        body.innerHTML = `
+          <div class="rounded-xl border overflow-hidden" style="background: var(--bg-elev); border-color: var(--line);">
+            <div class="px-4 py-3.5 flex items-center justify-between gap-4">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-[13px] font-medium" style="color: var(--text);">输入历史补全</span>
+                ${infoBtn('开启后，输入框会根据历史记录提供内联补全，按 Tab 接受建议')}
+              </div>
+              <button onclick="window._otherToggle(this)" class="sw-track" data-on="${os.enabled}"><span class="sw-thumb"></span></button>
+            </div>
+            <div class="px-4 py-3.5 flex items-center justify-between gap-4 border-t" style="border-color: var(--line);">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-[13px] font-medium" style="color: var(--text);">历史记录</span>
+                <span class="text-[11px]" style="color:var(--text-3)">${os.items.length} 条</span>
+                ${infoBtn('管理保存在本地的历史输入补全记录，支持新增、编辑重要度和清理')}
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${lowCount > 0 ? `<button onclick="window._otherClearLow()" class="px-2.5 py-1 rounded-lg border text-[11px] font-medium cursor-pointer inline-flex items-center gap-1" style="border-color:rgba(245,158,11,0.3);color:#e5b567;background:var(--bg)"><svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>清理低重要度 (${lowCount})</button>` : ''}
+                ${os.items.length > 0 ? `<button onclick="window._otherClearAll()" class="px-2.5 py-1 rounded-lg border text-[11px] font-medium cursor-pointer inline-flex items-center gap-1" style="border-color:rgba(248,113,113,0.3);color:var(--red);background:var(--bg)"><svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>清空</button>` : ''}
+                <button class="px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer inline-flex items-center gap-1" style="background:var(--accent);color:#fff"><svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>新增</button>
+              </div>
+            </div>
+            ${os.items.length === 0
+              ? `<div class="px-4 py-6 text-center text-xs border-t" style="border-color:var(--line);color:var(--text-3)">暂无历史输入记录</div>`
+              : os.items.map((item) => `
+                <div class="group px-4 py-2.5 flex items-center gap-3 border-t transition hover:bg-white/[0.025]" style="border-color: var(--line);">
+                  <span class="w-5 h-5 rounded-md border inline-flex items-center justify-center text-[10px] font-medium shrink-0" style="${impStyle(item.importance)}" title="重要度 ${item.importance}">${item.importance}</span>
+                  <span class="flex-1 min-w-0 truncate text-xs" style="color: var(--text-2);" title="${item.text}">${item.text}</span>
+                  <span class="text-[11px] shrink-0 group-hover:hidden" style="color: var(--text-3);">${item.time}</span>
+                  <div class="hidden group-hover:flex items-center gap-1 shrink-0">
+                    <button class="w-6 h-6 rounded-md inline-flex items-center justify-center cursor-pointer transition hover:bg-white/[0.08]" style="color:var(--text-2)" title="编辑">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+                    </button>
+                    <button onclick="window._otherDelete(${item.id})" class="w-6 h-6 rounded-md inline-flex items-center justify-center cursor-pointer transition hover:bg-red-500/12" style="color:var(--red)" title="删除">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    </button>
+                  </div>
+                </div>`).join('')}
+          </div>`;
+      } else {
+        const infoBtn = (tip) => `<button class="w-4 h-4 rounded-full inline-flex items-center justify-center opacity-60 hover:opacity-100 cursor-pointer" style="color:var(--text-3)" title="${tip}"><svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></button>`;
+        body.innerHTML = `
+          <div class="rounded-xl border overflow-hidden" style="background: var(--bg-elev); border-color: var(--line);">
+            <div class="px-4 py-3.5 space-y-3">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[13px] font-medium" style="color:var(--text)">赞赏二维码</span>
+                ${infoBtn('如果这个插件对你有帮助，欢迎请作者喝杯咖啡')}
+              </div>
+              <div class="grid grid-cols-3 gap-3 text-center">
+                ${[['微信赞赏','wallet.png'],['支付宝','wallet-alipay.png'],['PayPal','wallet-paypal.png']].map(([n,f]) => `
+                  <div class="rounded-xl border p-3 flex flex-col items-center gap-2 transition" style="background:var(--bg);border-color:var(--line)">
+                    <div class="w-full max-w-[124px] aspect-square rounded-lg bg-white p-1.5 flex items-center justify-center">
+                      <div class="w-full h-full rounded border border-dashed border-gray-300 flex items-center justify-center mono text-[9.5px] text-gray-500">${f}</div>
+                    </div>
+                    <span class="text-[11.5px]" style="color:var(--text-2)">${n}</span>
+                  </div>`).join('')}
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-xl border overflow-hidden" style="background: var(--bg-elev); border-color: var(--line);">
+            <div class="px-4 py-3.5 space-y-3">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[13px] font-medium" style="color:var(--text)">联系方式</span>
+                ${infoBtn('欢迎通过以下平台关注或联系作者')}
+              </div>
+              <div class="grid grid-cols-2 gap-3 max-w-[320px] text-center">
+                ${[['抖音','contact-douyin.jpg'],['小红书','contact-xiaohongshu.jpg']].map(([n,f]) => `
+                  <div class="rounded-xl border p-3 flex flex-col items-center gap-2 transition" style="background:var(--bg);border-color:var(--line)">
+                    <div class="w-full max-w-[124px] aspect-square rounded-lg bg-white p-1.5 flex items-center justify-center">
+                      <div class="w-full h-full rounded border border-dashed border-gray-300 flex items-center justify-center mono text-[9.5px] text-gray-500 text-center px-1">${f}</div>
+                    </div>
+                    <span class="text-[11.5px]" style="color:var(--text-2)">${n}</span>
+                  </div>`).join('')}
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-xl border overflow-hidden" style="background: var(--bg-elev); border-color: var(--line);">
+            <div class="px-4 py-3 flex items-center gap-1.5">
+              <span class="text-[13px] font-medium" style="color:var(--text)">开源与版本</span>
+              ${infoBtn('查看项目源码或版本更新记录')}
+            </div>
+            <div class="px-4 py-3.5 flex items-center justify-between gap-4 border-t" style="border-color: var(--line);">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-[13px] font-medium" style="color:var(--text-2)">GitHub 开源仓库</span>
+                ${infoBtn('复制 GitHub 仓库地址')}
+              </div>
+              <button class="px-3 py-1 rounded-lg border text-[11.5px] font-medium inline-flex items-center gap-1.5 cursor-pointer" style="border-color:var(--line-strong);background:var(--bg);color:var(--text-2)">
+                <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                复制链接
+              </button>
+            </div>
+            <div class="px-4 py-3.5 flex items-center justify-between gap-4 border-t" style="border-color: var(--line);">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-[13px] font-medium" style="color:var(--text-2)">版本历史</span>
+                ${infoBtn('查看所有版本更新记录')}
+              </div>
+              <button class="px-3 py-1 rounded-lg border text-[11.5px] font-medium inline-flex items-center gap-1.5 cursor-pointer" style="border-color:var(--line-strong);background:var(--bg);color:var(--text-2)">
+                <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                查看更新
+              </button>
+            </div>
+          </div>`;
+      }
+    }
+
+    // ── Conversation Search Floating Bar ──
+    let searchMatchIdx = 1;
+    function toggleConvSearch(force) {
+      const bar = document.getElementById('conv-search-bar');
+      if (!bar) return;
+      const open = typeof force === 'boolean' ? force : bar.classList.contains('hidden');
+      bar.classList.toggle('hidden', !open);
+      if (open) {
+        const inp = document.getElementById('conv-search-input');
+        if (inp) { inp.focus(); inp.select(); }
+      }
+    }
+    function toggleSearchOpt(btn) {
+      const on = btn.classList.contains('is-opt-on');
+      btn.style.background = on ? 'var(--accent-soft)' : '';
+      btn.style.color = on ? 'var(--accent)' : '';
+    }
+    function stepSearchMatch(delta) {
+      searchMatchIdx = ((searchMatchIdx - 1 + delta) % 4 + 4) % 4 + 1;
+      const el = document.getElementById('conv-search-count');
+      if (el) el.textContent = `${searchMatchIdx} / 4`;
+    }
+
+    // ── History Page (All Real Actions Restored) ──
+    let histFilter = 'all';
+    let histSelMode = false;
+    let histSelected = new Set();
+    const histItems = [
+      { id: 'ses_01', group: '今天', title: '重构 StatusPanel 交互层级', meta: '24 条 · 18.4 KB · 15:24', model: 'claude-sonnet-4', fav: true },
+      { id: 'ses_02', group: '今天', title: '排查 SSE 流式响应断流', meta: '18 条 · 12.1 KB · 11:08', model: 'claude-sonnet-4', fav: false },
+      { id: 'ses_03', group: '昨天', title: '优化 HistoryView 虚拟列表性能', meta: '15 条 · 9.6 KB · 18:42', model: 'gpt-5', fav: true },
+      { id: 'ses_04', group: '本周', title: '补充 AskUserQuestion 超时单测', meta: '12 条 · 7.2 KB · 周一', model: 'deepseek-r1', fav: false },
+    ];
+    function setHistFilter(f) { histFilter = f; renderHistoryPage(); }
+    function toggleHistSelMode(on) { histSelMode = on; if (!on) histSelected.clear(); renderHistoryPage(); }
+    function toggleHistSelAll() {
+      if (histSelected.size === histItems.length) histSelected.clear();
+      else histItems.forEach(x => histSelected.add(x.id));
+      renderHistoryPage();
+    }
+    function toggleHistSel(id) {
+      if (histSelected.has(id)) histSelected.delete(id); else histSelected.add(id);
+      renderHistoryPage();
+    }
+    function toggleHistFav(id) {
+      const it = histItems.find(x => x.id === id);
+      if (it) { it.fav = !it.fav; renderHistoryPage(); }
+    }
+    function renderHistoryPage() {
+      document.querySelectorAll('.hf-btn').forEach(b => {
+        const active = b.dataset.hf === histFilter;
+        b.style.background = active ? 'var(--active)' : 'transparent';
+        b.style.color = active ? 'var(--text)' : 'var(--text-3)';
+      });
+      const act = document.getElementById('hist-actions');
+      if (histSelMode) {
+        act.innerHTML = `
+          <button onclick="toggleHistSelAll()" class="h-8 px-2.5 rounded-lg border text-xs cursor-pointer" style="border-color: var(--line-strong); color: var(--text-2);">全选</button>
+          <button class="h-8 px-2.5 rounded-lg border text-xs cursor-pointer" style="border-color: rgba(242,95,92,0.35); background: rgba(242,95,92,0.1); color: var(--red);">删除 (${histSelected.size})</button>
+          <button onclick="toggleHistSelMode(false)" class="h-8 w-8 rounded-lg border flex items-center justify-center cursor-pointer" style="border-color: var(--line-strong); color: var(--text-2);">×</button>`;
+      } else {
+        act.innerHTML = `
+          <button onclick="toggleHistSelMode(true)" class="h-8 px-2.5 rounded-lg border text-xs flex items-center gap-1.5 cursor-pointer" style="border-color: var(--line-strong); background: var(--bg-elev); color: var(--text-2);">批量选择</button>
+          <button onclick="flashRefresh(this)" class="h-8 w-8 rounded-lg border flex items-center justify-center cursor-pointer" style="border-color: var(--line-strong); background: var(--bg-elev); color: var(--text-2);" title="深度搜索 / 刷新">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          </button>`;
+      }
+      const q = (document.getElementById('hist-search').value || '').toLowerCase();
+      const filtered = histItems.filter(it => (histFilter === 'all' || it.fav) && (!q || it.title.toLowerCase().includes(q) || it.id.includes(q)));
+      const groups = [...new Set(filtered.map(x => x.group))];
+      document.getElementById('hist-list').innerHTML = groups.map(g => `
+        <div class="space-y-1.5">
+          <div class="text-[11px] font-medium px-1" style="color: var(--text-3);">${g}</div>
+          ${filtered.filter(x => x.group === g).map(it => `
+            <div class="flex items-center justify-between gap-3 p-3 rounded-xl border" style="background: var(--bg-elev); border-color: ${histSelected.has(it.id) ? 'var(--active-line)' : 'var(--line)'};">
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                ${histSelMode ? `<input type="checkbox" ${histSelected.has(it.id) ? 'checked' : ''} onchange="toggleHistSel('${it.id}')" class="accent-[#5294ff] cursor-pointer" />` : ''}
+                <div class="min-w-0 cursor-pointer" onclick="setPage('chat')">
+                  <div class="text-xs font-medium truncate" style="color: var(--text);">${it.title}</div>
+                  <div class="flex items-center flex-wrap gap-2 text-[11px] mt-0.5" style="color: var(--text-3);">
+                    <span class="mono">${it.meta}</span>
+                    <span class="px-1.5 py-0.5 rounded mono" style="background: var(--hover); color: var(--text-2);">${it.model}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button onclick="toggleHistFav('${it.id}')" class="ghost-btn w-7 h-7 rounded-md flex items-center justify-center cursor-pointer" style="color: ${it.fav ? 'var(--amber)' : 'var(--text-3)'};" title="收藏">★</button>
+                <button class="ghost-btn w-7 h-7 rounded-md flex items-center justify-center cursor-pointer" title="重命名"><svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></button>
+                <button class="ghost-btn w-7 h-7 rounded-md flex items-center justify-center cursor-pointer hide-compact" title="复制会话 ID"><svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+                <button class="ghost-btn w-7 h-7 rounded-md flex items-center justify-center cursor-pointer hide-compact" title="导出 Markdown"><svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>
+                <button class="ghost-btn w-7 h-7 rounded-md flex items-center justify-center cursor-pointer" style="color: var(--red);" title="删除"><svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>
+              </div>
+            </div>`).join('')}
+        </div>`).join('') || `<div class="py-12 text-center text-xs" style="color: var(--text-3);">没有匹配的会话记录</div>`;
+    }
+
+    function renderTopTabs() {
+      const visible = sessions.slice(0, isCompact ? 2 : 3);
+      const overflow = sessions.slice(isCompact ? 2 : 3);
+      document.getElementById('top-tabs-strip').innerHTML = visible.map(s => `
+        <button onclick="selectSession(${s.id})"
+                title="${s.title}"
+                class="top-tab-pill ${s.active ? 'is-active' : ''}">
+          ${s.running ? '<span class="w-1.5 h-1.5 rounded-full dot-pulse shrink-0" style="background: var(--green);" title="运行中"></span>' : ''}
+          <span class="tab-label">${s.title}</span>
+          <span onclick="event.stopPropagation(); closeSession(${s.id})" class="tab-close" title="关闭">×</span>
+        </button>`).join('');
+
+      const ob = document.getElementById('overflow-tabs-btn');
+      ob.classList.toggle('hidden', overflow.length === 0);
+      ob.querySelector('span:nth-child(2)').textContent = `+${overflow.length}`;
+      document.getElementById('overflow-tabs-menu').innerHTML = overflow.map(s => `
+        <button onclick="selectSession(${s.id}); toggleOverflowMenu(false)" class="ghost-btn w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left cursor-pointer">
+          <span class="w-1.5 h-1.5 rounded-full ${s.running ? 'dot-pulse' : ''}" style="background: ${s.running ? 'var(--green)' : 'transparent'};"></span>
+          <span class="truncate">${s.title}</span>
+        </button>`).join('');
+    }
+
+    function toggleOverflowMenu(force) {
+      const m = document.getElementById('overflow-tabs-menu');
+      const open = typeof force === 'boolean' ? force : m.classList.contains('hidden');
+      m.classList.toggle('hidden', !open);
+    }
+
+    function renderRail() {
+      const q = (document.getElementById('rail-filter').value || '').toLowerCase();
+      document.getElementById('session-count').textContent = sessions.length;
+      document.getElementById('rail-list').innerHTML = sessions
+        .filter(s => !q || s.title.toLowerCase().includes(q))
+        .map(s => `
+          <div onclick="selectSession(${s.id})" oncontextmenu="openSessionCtxMenu(event, ${s.id})" title="右键打开会话菜单"
+               class="group flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-lg cursor-pointer border transition-colors"
+               style="background: ${s.active ? 'var(--active)' : 'transparent'}; border-color: ${s.active ? 'var(--active-line)' : 'transparent'};">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-1.5 h-1.5 rounded-full shrink-0 ${s.running ? 'dot-pulse' : ''}" style="background: ${s.running ? 'var(--green)' : 'var(--text-3)'}; opacity: ${s.running ? 1 : 0.35};"></span>
+              <div class="min-w-0">
+                <div class="text-[12px] truncate ${s.active ? 'font-semibold' : ''}" style="color: ${s.active ? 'var(--text)' : 'var(--text-2)'};">${s.title}</div>
+                <div class="mono text-[10px]" style="color: var(--text-3);">${s.running ? '运行中' : s.time}</div>
+              </div>
+            </div>
+            <button onclick="event.stopPropagation(); closeSession(${s.id})" class="opacity-0 group-hover:opacity-70 w-5 h-5 rounded flex items-center justify-center cursor-pointer text-xs">×</button>
+          </div>`).join('');
+    }
+
+    function selectSession(id) {
+      sessions.forEach(s => s.active = s.id === id);
+      const cur = sessions.find(s => s.id === id);
+      if (cur) {
+        document.getElementById('header-title').textContent = cur.title;
+        document.getElementById('header-running-dot').style.display = cur.running ? 'inline-block' : 'none';
+      }
+      renderRail(); renderTopTabs();
+      if (isCompact && sessionLayout === 'vertical') toggleSidebar(false);
+    }
+
+    function closeSession(id) {
+      if (sessions.length <= 1) return;
+      const idx = sessions.findIndex(s => s.id === id);
+      const wasActive = sessions[idx]?.active;
+      sessions.splice(idx, 1);
+      if (wasActive && sessions[0]) selectSession(sessions[0].id);
+      else { renderRail(); renderTopTabs(); }
+    }
+
+    function newSession() {
+      const id = Date.now();
+      sessions.forEach(s => s.active = false);
+      sessions.unshift({ id, title: '新会话', running: false, time: '刚刚', active: true });
+      selectSession(id);
+    }
+
+    function toggleSidebar(force) {
+      sidebarOpen = typeof force === 'boolean' ? force : !sidebarOpen;
+      rail.classList.toggle('is-hidden', !sidebarOpen);
+      backdrop.classList.toggle('hidden', !(isCompact && sidebarOpen && sessionLayout === 'vertical'));
+    }
+
+    // ── Right-side MessageAnchorRail (User Bubble Position Lines) ──
+    const anchorIds = ['msg-u1', 'msg-u2', 'msg-u3'];
+    function renderAnchorRail() {
+      const railEl = document.getElementById('anchor-rail');
+      if (!railEl) return;
+      const n = anchorIds.length;
+      railEl.innerHTML = anchorIds.map((id, i) => {
+        const el = document.getElementById(id);
+        if (!el) return '';
+        // Evenly spaced along the rail (matches MessageAnchorRail)
+        const pct = n <= 1 ? 50 : 12 + (i / (n - 1)) * 76;
+        const label = el.getAttribute('data-anchor-label') || '';
+        return `
+          <div class="anchor-tick ${i === n - 1 ? 'is-active' : ''}" data-target="${id}" style="top: ${pct}%;" onclick="jumpToAnchor('${id}')">
+            <span class="anchor-line"></span>
+            <span class="anchor-tooltip">${label}</span>
+          </div>`;
+      }).join('');
+      updateActiveAnchor();
+    }
+    function jumpToAnchor(id) {
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    function updateActiveAnchor() {
+      const scroller = document.getElementById('messages-scroll');
+      if (!scroller) return;
+      const mid = scroller.scrollTop + scroller.clientHeight * 0.35;
+      let activeId = anchorIds[0];
+      anchorIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el && el.offsetTop <= mid) activeId = id;
+      });
+      document.querySelectorAll('.anchor-tick').forEach(t => {
+        t.classList.toggle('is-active', t.dataset.target === activeId);
+      });
+    }
+
+    // ── Context Menu matching SessionTabContextMenu.tsx ──
+    const ctxMenu = document.getElementById('session-ctx-menu');
+    function closeSessionCtxMenu() { ctxMenu.classList.add('hidden'); }
+    function openSessionCtxMenu(e, id) {
+      e.preventDefault(); e.stopPropagation();
+      const idx = sessions.findIndex(s => s.id === id);
+      const item = (l, dis, act) => `<button ${dis ? 'disabled' : ''} onclick="closeSessionCtxMenu(); ${act}" class="ghost-btn w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left ${dis ? 'opacity-35 cursor-not-allowed' : 'cursor-pointer'}">${l}</button>`;
+      ctxMenu.innerHTML = [
+        item('重命名', false, ''),
+        item('Fork 会话', false, ''),
+        item('导出为 Markdown', false, ''),
+        '<div class="my-1 h-[1px]" style="background: var(--line);"></div>',
+        item('关闭标签页', false, `closeSession(${id})`),
+        item('关闭其他标签页', sessions.length <= 1, ''),
+        item('关闭右侧标签页', idx >= sessions.length - 1, ''),
+        item('关闭左侧标签页', idx <= 0, ''),
+        item('关闭所有标签页', false, ''),
+      ].join('');
+      ctxMenu.style.left = `${Math.min(e.clientX, window.innerWidth - 196)}px`;
+      ctxMenu.style.top = `${Math.min(e.clientY, window.innerHeight - 290)}px`;
+      ctxMenu.classList.remove('hidden');
+    }
+
+    // ── Context File & 3 Full-Feature Composer Dropdowns ──
+    function kbdBadge(txt) {
+      return `<kbd class="mono inline-flex items-center justify-center min-w-[16px] px-1 rounded border text-[10px] leading-[15px]" style="border-color: var(--line-strong); color: var(--text-2);">${txt}</kbd>`;
+    }
+    function renderContextFileSlot() {
+      const slot = document.getElementById('context-file-slot');
+      if (autoOpenFile) {
+        slot.innerHTML = `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] min-w-0" style="background: var(--hover); color: var(--text-2);">
+          <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" style="color: var(--accent);"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+          <span class="mono truncate max-w-[180px]">StatusPanel.tsx#L16-68</span>
+          <button onclick="event.stopPropagation(); autoOpenFile=false; renderContextFileSlot()" class="opacity-55 hover:opacity-100 cursor-pointer ml-0.5">×</button>
+        </span>`;
+      } else {
+        slot.innerHTML = `
+          <button onclick="event.stopPropagation(); enablePopoverOpen=!enablePopoverOpen; renderContextFileSlot()" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] border border-dashed cursor-pointer" style="border-color: var(--line-strong); color: var(--text-3);">
+            <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+            <span>文件上下文</span>
+          </button>
+          ${enablePopoverOpen ? `<div onclick="event.stopPropagation()" class="pop-card absolute left-0 bottom-[30px] z-50 w-[240px] rounded-xl p-3 space-y-2 text-xs">
+            <div class="font-semibold" style="color: var(--text);">启用文件上下文？</div>
+            <div class="text-[11px]" style="color: var(--text-3);">自动附带编辑器当前活动文件与选中行。</div>
+            <div class="flex justify-end gap-1.5"><button onclick="enablePopoverOpen=false; renderContextFileSlot()" class="px-2.5 py-1 rounded-lg border text-[11px] cursor-pointer" style="border-color: var(--line-strong);">取消</button><button onclick="autoOpenFile=true; enablePopoverOpen=false; renderContextFileSlot()" class="px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer" style="background: var(--accent); color: #fff;">启用</button></div>
+          </div>` : ''}`;
+      }
+    }
+
+    const modelIconSvg = (g) => g === 'Anthropic'
+      ? `<span class="w-5 h-5 rounded-md flex items-center justify-center shrink-0" style="background: rgba(217,119,87,0.14); color: #d97757;"><svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 2l2.4 7.2H22l-6 4.6 2.3 7.2L12 16.5 5.7 21l2.3-7.2-6-4.6h7.6z"/></svg></span>`
+      : g === 'OpenAI'
+      ? `<span class="w-5 h-5 rounded-md flex items-center justify-center shrink-0" style="background: rgba(62,207,142,0.13); color: var(--green);"><svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></span>`
+      : `<span class="w-5 h-5 rounded-md flex items-center justify-center shrink-0" style="background: rgba(82,148,255,0.14); color: var(--accent);"><svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a7 7 0 0 0-4 12.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 12 2z"/></svg></span>`;
+    const effortIconSvg = (idx) => `<svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="var(--indigo)" stroke-width="2.2" stroke-linecap="round" class="shrink-0"><path d="M5 18v-3" opacity="1"/><path d="M10 18v-6" opacity="${idx >= 1 ? 1 : 0.22}"/><path d="M15 18v-9" opacity="${idx >= 2 ? 1 : 0.22}"/><path d="M20 18V6" opacity="${idx >= 3 ? 1 : 0.22}"/></svg>`;
+
+    function togglePinModel(e, id) {
+      e.stopPropagation();
+      if (pinnedModelIds.has(id)) pinnedModelIds.delete(id); else pinnedModelIds.add(id);
+      renderModelMenu();
+    }
+    function renderModelMenu() {
+      const q = modelSearch.trim().toLowerCase();
+      const filtered = models.filter(m => !q || m.id.toLowerCase().includes(q) || m.group.toLowerCase().includes(q) || m.desc.toLowerCase().includes(q));
+      const pinned = filtered.filter(m => pinnedModelIds.has(m.id));
+      const groups = [...new Set(filtered.filter(m => !pinnedModelIds.has(m.id)).map(m => m.group))];
+      const row = (m) => {
+        const i = models.findIndex(x => x.id === m.id), isSel = i === modelIdx, isPin = pinnedModelIds.has(m.id);
+        return `<div onclick="modelIdx=${i}; closeComposerMenus(); renderModeAndEffort()" class="group ghost-btn w-full flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer" style="background:${isSel ? 'var(--active)' : 'transparent'}">
+          ${modelIconSvg(m.group)}
+          <div class="min-w-0 flex-1"><div class="font-medium truncate" style="color:${isSel ? 'var(--text)' : 'var(--text-2)'}">${m.id}</div><div class="text-[10.5px] truncate" style="color:var(--text-3)">${m.desc}</div></div>
+          <button onclick="togglePinModel(event,'${m.id}')" class="w-6 h-6 rounded-md flex items-center justify-center cursor-pointer ${isPin ? 'opacity-100' : 'opacity-0 group-hover:opacity-75'}" style="color:${isPin ? 'var(--accent)' : 'var(--text-3)'}" title="${isPin ? '取消置顶' : '置顶'}">📌</button>
+        </div>`;
+      };
+      document.getElementById('model-menu').innerHTML = `
+        <div class="p-2 border-b flex items-center gap-1.5" style="border-color: var(--line);" onclick="event.stopPropagation()">
+          <input value="${modelSearch}" oninput="modelSearch=this.value; renderModelMenu()" type="text" placeholder="搜索模型…" class="flex-1 h-7 px-2 rounded-lg border bg-transparent outline-none text-[11.5px]" style="border-color: var(--line-strong); color: var(--text);" />
+          <button onclick="event.stopPropagation(); flashRefresh(this)" class="ghost-btn w-7 h-7 rounded-lg flex items-center justify-center shrink-0 cursor-pointer border" style="border-color: var(--line-strong); color: var(--text-2);" title="刷新模型列表">
+            <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          </button>
+        </div>
+        <div class="p-1.5 overflow-y-auto slim-scroll space-y-2 flex-1 min-h-0">
+          ${pinned.length ? `<div><div class="px-2 py-0.5 text-[10px] font-semibold" style="color: var(--accent);">已置顶</div>${pinned.map(row).join('')}</div>` : ''}
+          ${groups.map(g => `<div><div class="px-2 py-0.5 text-[10px] font-semibold" style="color: var(--text-3);">${g}</div>${filtered.filter(m => !pinnedModelIds.has(m.id) && m.group === g).map(row).join('')}</div>`).join('')}
+        </div>`;
+    }
+    function closeComposerMenus() { ['mode-menu', 'model-menu', 'effort-menu'].forEach(id => document.getElementById(id).classList.add('hidden')); }
+    function toggleComposerMenu(e, id) {
+      e.stopPropagation();
+      const t = document.getElementById(id), open = !t.classList.contains('hidden');
+      closeComposerMenus();
+      if (!open) { t.classList.remove('hidden'); if (id === 'model-menu') renderModelMenu(); }
+    }
+    function renderModeAndEffort() {
+      const m = modes[modeIdx];
+      document.getElementById('composer-shell').setAttribute('data-mode', m.label.toLowerCase());
+      const mb = document.getElementById('mode-btn');
+      mb.style.background = m.bg; mb.style.color = m.color;
+      mb.innerHTML = `${m.icon}<span>${m.label}</span><svg class="opacity-60" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>`;
+      document.getElementById('mode-menu').innerHTML = `<div class="px-2.5 py-1.5 flex items-center gap-1.5 text-[11px] border-b" style="border-color: var(--line); color: var(--text-3);">${kbdBadge('⇧')}${kbdBadge('Tab')}<span>切换模式</span></div><div class="p-1.5 space-y-0.5">${modes.map((x, i) => `<button onclick="modeIdx=${i}; closeComposerMenus(); renderModeAndEffort()" class="ghost-btn w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left cursor-pointer" style="background:${i === modeIdx ? x.bg : 'transparent'}; color:${i === modeIdx ? x.color : 'var(--text-2)'}"><div><div class="flex items-center gap-2 font-medium">${x.icon}<span>${x.label}</span></div><div class="text-[10.5px] pl-5" style="color:var(--text-3)">${x.desc}</div></div></button>`).join('')}</div>`;
+      document.getElementById('model-btn').innerHTML = `${modelIconSvg(models[modelIdx].group)}<span class="truncate max-w-[125px]">${models[modelIdx].id}</span>`;
+      document.getElementById('effort-btn').innerHTML = `${effortIconSvg(effortIdx)}<span>${efforts[effortIdx]}</span>`;
+      document.getElementById('effort-menu').innerHTML = `<div class="px-2.5 py-1.5 flex items-center gap-1.5 text-[11px] border-b" style="border-color: var(--line); color: var(--text-3);">${kbdBadge('⌃')}${kbdBadge('T')}<span>循环切换</span></div><div class="p-1.5 space-y-0.5">${efforts.map((x, i) => `<button onclick="effortIdx=${i}; closeComposerMenus(); renderModeAndEffort()" class="ghost-btn w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left cursor-pointer" style="background:${i === effortIdx ? 'var(--active)' : 'transparent'}">${effortIconSvg(i)}<div><div class="font-medium">${x}${i === 1 ? ' <span class="text-[10px] opacity-60 font-normal">推荐</span>' : ''}</div><div class="text-[10.5px]" style="color:var(--text-3)">${effortDescs[i]}</div></div></button>`).join('')}</div>`;
+    }
+
+    function setWidth(w) {
+      frame.style.width = `${w}px`;
+      isCompact = w <= 460;
+      frame.classList.toggle('is-compact', isCompact);
+      if (sessionLayout === 'vertical' && currentPage === 'chat') toggleSidebar(!isCompact);
+      renderTopTabs();
+      document.querySelectorAll('#width-switch button').forEach(b => {
+        const active = Number(b.dataset.w) === w;
+        b.style.background = active ? 'var(--card)' : 'transparent';
+        b.style.color = active ? 'var(--foreground)' : 'var(--muted-foreground)';
+      });
+      setTimeout(renderAnchorRail, 260);
+    }
+    function toggleTheme() {
+      theme = theme === 'dark' ? 'light' : 'dark';
+      frame.setAttribute('data-ide-theme', theme);
+      document.getElementById('theme-btn').textContent = theme === 'dark' ? '深色' : '浅色';
+    }
+    function toggleAccordion(id) {
+      const b = document.getElementById(id), c = document.getElementById(`${id}-chev`);
+      const next = b.getAttribute('data-open') !== 'true';
+      b.setAttribute('data-open', String(next));
+      if (c) c.style.transform = next ? 'rotate(180deg)' : 'rotate(0deg)';
+      setTimeout(renderAnchorRail, 220);
+    }
+    function flashIcon(btn) {
+      const orig = btn.innerHTML;
+      btn.style.color = 'var(--green)';
+      btn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>';
+      setTimeout(() => { btn.style.color = ''; btn.innerHTML = orig; }, 1000);
+    }
+    function flashRefresh(btn) {
+      const svg = btn.querySelector('svg');
+      if (svg) svg.style.transition = 'transform 600ms ease';
+      if (svg) svg.style.transform = 'rotate(360deg)';
+      setTimeout(() => { if (svg) { svg.style.transition = 'none'; svg.style.transform = ''; } }, 620);
+    }
+
+    document.addEventListener('click', () => {
+      closeComposerMenus(); closeSessionCtxMenu(); toggleOverflowMenu(false);
+      if (enablePopoverOpen) { enablePopoverOpen = false; renderContextFileSlot(); }
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSessionCtxMenu(); closeComposerMenus(); } });
+
+    let dlgPermSec = 54, dlgAskSec = 165;
+    function fmtDlgTime(s) { return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`; }
+    setInterval(() => {
+      dlgPermSec = dlgPermSec > 0 ? dlgPermSec - 1 : 60;
+      dlgAskSec = dlgAskSec > 0 ? dlgAskSec - 1 : 180;
+      const pt = document.getElementById('dlg-perm-timer');
+      const at = document.getElementById('dlg-ask-timer');
+      if (pt) {
+        pt.textContent = fmtDlgTime(dlgPermSec);
+        const urgent = dlgPermSec <= 15;
+        pt.style.color = urgent ? 'var(--red)' : 'var(--amber)';
+        pt.style.borderColor = urgent ? 'rgba(242,95,92,0.5)' : 'rgba(245,165,36,0.38)';
+      }
+      if (at) at.textContent = fmtDlgTime(dlgAskSec);
+    }, 1000);
+
+    renderContextFileSlot();
+    renderModeAndEffort();
+    setSessionLayout('default');
+    setPage('settings');
+    setWidth(820);
+    setTimeout(renderAnchorRail, 50);
+  </script>
+</body>
+</html>

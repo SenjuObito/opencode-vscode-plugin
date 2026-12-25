@@ -2,16 +2,16 @@
 
 .ask-user-question-dialog {
   position: relative;
-  background: var(--bg-primary);
+  background: var(--bg-secondary);
   border: 1px solid var(--border-secondary);
-  border-radius: 8px;
-  padding: 24px;
+  border-radius: 14px;
+  padding: 18px 20px;
   align-self: stretch;
-  margin: 0 8px 8px;
+  margin: 0 12px 10px;
   box-shadow: var(--shadow-lg);
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
 }
 
 .ask-user-question-dialog.expanded {
@@ -36,12 +36,12 @@
 .ask-user-question-collapse-btn {
   background: var(--bg-elevated);
   border: 1px solid var(--border-secondary);
-  color: var(--text-muted);
+  color: var(--text-tertiary);
   cursor: pointer;
-  padding: 4px;
-  width: 26px;
-  height: 26px;
-  border-radius: 4px;
+  padding: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -70,13 +70,13 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
-  color: var(--text-muted);
-  padding: 4px 10px;
-  border-radius: 4px;
+  font-size: 12px;
+  color: var(--text-tertiary);
+  padding: 3px 10px;
+  border-radius: 999px;
   background: var(--bg-elevated);
   border: 1px solid var(--border-secondary);
-  transition: all 0.3s ease;
+  transition: all 0.25s ease;
 }
 
 .countdown-timer .codicon {
@@ -512,4 +512,17 @@
 
 .ask-user-question-expand-btn .codicon {
   font-size: 14px;
+}
+
+/* Redesigned AskUserQuestionDialog polish (keeps collapse, countdown, multi-select) */
+.ask-user-question-dialog .ask-user-question-option,
+.ask-user-question-dialog [class*="option"] {
+  border-radius: 10px !important;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.ask-user-question-dialog [class*="countdown"] {
+  border-radius: 999px !important;
+  padding: 2px 8px !important;
+  font-variant-numeric: tabular-nums;
 }

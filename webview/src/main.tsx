@@ -641,13 +641,8 @@ ReactDOM.createRoot(document.getElementById('app') as HTMLElement).render(
   </ErrorBoundary>,
 );
 
-// 首帧已经画出来了：撤掉 index.html 里的启动标记（它只负责遮住白闪）。
-// 用 rAF 确保上面的 render 已经提交，而不是抢在 React 之前把它删掉。
-requestAnimationFrame(() => {
-  requestAnimationFrame(() => {
-    document.getElementById('boot-splash')?.remove();
-  });
-});
+// #boot-splash 不再在首帧两帧 rAF 后立即撤掉，而是由 App.tsx 依据
+// 真实的 `daemonStatusLoaded` 状态（OpenCode 服务就绪或返回终态）平滑淡出。
 
 // Once the bridge is available, initialize slash commands
 waitForBridge(() => {

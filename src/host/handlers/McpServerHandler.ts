@@ -39,6 +39,7 @@ const SUPPORTED_TYPES = [
 	'update_mcp_server',
 	'delete_mcp_server',
 	'toggle_mcp_server',
+	'restart_opencode_for_mcp',
 	'parse_copilot_mcp_config',
 ];
 
@@ -48,8 +49,11 @@ interface McpStatusItem {
 	error?: string;
 }
 
+type McpPendingKind = 'added' | 'modified' | 'deleted';
+
 export class McpServerHandler extends BaseMessageHandler {
 	private readonly configService = new McpConfigService();
+	private readonly pendingChanges = new Map<string, McpPendingKind>();
 
 	constructor(context: HandlerContext) {
 		super(context);
@@ -80,6 +84,9 @@ export class McpServerHandler extends BaseMessageHandler {
 			case 'toggle_mcp_server':
 				this.handleToggle(content);
 				return true;
+			case 'restart_opencode_for_mcp':
+				this.handleRestartForMcp();
+				return true;
 			case 'parse_copilot_mcp_config':
 				this.handleParseCopilotConfig(content);
 				return true;
@@ -89,37 +96,53 @@ export class McpServerHandler extends BaseMessageHandler {
 	}
 
 	/**
-	 * 配置文件是持久化状态的权威来源；支持工作区配置合并。
-	 * 若配置文件中为 0 个服务器，则自动查询常驻 daemon 作为运行时 fallback 兜底。
+	 * 运行态以 opencode 为唯一事实源：调用 daemon `opencode.getMcpStatus`
+	 * 并结合 `opencode.json` 中的配置参数（command/url/headers 等）供编辑/复制使用。
 	 */
 	private handleGetServers(): void {
 		const workspaceRoot = this.context.resolveEffectiveWorkingDirectory() ?? undefined;
-		let servers: McpServerEntry[] = [];
-		try {
-			servers = this.configService.listServers(workspaceRoot);
-			logDiagnostic(`[MCP] get_mcp_servers from config count=${servers.length} (workspace: ${workspaceRoot ?? 'none'})`);
-			this.callJavaScript('updateMcpServers', JSON.stringify(servers));
-		} catch (err) {
-			logDiagnostic(`[MCP] config read failed, falling back to daemon: ${String(err)}`);
-		}
-
-		// 若配置文件中未找到任何 server，尝试从常驻运行中的 daemon 获取运行时列表进行 fallback 兜底
-		if (servers.length === 0) {
-			this.requestMcp(
-				'opencode.listMcpServers',
-				workspaceRoot ? { directory: workspaceRoot } : {},
-				(payload) => {
-					const daemonServers = payload && Array.isArray(payload.servers) ? payload.servers : [];
-					if (daemonServers.length > 0) {
-						logDiagnostic(`[MCP] get_mcp_servers loaded ${daemonServers.length} servers from daemon fallback`);
-						this.callJavaScript('updateMcpServers', JSON.stringify(daemonServers));
+		const configMap = this.configService.getServerMap(workspaceRoot);
+		this.requestMcp(
+			'opencode.getMcpStatus',
+			workspaceRoot ? { directory: workspaceRoot } : {},
+			(payload) => {
+				const raw = payload && Array.isArray(payload.statuses) ? payload.statuses : [];
+				const statuses: McpStatusItem[] = raw.map((s) => {
+					const item = s as Record<string, unknown>;
+					const name = typeof item?.name === 'string' ? item.name : '';
+					if (!name) {
+						return null;
 					}
-				},
-				() => {
-					// fallback 失败无需再次调用，已在上面推过 []
-				},
-			);
-		}
+					return {
+						name,
+						status: mapMcpStatus(item.status),
+						error: typeof item.error === 'string' ? item.error : undefined,
+					} as McpStatusItem;
+				}).filter((s): s is McpStatusItem => s !== null);
+
+				const servers: McpServerEntry[] = statuses.map((st) => {
+					const cfg = configMap.get(st.name);
+					return {
+						id: st.name,
+						name: st.name,
+						server: cfg?.server ?? { type: 'local' },
+						enabled: st.status !== 'disabled',
+					};
+				});
+
+				logDiagnostic(`[MCP] get_mcp_servers from runtime count=${servers.length} (workspace: ${workspaceRoot ?? 'none'})`);
+				this.callJavaScript('updateMcpServers', JSON.stringify(servers));
+				this.callJavaScript('updateMcpServerStatus', JSON.stringify(statuses));
+				this.pushPendingRestart();
+			},
+			() => {
+				// 运行态以 opencode 为唯一真实数据源：查询失败时返回空，不再用配置文件伪装运行态
+				logDiagnostic('[MCP] runtime query failed; returning empty list');
+				this.callJavaScript('updateMcpServers', JSON.stringify([]));
+				this.callJavaScript('updateMcpServerStatus', JSON.stringify([]));
+				this.pushPendingRestart();
+			},
+		);
 	}
 
 	private handleGetStatus(): void {
@@ -216,12 +239,13 @@ export class McpServerHandler extends BaseMessageHandler {
 		}
 		try {
 			this.configService.upsertServer(entry);
-			logDiagnostic(`[MCP] ${type} saved id=${entry.id} enabled=${entry.enabled ?? true}`);
+			this.pendingChanges.set(entry.id, type === 'add_mcp_server' ? 'added' : 'modified');
+			logDiagnostic(`[MCP] ${type} saved id=${entry.id} enabled=${entry.enabled ?? true} (pending restart)`);
 		} catch (err) {
 			logDiagnostic(`[MCP] ${type} failed id=${entry.id}: ${String(err)}`);
 			return;
 		}
-		this.pushServerList();
+		this.pushPendingRestart();
 	}
 
 	private handleDelete(content: string): void {
@@ -232,12 +256,15 @@ export class McpServerHandler extends BaseMessageHandler {
 		}
 		try {
 			const removed = this.configService.deleteServer(id);
-			logDiagnostic(`[MCP] delete_mcp_server id=${id} removed=${removed}`);
+			if (removed) {
+				this.pendingChanges.set(id, 'deleted');
+			}
+			logDiagnostic(`[MCP] delete_mcp_server id=${id} removed=${removed} (pending restart)`);
 		} catch (err) {
 			logDiagnostic(`[MCP] delete_mcp_server failed id=${id}: ${String(err)}`);
 			return;
 		}
-		this.pushServerList();
+		this.pushPendingRestart();
 	}
 
 	private handleToggle(content: string): void {
@@ -247,24 +274,138 @@ export class McpServerHandler extends BaseMessageHandler {
 			return;
 		}
 		const enabled = entry.enabled !== false;
+		const workspaceRoot = this.context.resolveEffectiveWorkingDirectory() ?? undefined;
 		try {
 			this.configService.setEnabled(entry.id, enabled);
-			logDiagnostic(`[MCP] toggle_mcp_server id=${entry.id} enabled=${enabled}`);
 		} catch (err) {
-			logDiagnostic(`[MCP] toggle_mcp_server failed id=${entry.id}: ${String(err)}`);
-			return;
+			logDiagnostic(`[MCP] toggle_mcp_server config persist failed id=${entry.id}: ${String(err)}`);
 		}
-		this.pushServerList();
+		const method = enabled ? 'opencode.connectMcpServer' : 'opencode.disconnectMcpServer';
+		const params: Record<string, unknown> = { name: entry.id };
+		if (workspaceRoot) {
+			params.directory = workspaceRoot;
+		}
+		this.requestMcp(
+			method,
+			params,
+			() => {
+				logDiagnostic(`[MCP] ${method} ok id=${entry.id}`);
+				this.handleGetStatus();
+			},
+			() => {
+				logDiagnostic(`[MCP] ${method} failed id=${entry.id}`);
+				this.handleGetStatus();
+			},
+		);
 	}
 
-	/** 写操作后回推最新列表，让设置页立刻反映结果。 */
-	private pushServerList(): void {
-		try {
-			const workspaceRoot = this.context.resolveEffectiveWorkingDirectory() ?? undefined;
-			this.callJavaScript('updateMcpServers', JSON.stringify(this.configService.listServers(workspaceRoot)));
-		} catch (err) {
-			logDiagnostic(`[MCP] push server list failed: ${String(err)}`);
+	private handleRestartForMcp(): void {
+		const daemon = this.context.getDaemon();
+		if (!daemon) {
+			this.callJavaScript('updateMcpPendingRestart', JSON.stringify({
+				pending: this.pendingChanges.size > 0,
+				restarting: false,
+				error: 'Daemon unavailable',
+				changes: Object.fromEntries(this.pendingChanges),
+			}));
+			return;
 		}
+		logDiagnostic('[MCP] restarting OpenCode daemon to apply MCP config changes');
+		daemon.stop();
+		void daemon.start().then((started) => {
+			if (!started) {
+				this.callJavaScript('updateMcpPendingRestart', JSON.stringify({
+					pending: this.pendingChanges.size > 0,
+					restarting: false,
+					error: 'Daemon failed to restart',
+					changes: Object.fromEntries(this.pendingChanges),
+				}));
+				return;
+			}
+			// daemon.start() returns before `opencode serve` finishes booting and connecting MCP servers.
+			// Poll runtime MCP status briefly so the list doesn't flash empty right after restart.
+			this.pollMcpAfterRestart(1, 6);
+		});
+	}
+
+	private pollMcpAfterRestart(attempt: number, maxAttempts: number): void {
+		const workspaceRoot = this.context.resolveEffectiveWorkingDirectory() ?? undefined;
+		const configMap = this.configService.getServerMap(workspaceRoot);
+		const delayMs = attempt === 1 ? 600 : 1000;
+
+		setTimeout(() => {
+			this.requestMcp(
+				'opencode.getMcpStatus',
+				workspaceRoot ? { directory: workspaceRoot } : {},
+				(payload) => {
+					const raw = payload && Array.isArray(payload.statuses) ? payload.statuses : [];
+					const statuses: McpStatusItem[] = raw.map((s) => {
+						const item = s as Record<string, unknown>;
+						const name = typeof item?.name === 'string' ? item.name : '';
+						if (!name) {
+							return null;
+						}
+						return {
+							name,
+							status: mapMcpStatus(item.status),
+							error: typeof item.error === 'string' ? item.error : undefined,
+						} as McpStatusItem;
+					}).filter((s): s is McpStatusItem => s !== null);
+
+					// Retry if runtime list is still empty while configured servers exist and attempts remain
+					if (statuses.length === 0 && configMap.size > 0 && attempt < maxAttempts) {
+						logDiagnostic(`[MCP] restart poll ${attempt}/${maxAttempts}: runtime empty, retrying...`);
+						this.pollMcpAfterRestart(attempt + 1, maxAttempts);
+						return;
+					}
+
+					const servers: McpServerEntry[] = statuses.map((st) => {
+						const cfg = configMap.get(st.name);
+						return {
+							id: st.name,
+							name: st.name,
+							server: cfg?.server ?? { type: 'local' },
+							enabled: st.status !== 'disabled',
+						};
+					});
+
+					this.pendingChanges.clear();
+					logDiagnostic(`[MCP] restart ready after poll ${attempt}/${maxAttempts}: runtime count=${servers.length}`);
+					this.callJavaScript('updateMcpServers', JSON.stringify(servers));
+					this.callJavaScript('updateMcpServerStatus', JSON.stringify(statuses));
+					this.callJavaScript('updateMcpPendingRestart', JSON.stringify({
+						pending: false,
+						restarting: false,
+						restarted: true,
+						changes: {},
+					}));
+				},
+				() => {
+					if (attempt < maxAttempts) {
+						logDiagnostic(`[MCP] restart poll ${attempt}/${maxAttempts}: request failed, retrying...`);
+						this.pollMcpAfterRestart(attempt + 1, maxAttempts);
+						return;
+					}
+					this.pendingChanges.clear();
+					this.callJavaScript('updateMcpServers', JSON.stringify([]));
+					this.callJavaScript('updateMcpServerStatus', JSON.stringify([]));
+					this.callJavaScript('updateMcpPendingRestart', JSON.stringify({
+						pending: false,
+						restarting: false,
+						restarted: true,
+						changes: {},
+					}));
+				},
+			);
+		}, delayMs);
+	}
+
+	private pushPendingRestart(): void {
+		this.callJavaScript('updateMcpPendingRestart', JSON.stringify({
+			pending: this.pendingChanges.size > 0,
+			restarting: false,
+			changes: Object.fromEntries(this.pendingChanges),
+		}));
 	}
 
 	private requestMcp(

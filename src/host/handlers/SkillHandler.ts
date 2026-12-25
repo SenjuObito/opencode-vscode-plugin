@@ -19,6 +19,8 @@ import type { SkillScope } from '../services/SkillService';
 const SUPPORTED_TYPES = ['get_all_skills', 'import_skill', 'delete_skill', 'toggle_skill', 'open_skill'];
 
 export class SkillHandler extends BaseMessageHandler {
+	private refreshTimers: NodeJS.Timeout[] = [];
+
 	constructor(context: HandlerContext) {
 		super(context);
 	}
@@ -52,14 +54,112 @@ export class SkillHandler extends BaseMessageHandler {
 	// ── get_all_skills ────────────────────────────────────────────────────
 
 	private async handleGetAllSkills(): Promise<void> {
-		try {
-			const workspaceRoot = this.context.resolveEffectiveWorkingDirectory();
-			const config = await SkillService.getAllSkills(workspaceRoot);
-			this.callJavaScript('updateSkills', JSON.stringify(config));
-		} catch (err) {
-			console.error('[SkillHandler] get_all_skills failed:', err);
-			this.callJavaScript('updateSkills', JSON.stringify({ global: {}, local: {}, user: {}, repo: {} }));
+		const workspaceRoot = this.context.resolveEffectiveWorkingDirectory();
+		const daemon = this.context.getDaemon();
+		if (!daemon) {
+			this.callJavaScript('updateSkills', JSON.stringify({ global: {}, local: {}, builtin: {}, user: {}, repo: {} }));
+			return;
 		}
+		const chunks: string[] = [];
+		const params: Record<string, unknown> = {};
+		if (workspaceRoot) {
+			params.directory = workspaceRoot;
+		}
+		void daemon.request('opencode.listSkills', params, {
+			onLine: (line) => chunks.push(line),
+			onError: () => {
+				this.callJavaScript('updateSkills', JSON.stringify({ global: {}, local: {}, builtin: {}, user: {}, repo: {} }));
+			},
+			onComplete: (success) => {
+				if (!success) {
+					this.callJavaScript('updateSkills', JSON.stringify({ global: {}, local: {}, builtin: {}, user: {}, repo: {} }));
+					return;
+				}
+				const payload = extractJsonObject(chunks.join('\n'));
+				const rawSkills = payload && Array.isArray(payload.skills) ? payload.skills : [];
+				const globalMap: Record<string, Record<string, unknown>> = {};
+				const localMap: Record<string, Record<string, unknown>> = {};
+				const builtinMap: Record<string, Record<string, unknown>> = {};
+
+				const normalizedWs = workspaceRoot ? workspaceRoot.replace(/\/+$/, '') : '';
+				for (const item of rawSkills) {
+					if (!item || typeof item !== 'object') {
+						continue;
+					}
+					const rec = item as Record<string, unknown>;
+					const skillId = typeof rec.id === 'string' && rec.id.trim() !== ''
+						? rec.id.trim()
+						: (typeof rec.name === 'string' ? rec.name.trim() : '');
+					if (!skillId) {
+						continue;
+					}
+					const name = typeof rec.name === 'string' && rec.name.trim() !== '' ? rec.name.trim() : skillId;
+					const description = typeof rec.description === 'string' ? rec.description : '';
+					const rawPath = typeof rec.path === 'string' ? rec.path : '';
+					const isBuiltin = rawPath.startsWith('skill://');
+					// opencode v2 `/api/skill` returns `.../dir/SKILL.md`; normalize to the skill directory
+					// so toggle/delete move or remove the entire directory instead of only SKILL.md.
+					const skillPath = isBuiltin ? rawPath : normalizeSkillTargetPath(rawPath);
+					const isLocal = !isBuiltin && normalizedWs !== '' && skillPath.startsWith(normalizedWs);
+					const scope = isBuiltin ? 'builtin' : (isLocal ? 'local' : 'global');
+					const id = `${scope}-${skillId}`;
+					const entry = {
+						id,
+						skillId,
+						name,
+						type: skillPath.endsWith('.md') ? 'file' : 'directory',
+						scope,
+						path: skillPath,
+						enabled: true,
+						readonly: isBuiltin,
+						description,
+					};
+					if (isBuiltin) {
+						builtinMap[id] = entry;
+					} else if (isLocal) {
+						localMap[id] = entry;
+					} else {
+						globalMap[id] = entry;
+					}
+				}
+
+				// Merge plugin-managed disabled skills (`skills-disabled/`) so users can toggle them back on.
+				void SkillService.getAllSkills(workspaceRoot).then((diskConfig) => {
+					for (const s of Object.values(diskConfig.global ?? {})) {
+						if (!s.enabled && !globalMap[s.id] && !Object.values(globalMap).some((x) => x.skillId === s.skillId)) {
+							globalMap[s.id] = { ...s, readonly: false };
+						}
+					}
+					for (const s of Object.values(diskConfig.local ?? {})) {
+						if (!s.enabled && !localMap[s.id] && !Object.values(localMap).some((x) => x.skillId === s.skillId)) {
+							localMap[s.id] = { ...s, readonly: false };
+						}
+					}
+				}).finally(() => {
+					this.callJavaScript('updateSkills', JSON.stringify({
+						global: globalMap,
+						local: localMap,
+						builtin: builtinMap,
+						user: {},
+						repo: {},
+					}));
+				});
+			},
+		});
+	}
+
+	private scheduleSkillRefresh(): void {
+		for (const timer of this.refreshTimers) {
+			clearTimeout(timer);
+		}
+		this.refreshTimers = [
+			setTimeout(() => {
+				void this.handleGetAllSkills();
+			}, 900),
+			setTimeout(() => {
+				void this.handleGetAllSkills();
+			}, 2500),
+		];
 	}
 
 	// ── import_skill ──────────────────────────────────────────────────────
@@ -96,9 +196,9 @@ export class SkillHandler extends BaseMessageHandler {
 			const result = await SkillService.importSkills(sourcePaths, scope, workspaceRoot);
 			this.callJavaScript('skillImportResult', JSON.stringify(result));
 
-			// Refresh skill list after import
+			// Refresh skill list after import (give OpenCode watcher a moment to emit skill.updated)
 			if (result.count > 0) {
-				await this.handleGetAllSkills();
+				this.scheduleSkillRefresh();
 			}
 		} catch (err) {
 			console.error('[SkillHandler] import_skill failed:', err);
@@ -170,12 +270,13 @@ export class SkillHandler extends BaseMessageHandler {
 
 		try {
 			const workspaceRoot = this.context.resolveEffectiveWorkingDirectory();
-			const result = await SkillService.deleteSkill(skillId, scope, enabled, workspaceRoot, skillPath);
+			const targetPath = skillPath ? normalizeSkillTargetPath(skillPath) : null;
+			const result = await SkillService.deleteSkill(skillId, scope, enabled, workspaceRoot, targetPath);
 			this.callJavaScript('skillDeleteResult', JSON.stringify(result));
 
-			// Refresh skill list after deletion
+			// Refresh skill list after deletion (give OpenCode watcher a moment to emit skill.updated)
 			if (result.success) {
-				await this.handleGetAllSkills();
+				this.scheduleSkillRefresh();
 			}
 		} catch (err) {
 			console.error('[SkillHandler] delete_skill failed:', err);
@@ -229,7 +330,8 @@ export class SkillHandler extends BaseMessageHandler {
 
 		try {
 			const workspaceRoot = this.context.resolveEffectiveWorkingDirectory();
-			const result = await SkillService.toggleSkill(skillId, scope, currentEnabled, workspaceRoot, skillPath);
+			const targetPath = skillPath ? normalizeSkillTargetPath(skillPath) : null;
+			const result = await SkillService.toggleSkill(skillId, scope, currentEnabled, workspaceRoot, targetPath);
 			this.callJavaScript('skillToggleResult', JSON.stringify({
 				...result,
 				skillId,
@@ -237,9 +339,9 @@ export class SkillHandler extends BaseMessageHandler {
 				enabled: !currentEnabled,
 			}));
 
-			// Refresh skill list after toggle
+			// Refresh skill list after toggle (give OpenCode watcher a moment to emit skill.updated)
 			if (result.success) {
-				await this.handleGetAllSkills();
+				this.scheduleSkillRefresh();
 			}
 		} catch (err) {
 			console.error('[SkillHandler] toggle_skill failed:', err);
@@ -274,4 +376,30 @@ export class SkillHandler extends BaseMessageHandler {
 			vscode.window.showWarningMessage(`Skill file not found: ${path}`);
 		}
 	}
+}
+
+function normalizeSkillTargetPath(rawPath: string): string {
+	return rawPath.replace(/\/SKILL\.md$/i, '');
+}
+
+function extractJsonObject(raw: string): Record<string, unknown> | null {
+	if (!raw || raw.trim() === '') {
+		return null;
+	}
+	const lines = raw.split(/\r?\n/);
+	for (let i = lines.length - 1; i >= 0; i--) {
+		const line = lines[i].trim();
+		if (!line.startsWith('{') || !line.endsWith('}')) {
+			continue;
+		}
+		try {
+			const obj = JSON.parse(line) as Record<string, unknown>;
+			if (obj && (obj.skills !== undefined || obj.success !== undefined)) {
+				return obj;
+			}
+		} catch {
+			// skip non-JSON lines
+		}
+	}
+	return null;
 }

@@ -3,7 +3,7 @@
  * Unified for opencode
  */
 
-import { useState, useRef, useMemo, useCallback } from 'react';
+import { useState, useRef, useMemo, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { McpServer, McpPreset } from '../../types/mcp';
 import { sendToJava } from '../../utils/bridge';
@@ -13,7 +13,6 @@ import { McpMarketplaceDialog } from './McpMarketplaceDialog';
 import { McpImportDialog } from './McpImportDialog';
 import { McpHelpDialog } from './McpHelpDialog';
 import { McpConfirmDialog } from './McpConfirmDialog';
-import { McpLogDialog } from './McpLogDialog';
 import { ToastContainer, type ToastMessage } from '../Toast';
 import { copyToClipboard } from '../../utils/copyUtils';
 
@@ -52,10 +51,6 @@ function McpProviderPanel({ currentProvider: _currentProvider }: { currentProvid
   // Get provider-specific cache keys
   const cacheKeys = useMemo(() => getCacheKeys(), []);
 
-  // Dropdown menu state
-  const [showDropdown, setShowDropdown] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-
   // Tool tooltip popup state
   const [hoveredTool, setHoveredTool] = useState<{ serverId: string; tool: McpTool; position: { x: number; y: number } } | null>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
@@ -67,15 +62,17 @@ function McpProviderPanel({ currentProvider: _currentProvider }: { currentProvid
   const [showImportDialog, setShowImportDialog] = useState(false);
   const [showHelpDialog, setShowHelpDialog] = useState(false);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
-  const [showLogDialog, setShowLogDialog] = useState(false);
   const [editingServer, setEditingServer] = useState<McpServer | null>(null);
   const [deletingServer, setDeletingServer] = useState<McpServer | null>(null);
 
+  // Pending restart state from host after config mutations (add/update/delete)
+  const [pendingRestart, setPendingRestart] = useState(false);
+  const [restartingOpenCode, setRestartingOpenCode] = useState(false);
+  const [justRestarted, setJustRestarted] = useState(false);
+  const [pendingChanges, setPendingChanges] = useState<Record<string, 'added' | 'modified' | 'deleted'>>({});
+
   // Toast state management
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
-
-  // Refresh logs state
-  const [refreshLogs, setRefreshLogs] = useState<RefreshLog[]>([]);
 
   // Toast helper functions
   const addToast = useCallback((message: string, type: ToastMessage['type'] = 'info') => {
@@ -87,33 +84,15 @@ function McpProviderPanel({ currentProvider: _currentProvider }: { currentProvid
     setToasts((prev) => prev.filter((toast) => toast.id !== id));
   }, []);
 
-  // Log helper functions
+  // Log helper callback (kept as no-op to preserve hook contract after removing log UI)
   const addLog = useCallback((
-    message: string,
-    type: RefreshLog['type'] = 'info',
-    details?: string,
-    serverName?: string,
-    requestInfo?: string,
-    errorReason?: string
-  ) => {
-    const id = `log-${Date.now()}-${Math.random()}`;
-    const log: RefreshLog = {
-      id,
-      timestamp: new Date(),
-      type,
-      message,
-      details,
-      serverName,
-      requestInfo,
-      errorReason
-    };
-    setRefreshLogs((prev) => [...prev, log].slice(-100));
-  }, []);
-
-  const clearLogs = useCallback(() => {
-    setRefreshLogs([]);
-    addLog(t('mcp.logs.cleared'), 'info');
-  }, [addLog, t]);
+    _message: string,
+    _type: RefreshLog['type'] = 'info',
+    _details?: string,
+    _serverName?: string,
+    _requestInfo?: string,
+    _errorReason?: string
+  ) => {}, []);
 
   // Use server data hook
   const {
@@ -160,30 +139,63 @@ function McpProviderPanel({ currentProvider: _currentProvider }: { currentProvid
     onLog: addLog,
   });
 
+  // Listen for host-pushed pending restart state
+  useEffect(() => {
+    const win = window as unknown as Record<string, unknown>;
+    const prev = win.updateMcpPendingRestart;
+    win.updateMcpPendingRestart = (raw: string | Record<string, unknown>) => {
+      try {
+        const data = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        if (!data || typeof data !== 'object') return;
+        const obj = data as Record<string, unknown>;
+        setPendingRestart(Boolean(obj.pending));
+        setRestartingOpenCode(Boolean(obj.restarting));
+        if (obj.restarted === true) {
+          setJustRestarted(true);
+          addToast(t('mcp.restartedSuccess', { defaultValue: '已重启 OpenCode 并刷新 MCP 列表' }), 'success');
+        }
+        if (typeof obj.error === 'string' && obj.error) {
+          addToast(obj.error, 'error');
+        }
+        if (obj.changes && typeof obj.changes === 'object' && !Array.isArray(obj.changes)) {
+          setPendingChanges(obj.changes as Record<string, 'added' | 'modified' | 'deleted'>);
+        }
+      } catch {
+        // ignore malformed payload
+      }
+    };
+    return () => {
+      if (prev !== undefined) {
+        win.updateMcpPendingRestart = prev;
+      } else {
+        delete win.updateMcpPendingRestart;
+      }
+    };
+  }, [addToast, t]);
+
+  const handleRestartOpenCode = useCallback(() => {
+    if (restartingOpenCode) return;
+    setRestartingOpenCode(true);
+    setJustRestarted(false);
+    sendToJava(`restart_opencode_for_${messagePrefix}mcp`, {});
+  }, [restartingOpenCode, messagePrefix]);
+
   // Toggle server expand/collapse
   const toggleExpand = useCallback((serverId: string) => {
-    const server = servers.find(s => s.id === serverId);
     const isExpanding = !expandedServers.has(serverId);
-
     if (isExpanding) {
       setExpandedServers(new Set([serverId]));
-      // Save last expanded server ID to cache
       try {
         localStorage.setItem(cacheKeys.LAST_SERVER_ID, serverId);
-      } catch (e) {
+      } catch {
         // ignore
-      }
-
-      // Automatically load tool list when expanded.
-      if (server && !serverTools[serverId]) {
-        loadServerTools(server, false);
       }
     } else {
       const newExpanded = new Set(expandedServers);
       newExpanded.delete(serverId);
       setExpandedServers(newExpanded);
     }
-  }, [servers, expandedServers, serverTools, cacheKeys, setExpandedServers, loadServerTools]);
+  }, [expandedServers, cacheKeys, setExpandedServers]);
 
   // Edit server
   const handleEdit = useCallback((server: McpServer) => {
@@ -219,20 +231,17 @@ function McpProviderPanel({ currentProvider: _currentProvider }: { currentProvid
 
   // Add server manually
   const handleAddManual = useCallback(() => {
-    setShowDropdown(false);
     setEditingServer(null);
     setShowServerDialog(true);
   }, []);
 
   // Add server from marketplace
   const handleAddFromMarket = useCallback(() => {
-    setShowDropdown(false);
     setShowMarketplaceDialog(true);
   }, []);
 
   // Import servers from a GitHub Copilot configuration
   const handleImportFromCopilot = useCallback(() => {
-    setShowDropdown(false);
     setShowImportDialog(true);
   }, []);
 
@@ -338,104 +347,179 @@ function McpProviderPanel({ currentProvider: _currentProvider }: { currentProvid
     }
   }, []);
 
+  const connectedCount = useMemo(
+    () => servers.filter((s) => serverStatus.get(s.id)?.status === 'connected').length,
+    [servers, serverStatus],
+  );
+
   return (
     <div className="mcp-settings-section">
-      {/* Header */}
-      <div className="mcp-header">
-        <div className="header-left">
-          <span className="header-title">{t('mcp.title')}</span>
+      {/* Clean single-line toolbar (no duplicate title) */}
+      <div className="mcp-v2-header">
+        <div className="mcp-v2-status-summary">
+          <span className="mcp-v2-status-dot-accent" />
+          <span className="mcp-v2-status-text">
+            <strong>{connectedCount}</strong> / {servers.length} {t('mcp.connected', { defaultValue: '已连接' })}
+          </span>
           <button
-            className="help-btn"
+            type="button"
+            className="mcp-v2-info-btn"
             onClick={() => setShowHelpDialog(true)}
             title={t('mcp.whatIsMcp')}
+            aria-label={t('common.help', { defaultValue: '帮助' })}
           >
-            <span className="codicon codicon-question"></span>
+            <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="16" x2="12" y2="12" />
+              <line x1="12" y1="8" x2="12.01" y2="8" />
+            </svg>
           </button>
         </div>
-        <div className="header-right">
+        <div className="mcp-v2-toolbar">
           <button
-            className="log-btn"
-            onClick={() => setShowLogDialog(true)}
-            title={t('mcp.logs.title')}
+            type="button"
+            className="mcp-v2-ghost-btn"
+            onClick={() => setShowPresetDialog(true)}
+            title={t('mcp.preset', { defaultValue: '从内置模板快速添加' })}
           >
-            <span className="codicon codicon-output"></span>
-            {refreshLogs.length > 0 && (
-              <span className="log-badge">{refreshLogs.length}</span>
-            )}
+            <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="14" width="7" height="7" rx="1" />
+              <rect x="3" y="14" width="7" height="7" rx="1" />
+            </svg>
+            <span>{t('mcp.presetShort', { defaultValue: '预设' })}</span>
           </button>
           <button
-            className="refresh-btn"
+            type="button"
+            className="mcp-v2-ghost-btn"
+            onClick={handleImportFromCopilot}
+            title={t('mcp.import.menuLabel')}
+          >
+            <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            <span>{t('common.import', { defaultValue: '导入' })}</span>
+          </button>
+          <button
+            type="button"
+            className="mcp-v2-ghost-btn"
+            onClick={handleAddFromMarket}
+            title={t('mcp.addFromMarket')}
+          >
+            <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <path d="M16 10a4 4 0 0 1-8 0" />
+            </svg>
+            <span>{t('mcp.market.title', { defaultValue: '市场' })}</span>
+          </button>
+          <span className="mcp-v2-divider" />
+          <button
+            type="button"
+            className="mcp-v2-icon-btn"
             onClick={handleRefresh}
             disabled={loading || statusLoading}
             title={t('mcp.refreshStatus')}
+            aria-label={t('common.refresh', { defaultValue: '刷新' })}
           >
-            <span className={`codicon codicon-sync ${loading || statusLoading ? 'spinning' : ''}`}></span>
+            <svg className={loading || statusLoading ? 'mcp-v2-spin' : ''} width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <polyline points="21 3 21 9 15 9" />
+            </svg>
           </button>
-          <div className="add-dropdown" ref={dropdownRef}>
-            <button className="add-btn" onClick={() => setShowDropdown(!showDropdown)}>
-              <span className="codicon codicon-add"></span>
-              {t('mcp.add')}
-              <span className="codicon codicon-chevron-down"></span>
-            </button>
-            {showDropdown && (
-              <div className="dropdown-menu">
-                <div className="dropdown-item" onClick={handleAddManual}>
-                  <span className="codicon codicon-json"></span>
-                  {t('mcp.manualConfig')}
-                </div>
-                <div className="dropdown-item" onClick={handleAddFromMarket}>
-                  <span className="codicon codicon-extensions"></span>
-                  {t('mcp.addFromMarket')}
-                </div>
-                <div className="dropdown-item" onClick={handleImportFromCopilot}>
-                  <span className="codicon codicon-github"></span>
-                  {t('mcp.import.menuLabel')}
-                </div>
-              </div>
-            )}
-          </div>
+          <button
+            type="button"
+            className="mcp-v2-btn mcp-v2-btn--primary"
+            onClick={handleAddManual}
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            <span>{t('mcp.add')}</span>
+          </button>
         </div>
       </div>
 
-      {/* Vertical layout: server list | refresh logs */}
+      {/* Subtle restart banner shown after config add/update/delete */}
+      {pendingRestart && (
+        <div className="mcp-v2-restart-banner">
+          <div className="mcp-v2-restart-text">
+            <span className="mcp-v2-status-dot-accent" />
+            <span>{t('mcp.pendingRestartHint', { defaultValue: '配置已变更，重启 OpenCode 后生效' })}</span>
+          </div>
+          <button
+            type="button"
+            className="mcp-v2-btn mcp-v2-btn--primary"
+            onClick={handleRestartOpenCode}
+            disabled={restartingOpenCode}
+          >
+            <svg className={restartingOpenCode ? 'mcp-v2-spin' : ''} width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <polyline points="21 3 21 9 15 9" />
+            </svg>
+            <span>
+              {restartingOpenCode
+                ? t('mcp.restarting', { defaultValue: '重启中…' })
+                : t('mcp.restartOpenCode', { defaultValue: '重启 OpenCode' })}
+            </span>
+          </button>
+        </div>
+      )}
+
+      {!pendingRestart && justRestarted && (
+        <div className="mcp-v2-restarted-banner">
+          <span>{t('mcp.restartedSuccess', { defaultValue: '已重启 OpenCode 并刷新 MCP 列表' })}</span>
+          <button
+            type="button"
+            className="mcp-v2-ghost-btn"
+            onClick={() => setJustRestarted(false)}
+          >
+            {t('common.close', { defaultValue: '关闭' })}
+          </button>
+        </div>
+      )}
+
       <div className="mcp-panels-container">
-        {/* Top panel: server list */}
         <div className="mcp-server-panel">
           {!loading || servers.length > 0 ? (
-            <div className="server-list">
-              {servers.map(server => (
-                <ServerCard
-                  key={server.id}
-                  server={server}
-                  isExpanded={expandedServers.has(server.id)}
-                  serverStatus={serverStatus}
-                  refreshState={serverRefreshStates[server.id]}
-                  toolsInfo={serverTools[server.id]}
-                  t={t}
-                  onToggleExpand={() => toggleExpand(server.id)}
-                  onToggleServer={(enabled) => handleToggleServer(server, enabled)}
-                  onEdit={() => handleEdit(server)}
-                  onDelete={() => handleDelete(server)}
-                  onCopy={() => handleCopyConfig(server)}
-                  onRefresh={() => handleRefreshSingleServer(server)}
-                  onLoadTools={(forceRefresh) => loadServerTools(server, forceRefresh)}
-                  onCopyUrl={handleCopyUrl}
-                  onToolHover={(tool, position) => handleToolHover(tool, position, server.id)}
-                />
-              ))}
-
-              {/* Empty state */}
-              {servers.length === 0 && !loading && (
-                <div className="empty-state">
-                  <span className="codicon codicon-server"></span>
-                  <p>{t('mcp.noServers')}</p>
-                  <p className="hint">{t('mcp.addServerHint')}</p>
-                </div>
-              )}
-            </div>
+            servers.length > 0 ? (
+              <div className="mcp-v2-group">
+                {servers.map((server, idx) => (
+                  <ServerCard
+                    key={server.id}
+                    server={server}
+                    isFirst={idx === 0}
+                    isExpanded={expandedServers.has(server.id)}
+                    serverStatus={serverStatus}
+                    refreshState={serverRefreshStates[server.id]}
+                    toolsInfo={serverTools[server.id]}
+                    pendingKind={pendingChanges[server.id]}
+                    t={t}
+                    onToggleExpand={() => toggleExpand(server.id)}
+                    onToggleServer={(enabled) => handleToggleServer(server, enabled)}
+                    onEdit={() => handleEdit(server)}
+                    onDelete={() => handleDelete(server)}
+                    onCopy={() => handleCopyConfig(server)}
+                    onRefresh={() => handleRefreshSingleServer(server)}
+                    onLoadTools={(forceRefresh) => loadServerTools(server, forceRefresh)}
+                    onCopyUrl={handleCopyUrl}
+                    onToolHover={(tool, position) => handleToolHover(tool, position, server.id)}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="empty-state">
+                <span className="codicon codicon-server"></span>
+                <p>{t('mcp.noServers')}</p>
+                <p className="hint">{t('mcp.addServerHint')}</p>
+              </div>
+            )
           ) : null}
 
-          {/* Loading state */}
           {loading && servers.length === 0 && (
             <div className="loading-state">
               <span className="codicon codicon-loading codicon-modifier-spin"></span>
@@ -493,20 +577,6 @@ function McpProviderPanel({ currentProvider: _currentProvider }: { currentProvid
           cancelText={t('mcp.cancel')}
           onConfirm={confirmDelete}
           onCancel={cancelDelete}
-        />
-      )}
-
-      {showLogDialog && (
-        <McpLogDialog
-          logs={refreshLogs.map(log => ({
-            id: log.id,
-            timestamp: log.timestamp,
-            serverName: log.serverName || '',
-            level: log.type === 'warning' ? 'warn' : log.type,
-            message: log.message
-          }))}
-          onClose={() => setShowLogDialog(false)}
-          onClear={clearLogs}
         />
       )}
 

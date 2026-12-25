@@ -9,8 +9,36 @@ import {
 import { useDropdownPosition } from '../../../hooks/useDropdownPosition';
 import { controlKeySymbol } from '../../../utils/platform';
 
+function effortBarsLevel(effort: ReasoningEffort): number {
+  const id = String(effort).toLowerCase();
+  if (id === 'max' || id === 'xhigh') return 3;
+  if (id === 'high') return 2;
+  if (id === 'medium' || id === 'default') return 1;
+  return 0;
+}
+
+function EffortSignalIcon({ level }: { level: ReasoningEffort }) {
+  const idx = effortBarsLevel(level);
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="#60a5fa"
+      strokeWidth="2.3"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <path d="M5 18v-3" opacity="1" />
+      <path d="M10 18v-6" opacity={idx >= 1 ? 1 : 0.24} />
+      <path d="M15 18v-9" opacity={idx >= 2 ? 1 : 0.24} />
+      <path d="M20 18V6" opacity={idx >= 3 ? 1 : 0.24} />
+    </svg>
+  );
+}
+
 const RELATIVE_INLINE_BLOCK_STYLE: React.CSSProperties = { position: 'relative', display: 'inline-block' };
-const CHEVRON_ICON_STYLE: React.CSSProperties = { fontSize: '10px', marginLeft: '2px' };
 const DROPDOWN_STYLE: React.CSSProperties = {
   position: 'absolute',
   bottom: '100%',
@@ -189,9 +217,10 @@ export const ReasoningSelect = ({ value, onChange, disabled, selectedModel, curr
         disabled={disabled}
         title={t('reasoning.title', { defaultValue: 'Select reasoning depth' })}
       >
-        <span className="codicon codicon-lightbulb" />
+        <span className="selector-icon-box">
+          <EffortSignalIcon level={currentLevel.id} />
+        </span>
         <span className="selector-button-text">{getReasoningText(currentLevel.id, 'label')}</span>
-        <span className={`codicon codicon-chevron-${isOpen ? 'up' : 'down'}`} style={CHEVRON_ICON_STYLE} />
       </button>
 
       {isOpen && (
@@ -218,7 +247,9 @@ export const ReasoningSelect = ({ value, onChange, disabled, selectedModel, curr
               onClick={() => handleSelect(level.id)}
               title={getReasoningText(level.id, 'description')}
             >
-              <span className={`codicon ${level.icon}`} />
+              <span className="selector-icon-box">
+                <EffortSignalIcon level={level.id} />
+              </span>
               <div style={LEVEL_INFO_STYLE}>
                 <div style={{ display: 'flex', alignItems: 'center' }}>
                   <span>{getReasoningText(level.id, 'label')}</span>

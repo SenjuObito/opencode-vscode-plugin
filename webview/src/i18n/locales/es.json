@@ -119,7 +119,6 @@
     "streamingConnected": "Entendiendo tu pregunta…",
     "showEarlierMessages": "Mostrar {{count}} mensajes anteriores",
     "showEarlierTurns": "Mostrar {{count}} turnos anteriores (quedan {{remaining}})",
-
     "showEarlierConversation": "Mostrar conversación anterior",
     "loadEarlierMessages": "Cargar {{count}} mensajes anteriores (quedan {{remaining}} de {{total}})",
     "loadingEarlierTurns": "Cargando turnos anteriores",
@@ -191,7 +190,15 @@
     "closeAllTabs": "Cerrar todas las pestañas",
     "tabBusy": "Generando",
     "tabWaiting": "Acción requerida",
-    "sendFailedNoTab": "Error al enviar: no hay pestaña activa"
+    "sendFailedNoTab": "Error al enviar: no hay pestaña activa",
+    "sessionRail": {
+      "title": "Sesiones",
+      "filterPlaceholder": "Filtrar sesiones…",
+      "empty": "Sin sesiones coincidentes",
+      "expand": "Expandir panel",
+      "collapse": "Contraer panel",
+      "running": "En ejecución"
+    }
   },
   "settings": {
     "title": "Configuración",
@@ -400,6 +407,14 @@
         "label": "Ruta de OpenCode",
         "placeholder": "p. ej. /usr/local/bin/opencode — dejar vacío para autodetección",
         "hint": "Binario de opencode personalizado y opcional, usado para iniciar el servicio de opencode. Déjelo vacío para buscar en PATH y en las ubicaciones de instalación predeterminadas (~/.opencode/bin). Surte efecto cuando el daemon se reinicia al guardar."
+      },
+      "sessionLayout": {
+        "label": "Diseño de sesiones",
+        "description": "Elige cómo mostrar y cambiar sesiones (panel vertical solo en la vista de chat)",
+        "default": "Predeterminado",
+        "defaultDesc": "Pestañas horizontales arriba con expansión al pasar el cursor",
+        "vertical": "Vertical",
+        "verticalDesc": "Panel lateral plegable a la izquierda en la vista de chat"
       }
     },
     "providers": "Gestión de proveedores",
@@ -723,7 +738,11 @@
       "summary": "{{installed}} / {{total}} instaladas",
       "moreComingSoon": "Pronto más compatibilidad",
       "copyPath": "Copiar ruta"
-    }
+    },
+    "contactTitle": "Contacto",
+    "contactDesc": "Sigue o contacta al autor en las siguientes plataformas",
+    "contactDouyin": "Douyin",
+    "contactXiaohongshu": "Xiaohongshu"
   },
   "history": {
     "title": "Historial de sesiones",

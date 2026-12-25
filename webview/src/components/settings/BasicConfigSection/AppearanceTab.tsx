@@ -2,7 +2,15 @@ import { useState, useRef, useEffect, useMemo } from 'react';
 import styles from './style.module.less';
 import { useTranslation } from 'react-i18next';
 import type { DiffThemeMode } from '../../../utils/diffTheme';
+import {
+  getUiPreferences,
+  updateUiPreferences,
+  SESSION_LAYOUT_CHANGED_EVENT,
+  type SessionLayout,
+  type SessionLayoutChangedDetail,
+} from '../../../utils/uiPreferences';
 import type { UiFontConfig, CodeFontConfig } from '../hooks/useSettingsBasicActions';
+import { SettingInfoIcon } from './SettingInfoIcon';
 
 // Preset colors (module-level constants to avoid recreating on each render)
 const DARK_PRESETS = [
@@ -87,38 +95,9 @@ const CODE_FONT_SELECT_ID = 'settings-code-font-select';
 const CODE_FONT_CUSTOM_PATH_ID = 'settings-code-font-custom-path';
 const FOLLOW_IDEA_LANGUAGE = '__follow_idea__';
 
-const NODE_PATH_SECTION_STYLE: React.CSSProperties = { marginTop: 12 };
-
 function getSwatchStyle(color: string): React.CSSProperties {
   return { backgroundColor: color };
 }
-
-const SunIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M12 17C14.7614 17 17 14.7614 17 12C17 9.23858 14.7614 7 12 7C9.23858 7 7 9.23858 7 12C7 14.7614 9.23858 17 12 17Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d="M12 1V3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d="M12 21V23" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d="M4.22 4.22L5.64 5.64" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d="M18.36 18.36L19.78 19.78" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d="M1 12H3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d="M21 12H23" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d="M4.22 19.78L5.64 18.36" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d="M18.36 5.64L19.78 4.22" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-  </svg>
-);
-
-const MoonIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-  </svg>
-);
-
-const SystemIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <rect x="2" y="3" width="20" height="14" rx="2" stroke="currentColor" strokeWidth="2"/>
-    <path d="M8 21h8M12 17v4" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-  </svg>
-);
 
 export interface AppearanceTabProps {
   theme: 'light' | 'dark' | 'system';
@@ -197,6 +176,23 @@ const AppearanceTab = ({
       ? FOLLOW_IDEA_LANGUAGE
       : (i18n.language || 'zh')
   ));
+  const [sessionLayout, setSessionLayout] = useState<SessionLayout>(() => getUiPreferences().sessionLayout);
+
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const detail = (event as CustomEvent<SessionLayoutChangedDetail>).detail;
+      if (detail?.layout === 'default' || detail?.layout === 'vertical') {
+        setSessionLayout(detail.layout);
+      }
+    };
+    window.addEventListener(SESSION_LAYOUT_CHANGED_EVENT, handler);
+    return () => window.removeEventListener(SESSION_LAYOUT_CHANGED_EVENT, handler);
+  }, []);
+
+  const handleSessionLayoutChange = (layout: SessionLayout) => {
+    setSessionLayout(layout);
+    updateUiPreferences({ sessionLayout: layout });
+  };
 
   useEffect(() => {
     setHexInput(chatBgColor || '');
@@ -279,10 +275,6 @@ const AppearanceTab = ({
     }
   };
 
-  const handleResetBgColor = () => {
-    onChatBgColorChange('');
-  };
-
   const handleUserMsgPresetClick = (color: string) => {
     if (color === defaultUserMsgColor) {
       onUserMsgColorChange('');
@@ -303,10 +295,6 @@ const AppearanceTab = ({
     }
   };
 
-  const handleResetUserMsgColor = () => {
-    onUserMsgColorChange('');
-  };
-
   const handleChatBarPresetClick = (color: string) => {
     onChatBarColorChange(color === defaultChatBarColor ? '' : color);
   };
@@ -321,10 +309,6 @@ const AppearanceTab = ({
     if (/^#[0-9a-fA-F]{6}$/.test(value)) {
       onChatBarColorChange(value);
     }
-  };
-
-  const handleResetChatBarColor = () => {
-    onChatBarColorChange('');
   };
 
   const isUserMsgPresetActive = (presetColor: string) => {
@@ -459,132 +443,384 @@ const AppearanceTab = ({
 
   return (
     <div className={styles.tabContent}>
-      {/* Theme switcher */}
+      {/* Card 1: Session layout switcher (Default horizontal tabs vs Vertical collapsible rail) */}
       <div className={styles.themeSection}>
         <div className={styles.fieldHeader}>
-          <span className="codicon codicon-symbol-color" />
-          <span className={styles.fieldLabel}>{t('settings.basic.theme.label')}</span>
+          <span className="codicon codicon-layout-sidebar-left" />
+          <span className={styles.fieldLabel}>{t('settings.basic.sessionLayout.label')}</span>
         </div>
-
-        <div className={styles.themeSelector}>
-          <div
-            className={`${styles.themeOption} ${theme === 'system' ? styles.active : ''}`}
-            onClick={() => onThemeChange('system')}
+        <div className={styles.fieldHint}>{t('settings.basic.sessionLayout.description')}</div>
+        <div className={styles.sessionLayoutGrid}>
+          <button
+            type="button"
+            className={`${styles.sessionLayoutCard} ${sessionLayout === 'default' ? styles.active : ''}`}
+            onClick={() => handleSessionLayoutChange('default')}
           >
-            <div className={styles.themeIconSystem}>
-              <SystemIcon />
+            <div className={styles.sessionLayoutCardTop}>
+              <span className={styles.sessionLayoutCardTitle}>{t('settings.basic.sessionLayout.default')}</span>
+              <span className={styles.sessionLayoutRadio} aria-hidden="true" />
             </div>
-            <span className={styles.themeOptionLabel}>{t('settings.basic.theme.system')}</span>
-          </div>
-
-          <div
-            className={`${styles.themeOption} ${theme === 'light' ? styles.active : ''}`}
-            onClick={() => onThemeChange('light')}
+            <span className={styles.sessionLayoutCardDesc}>{t('settings.basic.sessionLayout.defaultDesc')}</span>
+          </button>
+          <button
+            type="button"
+            className={`${styles.sessionLayoutCard} ${sessionLayout === 'vertical' ? styles.active : ''}`}
+            onClick={() => handleSessionLayoutChange('vertical')}
           >
-            <div className={styles.themeIconLight}>
-              <SunIcon />
+            <div className={styles.sessionLayoutCardTop}>
+              <span className={styles.sessionLayoutCardTitle}>{t('settings.basic.sessionLayout.vertical')}</span>
+              <span className={styles.sessionLayoutRadio} aria-hidden="true" />
             </div>
-            <span className={styles.themeOptionLabel}>{t('settings.basic.theme.light')}</span>
-          </div>
-
-          <div
-            className={`${styles.themeOption} ${theme === 'dark' ? styles.active : ''}`}
-            onClick={() => onThemeChange('dark')}
-          >
-            <div className={styles.themeIconDark}>
-              <MoonIcon />
-            </div>
-            <span className={styles.themeOptionLabel}>{t('settings.basic.theme.dark')}</span>
-          </div>
+            <span className={styles.sessionLayoutCardDesc}>{t('settings.basic.sessionLayout.verticalDesc')}</span>
+          </button>
         </div>
       </div>
 
-      {/* Language switcher */}
-      <div className={styles.languageSection}>
-        <div className={styles.fieldHeader}>
-          <span className="codicon codicon-globe" />
-          <span className={styles.fieldLabel}>{t('settings.basic.language.label')}</span>
+      {/* Card 2: Theme & Colors (grouped horizontal rows matching design mockup) */}
+      <div className={styles.groupCard}>
+        <div className={styles.groupCardHeader}>
+          <div className={styles.groupCardTitle}>{t('settings.basic.theme.label')}</div>
+          <div className={styles.groupCardDesc}>{t('settings.basic.chatBgColor.hint')}</div>
         </div>
-        <select
-          className={styles.languageSelect}
-          value={languageSelection}
-          onChange={handleLanguageChange}
-        >
-          {languageOptions.map((option) => (
-            <option key={option.value} value={option.value}>
-              {t(option.label)}
-            </option>
-          ))}
-        </select>
-      </div>
 
-      {/* Font size selector */}
-      <div className={styles.fontSizeSection}>
-        <div className={styles.fieldHeader}>
-          <span className="codicon codicon-text-size" />
-          <span className={styles.fieldLabel}>{t('settings.basic.fontSize.label')}</span>
+        {/* Theme */}
+        <div className={styles.settingRow}>
+          <div className={styles.settingRowMeta}>
+            <span className={styles.settingRowLabel}>{t('settings.basic.theme.label')}</span>
+            <span className={styles.settingRowDesc}>
+              {t('settings.basic.theme.system')} / {t('settings.basic.theme.light')} / {t('settings.basic.theme.dark')}
+            </span>
+          </div>
+          <div className={styles.settingRowControl}>
+            <div className={styles.pillSelectWrap}>
+              <span className={styles.pillSelectLabel}>
+                {theme === 'light'
+                  ? t('settings.basic.theme.light')
+                  : theme === 'dark'
+                    ? t('settings.basic.theme.dark')
+                    : t('settings.basic.theme.system')}
+              </span>
+              <select
+                className={styles.pillSelectNative}
+                aria-label={t('settings.basic.theme.label')}
+                value={theme}
+                onChange={(e) => onThemeChange(e.target.value as 'light' | 'dark' | 'system')}
+              >
+                <option value="system">{t('settings.basic.theme.system')}</option>
+                <option value="light">{t('settings.basic.theme.light')}</option>
+                <option value="dark">{t('settings.basic.theme.dark')}</option>
+              </select>
+            </div>
+          </div>
         </div>
-        <select
-          className={styles.fontSizeSelect}
-          value={fontSizeLevel}
-          onChange={(e) => onFontSizeLevelChange(Number(e.target.value))}
-        >
-          <option value={1}>{t('settings.basic.fontSize.level1')}</option>
-          <option value={2}>{t('settings.basic.fontSize.level2')}</option>
-          <option value={3}>{t('settings.basic.fontSize.level3')}</option>
-          <option value={4}>{t('settings.basic.fontSize.level4')}</option>
-          <option value={5}>{t('settings.basic.fontSize.level5')}</option>
-          <option value={6}>{t('settings.basic.fontSize.level6')}</option>
-        </select>
-      </div>
 
-      {/* UI font selector */}
-      <div className={styles.editorFontSection}>
-        <div className={styles.fieldHeader}>
-          <span className="codicon codicon-symbol-text" />
-          <label className={styles.fieldLabel} htmlFor={UI_FONT_SELECT_ID}>
-            {t('settings.basic.editorFont.label')}
-          </label>
+        {/* Language */}
+        <div className={styles.settingRow}>
+          <div className={styles.settingRowMeta}>
+            <span className={styles.settingRowLabel}>{t('settings.basic.language.label')}</span>
+          </div>
+          <div className={styles.settingRowControl}>
+            <div className={styles.pillSelectWrap}>
+              <span className={styles.pillSelectLabel}>
+                {t(languageOptions.find((o) => o.value === languageSelection)?.label || languageOptions[0].label)}
+              </span>
+              <select
+                className={styles.pillSelectNative}
+                aria-label={t('settings.basic.language.label')}
+                value={languageSelection}
+                onChange={handleLanguageChange}
+              >
+                {languageOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {t(option.label)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
         </div>
-        <select
-          id={UI_FONT_SELECT_ID}
-          aria-label={t('settings.basic.editorFont.label')}
-          className={styles.languageSelect}
-          value={selectedUiFontOption}
-          onChange={handleUiFontSelectionChange}
-        >
-          <option value="followEditor">
-            {t('settings.basic.editorFont.followOption', { font: uiFontConfig?.fontFamily || '-' })}
-          </option>
-          {uiFontConfig?.mode === 'named' && uiFontConfig.fontFamily && !systemFonts.includes(uiFontConfig.fontFamily) && (
-            <option value={`named:${uiFontConfig.fontFamily}`}>
-              {uiFontConfig.fontFamily}
-            </option>
-          )}
-          {systemFonts && systemFonts.length > 0 && (
-            <optgroup label={t('settings.basic.editorFont.systemFontsGroup')}>
-              {systemFonts.map((font) => (
-                <option key={`ui-font-${font}`} value={`named:${font}`}>
-                  {font}
-                </option>
+
+        {/* Font size */}
+        <div className={styles.settingRow}>
+          <div className={styles.settingRowMeta}>
+            <span className={styles.settingRowLabel}>{t('settings.basic.fontSize.label')}</span>
+          </div>
+          <div className={styles.settingRowControl}>
+            <div className={styles.pillSelectWrap}>
+              <span className={styles.pillSelectLabel}>
+                {t(`settings.basic.fontSize.level${fontSizeLevel}`)}
+              </span>
+              <select
+                className={styles.pillSelectNative}
+                aria-label={t('settings.basic.fontSize.label')}
+                value={fontSizeLevel}
+                onChange={(e) => onFontSizeLevelChange(Number(e.target.value))}
+              >
+                <option value={1}>{t('settings.basic.fontSize.level1')}</option>
+                <option value={2}>{t('settings.basic.fontSize.level2')}</option>
+                <option value={3}>{t('settings.basic.fontSize.level3')}</option>
+                <option value={4}>{t('settings.basic.fontSize.level4')}</option>
+                <option value={5}>{t('settings.basic.fontSize.level5')}</option>
+                <option value={6}>{t('settings.basic.fontSize.level6')}</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {/* Chat background color */}
+        <div className={styles.settingRow}>
+          <div className={styles.settingRowMeta}>
+            <span className={styles.settingRowLabel}>
+              {t('settings.basic.chatBgColor.label')}
+              <SettingInfoIcon text={t('settings.basic.chatBgColor.hint')} />
+            </span>
+          </div>
+          <div className={styles.settingRowControl}>
+            <div className={styles.inlineSwatchGroup}>
+              {presets.map((preset) => (
+                <div
+                  key={preset.color}
+                  className={`${styles.colorSwatch} ${isPresetActive(preset.color) ? styles.active : ''}`}
+                  onClick={() => handlePresetClick(preset.color)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handlePresetClick(preset.color);
+                    }
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  title={preset.label}
+                  aria-label={preset.label}
+                >
+                  <div className={styles.colorSwatchInner} style={getSwatchStyle(preset.color)} />
+                </div>
               ))}
-            </optgroup>
-          )}
-          <option value="customFile">
-            {customFontFileName
-              ? `${t('settings.basic.editorFont.customOption')} / ${customFontFileName}`
-              : t('settings.basic.editorFont.customOption')}
-          </option>
-        </select>
+            </div>
+            <button
+              type="button"
+              className={styles.inlineCustomBtn}
+              onClick={() => colorInputRef.current?.click()}
+            >
+              <span className={styles.inlineCustomDot} style={getSwatchStyle(chatBgColor || defaultBgColor)} />
+              <span>{t('settings.basic.chatBgColor.custom')}</span>
+              <input
+                ref={colorInputRef}
+                type="color"
+                className={styles.colorPickerInput}
+                value={chatBgColor || defaultBgColor}
+                onChange={handleColorInputChange}
+              />
+            </button>
+            <input
+              type="text"
+              className={styles.inlineHexInput}
+              value={hexInput}
+              onChange={handleHexInputChange}
+              placeholder="#000000"
+              maxLength={7}
+            />
+          </div>
+        </div>
+
+        {/* User message bubble color */}
+        <div className={styles.settingRow}>
+          <div className={styles.settingRowMeta}>
+            <span className={styles.settingRowLabel}>
+              {t('settings.basic.userMsgColor.label')}
+              <SettingInfoIcon text={t('settings.basic.userMsgColor.hint')} />
+            </span>
+          </div>
+          <div className={styles.settingRowControl}>
+            <div className={styles.inlineSwatchGroup}>
+              {userMsgPresets.map((preset) => (
+                <div
+                  key={preset.color}
+                  className={`${styles.colorSwatch} ${isUserMsgPresetActive(preset.color) ? styles.active : ''}`}
+                  onClick={() => handleUserMsgPresetClick(preset.color)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleUserMsgPresetClick(preset.color);
+                    }
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  title={preset.label}
+                  aria-label={preset.label}
+                >
+                  <div className={styles.colorSwatchInner} style={getSwatchStyle(preset.color)} />
+                </div>
+              ))}
+            </div>
+            <button
+              type="button"
+              className={styles.inlineCustomBtn}
+              onClick={() => userMsgColorInputRef.current?.click()}
+            >
+              <span className={styles.inlineCustomDot} style={getSwatchStyle(userMsgColor || defaultUserMsgColor)} />
+              <span>{t('settings.basic.userMsgColor.custom')}</span>
+              <input
+                ref={userMsgColorInputRef}
+                type="color"
+                className={styles.colorPickerInput}
+                value={userMsgColor || defaultUserMsgColor}
+                onChange={handleUserMsgColorInputChange}
+              />
+            </button>
+            <input
+              type="text"
+              className={styles.inlineHexInput}
+              value={userMsgHexInput}
+              onChange={handleUserMsgHexInputChange}
+              placeholder="#000000"
+              maxLength={7}
+            />
+          </div>
+        </div>
+
+        {/* Shared chat header and status bar color */}
+        <div className={styles.settingRow}>
+          <div className={styles.settingRowMeta}>
+            <span className={styles.settingRowLabel}>
+              {t('settings.basic.chatBarColor.label')}
+              <SettingInfoIcon text={t('settings.basic.chatBarColor.hint')} />
+            </span>
+          </div>
+          <div className={styles.settingRowControl}>
+            <div className={styles.inlineSwatchGroup}>
+              {chatBarPresets.map((preset) => (
+                <div
+                  key={preset.color}
+                  className={`${styles.colorSwatch} ${isChatBarPresetActive(preset.color) ? styles.active : ''}`}
+                  onClick={() => handleChatBarPresetClick(preset.color)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleChatBarPresetClick(preset.color);
+                    }
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  title={preset.label}
+                  aria-label={preset.label}
+                >
+                  <div className={styles.colorSwatchInner} style={getSwatchStyle(preset.color)} />
+                </div>
+              ))}
+            </div>
+            <button
+              type="button"
+              className={styles.inlineCustomBtn}
+              onClick={() => chatBarColorInputRef.current?.click()}
+            >
+              <span className={styles.inlineCustomDot} style={getSwatchStyle(chatBarColor || defaultChatBarColor)} />
+              <span>{t('settings.basic.chatBarColor.custom')}</span>
+              <input
+                ref={chatBarColorInputRef}
+                type="color"
+                className={styles.colorPickerInput}
+                value={chatBarColor || defaultChatBarColor}
+                onChange={handleChatBarColorInputChange}
+              />
+            </button>
+            <input
+              type="text"
+              className={styles.inlineHexInput}
+              value={chatBarHexInput}
+              onChange={handleChatBarHexInputChange}
+              placeholder="#000000"
+              maxLength={7}
+            />
+          </div>
+        </div>
+
+        {/* Diff theme */}
+        <div className={styles.settingRow}>
+          <div className={styles.settingRowMeta}>
+            <span className={styles.settingRowLabel}>{t('settings.basic.diffTheme.label')}</span>
+          </div>
+          <div className={styles.settingRowControl}>
+            <div className={styles.pillSelectWrap}>
+              <span className={styles.pillSelectLabel}>
+                {diffThemeOptions.find((o) => o.value === diffTheme)?.label || diffTheme}
+              </span>
+              <select
+                className={styles.pillSelectNative}
+                aria-label={t('settings.basic.diffTheme.label')}
+                value={diffTheme}
+                onChange={(e) => onDiffThemeChange(e.target.value as DiffThemeMode)}
+              >
+                {diffThemeOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Card 3: Fonts */}
+      <div className={styles.groupCard}>
+        <div className={styles.groupCardHeader}>
+          <div className={styles.groupCardTitle}>{t('settings.basic.editorFont.label')} / {t('settings.basic.codeFont.label')}</div>
+        </div>
+
+        {/* UI font */}
+        <div className={styles.settingRow}>
+          <div className={styles.settingRowMeta}>
+            <label className={styles.settingRowLabel} htmlFor={UI_FONT_SELECT_ID}>
+              {t('settings.basic.editorFont.label')}
+              <SettingInfoIcon text={uiFontHint} />
+            </label>
+          </div>
+          <div className={styles.settingRowControl}>
+            <div className={styles.pillSelectWrap}>
+              <span className={styles.pillSelectLabel}>
+                {selectedUiFontOption === 'followEditor'
+                  ? (uiFontConfig?.fontFamily || t('settings.basic.editorFont.followOption', { font: '-' }))
+                  : selectedUiFontOption === 'customFile'
+                    ? (customFontFileName || t('settings.basic.editorFont.customOption'))
+                    : selectedUiFontOption.replace(/^named:/, '')}
+              </span>
+              <select
+                id={UI_FONT_SELECT_ID}
+                aria-label={t('settings.basic.editorFont.label')}
+                className={styles.pillSelectNative}
+                value={selectedUiFontOption}
+                onChange={handleUiFontSelectionChange}
+              >
+                <option value="followEditor">
+                  {t('settings.basic.editorFont.followOption', { font: uiFontConfig?.fontFamily || '-' })}
+                </option>
+                {uiFontConfig?.mode === 'named' && uiFontConfig.fontFamily && !systemFonts.includes(uiFontConfig.fontFamily) && (
+                  <option value={`named:${uiFontConfig.fontFamily}`}>
+                    {uiFontConfig.fontFamily}
+                  </option>
+                )}
+                {systemFonts && systemFonts.length > 0 && (
+                  <optgroup label={t('settings.basic.editorFont.systemFontsGroup')}>
+                    {systemFonts.map((font) => (
+                      <option key={`ui-font-${font}`} value={`named:${font}`}>
+                        {font}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                <option value="customFile">
+                  {customFontFileName
+                    ? `${t('settings.basic.editorFont.customOption')} / ${customFontFileName}`
+                    : t('settings.basic.editorFont.customOption')}
+                </option>
+              </select>
+            </div>
+          </div>
+        </div>
 
         {isCustomUiFontSelected && (
-          <div className={styles.nodePathSection} style={NODE_PATH_SECTION_STYLE}>
-            <div className={styles.fieldHeader}>
-              <span className="codicon codicon-file-media" />
-              <label className={styles.fieldLabel} htmlFor={UI_FONT_CUSTOM_PATH_ID}>
-                {t('settings.basic.editorFont.customPathLabel')}
-              </label>
-            </div>
+          <div className={styles.settingRowBlock}>
             <div className={styles.nodePathInputWrapper}>
               <input
                 id={UI_FONT_CUSTOM_PATH_ID}
@@ -615,76 +851,76 @@ const AppearanceTab = ({
           </div>
         )}
 
-        <small className={styles.formHint}>
-          <span className="codicon codicon-info" />
-          <span>{uiFontHint}</span>
-        </small>
-      </div>
+        {/* Code font */}
+        <div className={styles.settingRow}>
+          <div className={styles.settingRowMeta}>
+            <label className={styles.settingRowLabel} htmlFor={CODE_FONT_SELECT_ID}>
+              {t('settings.basic.codeFont.label')}
+              <SettingInfoIcon text={codeFontHint} />
+            </label>
+          </div>
+          <div className={styles.settingRowControl}>
+            <div className={styles.pillSelectWrap}>
+              <span className={styles.pillSelectLabel}>
+                {selectedCodeFontOption === 'followEditor'
+                  ? (editorFontConfig?.fontFamily || t('settings.basic.codeFont.followOption', { font: '-' }))
+                  : selectedCodeFontOption === 'customFile'
+                    ? (customCodeFontFileName || t('settings.basic.codeFont.customOption'))
+                    : selectedCodeFontOption.replace(/^named:/, '')}
+              </span>
+              <select
+                id={CODE_FONT_SELECT_ID}
+                aria-label={t('settings.basic.codeFont.label')}
+                className={styles.pillSelectNative}
+                value={selectedCodeFontOption}
+                onChange={(event) => {
+                  const nextSelection = event.target.value;
+                  setSelectedCodeFontOption(nextSelection);
 
-      {/* Code font selector */}
-      <div className={styles.editorFontSection}>
-        <div className={styles.fieldHeader}>
-          <span className="codicon codicon-code" />
-          <label className={styles.fieldLabel} htmlFor={CODE_FONT_SELECT_ID}>
-            {t('settings.basic.codeFont.label')}
-          </label>
-        </div>
-        <select
-          id={CODE_FONT_SELECT_ID}
-          aria-label={t('settings.basic.codeFont.label')}
-          className={styles.languageSelect}
-          value={selectedCodeFontOption}
-          onChange={(event) => {
-            const nextSelection = event.target.value;
-            setSelectedCodeFontOption(nextSelection);
+                  if (nextSelection.startsWith('named:')) {
+                    onCodeFontSelectionChange(nextSelection);
+                    return;
+                  }
 
-            if (nextSelection.startsWith('named:')) {
-              onCodeFontSelectionChange(nextSelection);
-              return;
-            }
+                  if (nextSelection === 'customFile' && hasSavedCustomCodeFont) {
+                    onCodeFontSelectionChange(nextSelection);
+                    return;
+                  }
 
-            if (nextSelection === 'customFile' && hasSavedCustomCodeFont) {
-              onCodeFontSelectionChange(nextSelection);
-              return;
-            }
-
-            if (nextSelection === 'followEditor') {
-              onCodeFontSelectionChange(nextSelection);
-            }
-          }}
-        >
-          <option value="followEditor">
-            {t('settings.basic.codeFont.followOption', { font: editorFontConfig?.fontFamily || '-' })}
-          </option>
-          {codeFontConfig?.mode === 'named' && codeFontConfig.fontFamily && !systemFonts.includes(codeFontConfig.fontFamily) && (
-            <option value={`named:${codeFontConfig.fontFamily}`}>
-              {codeFontConfig.fontFamily}
-            </option>
-          )}
-          {systemFonts && systemFonts.length > 0 && (
-            <optgroup label={t('settings.basic.codeFont.systemFontsGroup')}>
-              {systemFonts.map((font) => (
-                <option key={`code-font-${font}`} value={`named:${font}`}>
-                  {font}
+                  if (nextSelection === 'followEditor') {
+                    onCodeFontSelectionChange(nextSelection);
+                  }
+                }}
+              >
+                <option value="followEditor">
+                  {t('settings.basic.codeFont.followOption', { font: editorFontConfig?.fontFamily || '-' })}
                 </option>
-              ))}
-            </optgroup>
-          )}
-          <option value="customFile">
-            {customCodeFontFileName
-              ? `${t('settings.basic.codeFont.customOption')} / ${customCodeFontFileName}`
-              : t('settings.basic.codeFont.customOption')}
-          </option>
-        </select>
+                {codeFontConfig?.mode === 'named' && codeFontConfig.fontFamily && !systemFonts.includes(codeFontConfig.fontFamily) && (
+                  <option value={`named:${codeFontConfig.fontFamily}`}>
+                    {codeFontConfig.fontFamily}
+                  </option>
+                )}
+                {systemFonts && systemFonts.length > 0 && (
+                  <optgroup label={t('settings.basic.codeFont.systemFontsGroup')}>
+                    {systemFonts.map((font) => (
+                      <option key={`code-font-${font}`} value={`named:${font}`}>
+                        {font}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                <option value="customFile">
+                  {customCodeFontFileName
+                    ? `${t('settings.basic.codeFont.customOption')} / ${customCodeFontFileName}`
+                    : t('settings.basic.codeFont.customOption')}
+                </option>
+              </select>
+            </div>
+          </div>
+        </div>
 
         {isCustomCodeFontSelected && (
-          <div className={styles.nodePathSection} style={NODE_PATH_SECTION_STYLE}>
-            <div className={styles.fieldHeader}>
-              <span className="codicon codicon-file-media" />
-              <label className={styles.fieldLabel} htmlFor={CODE_FONT_CUSTOM_PATH_ID}>
-                {t('settings.basic.codeFont.customPathLabel')}
-              </label>
-            </div>
+          <div className={styles.settingRowBlock}>
             <div className={styles.nodePathInputWrapper}>
               <input
                 id={CODE_FONT_CUSTOM_PATH_ID}
@@ -714,259 +950,6 @@ const AppearanceTab = ({
             </div>
           </div>
         )}
-
-        <small className={styles.formHint}>
-          <span className="codicon codicon-info" />
-          <span>{codeFontHint}</span>
-        </small>
-      </div>
-
-      {/* Diff theme */}
-      <div className={styles.themeSection}>
-        <div className={styles.fieldHeader}>
-          <span className="codicon codicon-diff" />
-          <span className={styles.fieldLabel}>{t('settings.basic.diffTheme.label')}</span>
-        </div>
-
-        <select
-          className={styles.languageSelect}
-          value={diffTheme}
-          onChange={(e) => onDiffThemeChange(e.target.value as DiffThemeMode)}
-        >
-          {diffThemeOptions.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label} — {option.desc}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {/* Chat background color */}
-      <div className={styles.bgColorSection}>
-        <div className={styles.fieldHeader}>
-          <span className="codicon codicon-paintcan" />
-          <span className={styles.fieldLabel}>{t('settings.basic.chatBgColor.label')}</span>
-        </div>
-
-        <div className={styles.colorPresets}>
-          {presets.map((preset) => (
-            <div
-              key={preset.color}
-              className={`${styles.colorSwatch} ${isPresetActive(preset.color) ? styles.active : ''}`}
-              onClick={() => handlePresetClick(preset.color)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  handlePresetClick(preset.color);
-                }
-              }}
-              role="button"
-              tabIndex={0}
-              title={preset.label}
-              aria-label={preset.label}
-            >
-              <div
-                className={styles.colorSwatchInner}
-                style={getSwatchStyle(preset.color)}
-              />
-            </div>
-          ))}
-        </div>
-
-        <div className={styles.customColorRow}>
-          <span className={styles.customColorLabel}>{t('settings.basic.chatBgColor.custom')}</span>
-          <div
-            className={styles.colorPickerWrapper}
-            onClick={() => colorInputRef.current?.click()}
-          >
-            <div
-              className={styles.colorPickerPreview}
-              style={getSwatchStyle(chatBgColor || defaultBgColor)}
-            />
-            <input
-              ref={colorInputRef}
-              type="color"
-              className={styles.colorPickerInput}
-              value={chatBgColor || defaultBgColor}
-              onChange={handleColorInputChange}
-            />
-          </div>
-          <input
-            type="text"
-            className={styles.hexInput}
-            value={hexInput}
-            onChange={handleHexInputChange}
-            placeholder="#000000"
-            maxLength={7}
-          />
-          {chatBgColor && (
-            <button
-              className={styles.resetBtn}
-              onClick={handleResetBgColor}
-              title={t('settings.basic.chatBgColor.reset')}
-            >
-              <span className="codicon codicon-discard" />
-              {t('settings.basic.chatBgColor.reset')}
-            </button>
-          )}
-        </div>
-
-        <small className={styles.formHint}>
-          <span className="codicon codicon-info" />
-          <span>{t('settings.basic.chatBgColor.hint')}</span>
-        </small>
-      </div>
-
-      {/* Shared chat header and status bar color */}
-      <div className={styles.bgColorSection}>
-        <div className={styles.fieldHeader}>
-          <span className="codicon codicon-layout" />
-          <span className={styles.fieldLabel}>{t('settings.basic.chatBarColor.label')}</span>
-        </div>
-
-        <div className={styles.colorPresets}>
-          {chatBarPresets.map((preset) => (
-            <div
-              key={preset.color}
-              className={`${styles.colorSwatch} ${isChatBarPresetActive(preset.color) ? styles.active : ''}`}
-              onClick={() => handleChatBarPresetClick(preset.color)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  handleChatBarPresetClick(preset.color);
-                }
-              }}
-              role="button"
-              tabIndex={0}
-              title={preset.label}
-              aria-label={preset.label}
-            >
-              <div
-                className={styles.colorSwatchInner}
-                style={getSwatchStyle(preset.color)}
-              />
-            </div>
-          ))}
-        </div>
-
-        <div className={styles.customColorRow}>
-          <span className={styles.customColorLabel}>{t('settings.basic.chatBarColor.custom')}</span>
-          <div
-            className={styles.colorPickerWrapper}
-            onClick={() => chatBarColorInputRef.current?.click()}
-          >
-            <div
-              className={styles.colorPickerPreview}
-              style={getSwatchStyle(chatBarColor || defaultChatBarColor)}
-            />
-            <input
-              ref={chatBarColorInputRef}
-              type="color"
-              className={styles.colorPickerInput}
-              value={chatBarColor || defaultChatBarColor}
-              onChange={handleChatBarColorInputChange}
-            />
-          </div>
-          <input
-            type="text"
-            className={styles.hexInput}
-            value={chatBarHexInput}
-            onChange={handleChatBarHexInputChange}
-            placeholder="#000000"
-            maxLength={7}
-          />
-          {chatBarColor && (
-            <button
-              className={styles.resetBtn}
-              onClick={handleResetChatBarColor}
-              title={t('settings.basic.chatBarColor.reset')}
-            >
-              <span className="codicon codicon-discard" />
-              {t('settings.basic.chatBarColor.reset')}
-            </button>
-          )}
-        </div>
-
-        <small className={styles.formHint}>
-          <span className="codicon codicon-info" />
-          <span>{t('settings.basic.chatBarColor.hint')}</span>
-        </small>
-      </div>
-
-      {/* User message bubble color */}
-      <div className={styles.bgColorSection}>
-        <div className={styles.fieldHeader}>
-          <span className="codicon codicon-comment" />
-          <span className={styles.fieldLabel}>{t('settings.basic.userMsgColor.label')}</span>
-        </div>
-
-        <div className={styles.colorPresets}>
-          {userMsgPresets.map((preset) => (
-            <div
-              key={preset.color}
-              className={`${styles.colorSwatch} ${isUserMsgPresetActive(preset.color) ? styles.active : ''}`}
-              onClick={() => handleUserMsgPresetClick(preset.color)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  handleUserMsgPresetClick(preset.color);
-                }
-              }}
-              role="button"
-              tabIndex={0}
-              title={preset.label}
-              aria-label={preset.label}
-            >
-              <div
-                className={styles.colorSwatchInner}
-                style={getSwatchStyle(preset.color)}
-              />
-            </div>
-          ))}
-        </div>
-
-        <div className={styles.customColorRow}>
-          <span className={styles.customColorLabel}>{t('settings.basic.userMsgColor.custom')}</span>
-          <div
-            className={styles.colorPickerWrapper}
-            onClick={() => userMsgColorInputRef.current?.click()}
-          >
-            <div
-              className={styles.colorPickerPreview}
-              style={getSwatchStyle(userMsgColor || defaultUserMsgColor)}
-            />
-            <input
-              ref={userMsgColorInputRef}
-              type="color"
-              className={styles.colorPickerInput}
-              value={userMsgColor || defaultUserMsgColor}
-              onChange={handleUserMsgColorInputChange}
-            />
-          </div>
-          <input
-            type="text"
-            className={styles.hexInput}
-            value={userMsgHexInput}
-            onChange={handleUserMsgHexInputChange}
-            placeholder="#000000"
-            maxLength={7}
-          />
-          {userMsgColor && (
-            <button
-              className={styles.resetBtn}
-              onClick={handleResetUserMsgColor}
-              title={t('settings.basic.userMsgColor.reset')}
-            >
-              <span className="codicon codicon-discard" />
-              {t('settings.basic.userMsgColor.reset')}
-            </button>
-          )}
-        </div>
-
-        <small className={styles.formHint}>
-          <span className="codicon codicon-info" />
-          <span>{t('settings.basic.userMsgColor.hint')}</span>
-        </small>
       </div>
     </div>
   );

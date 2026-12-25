@@ -119,7 +119,6 @@
     "streamingConnected": "Entendendo sua pergunta…",
     "showEarlierMessages": "Mostrar {{count}} mensagens anteriores",
     "showEarlierTurns": "Mostrar {{count}} turnos anteriores (restam {{remaining}})",
-
     "showEarlierConversation": "Mostrar conversa anterior",
     "loadEarlierMessages": "Carregar {{count}} mensagens anteriores (restam {{remaining}} de {{total}})",
     "loadingEarlierTurns": "Carregando turnos anteriores",
@@ -191,7 +190,15 @@
     "closeAllTabs": "Fechar todas as abas",
     "tabBusy": "Gerando",
     "tabWaiting": "Ação necessária",
-    "sendFailedNoTab": "Falha ao enviar: nenhuma aba encontrada"
+    "sendFailedNoTab": "Falha ao enviar: nenhuma aba encontrada",
+    "sessionRail": {
+      "title": "Sessões",
+      "filterPlaceholder": "Filtrar sessões…",
+      "empty": "Nenhuma sessão correspondente",
+      "expand": "Expandir painel",
+      "collapse": "Recolher painel",
+      "running": "Em execução"
+    }
   },
   "settings": {
     "title": "Configurações",
@@ -411,6 +418,14 @@
         "label": "Caminho do OpenCode",
         "placeholder": "ex.: /usr/local/bin/opencode — deixe vazio para detecção automática",
         "hint": "Binário opencode personalizado (opcional) usado para iniciar o serviço do opencode. Deixe vazio para buscar no PATH e nos locais de instalação padrão (~/.opencode/bin). Tem efeito após o daemon reiniciar ao salvar."
+      },
+      "sessionLayout": {
+        "label": "Layout de sessões",
+        "description": "Escolha como exibir e alternar sessões (painel vertical apenas no chat)",
+        "default": "Padrão",
+        "defaultDesc": "Abas horizontais no topo com expansão ao passar o mouse",
+        "vertical": "Vertical",
+        "verticalDesc": "Painel lateral recolhível à esquerda na visualização de chat"
       }
     },
     "providers": "Gerenciamento de Provedores",
@@ -778,7 +793,11 @@
       "summary": "{{installed}} / {{total}} instaladas",
       "moreComingSoon": "Em breve, mais suporte",
       "copyPath": "Copiar caminho"
-    }
+    },
+    "contactTitle": "Contato",
+    "contactDesc": "Siga ou entre em contato pelas plataformas abaixo",
+    "contactDouyin": "Douyin",
+    "contactXiaohongshu": "Xiaohongshu"
   },
   "history": {
     "title": "Histórico",
@@ -1578,7 +1597,7 @@
     "resolvingUsage": "Resolvendo configuração…"
   },
   "fileContext": {
-    "placeholder": "Contexto do Arquivo",
+    "placeholder": "Contexto do arquivo",
     "enableTitle": "Ativar Contexto do Arquivo?",
     "enableDescription": "Quando ativado, o caminho do arquivo atualmente aberto no editor será enviado à IA. Atenção: apenas o caminho do arquivo é transmitido, não o conteúdo.",
     "enable": "Ativar",

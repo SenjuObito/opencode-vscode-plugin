@@ -1,4 +1,3 @@
-import { useTranslation } from 'react-i18next';
 import CliSection from '../CliSection';
 import styles from './style.module.less';
 
@@ -12,12 +11,8 @@ interface ProviderTabSectionProps {
  * 删除 Claude/Codex 页签与 ProviderManageSection / CodexProviderSection。
  */
 const ProviderTabSection = ({ addToast }: ProviderTabSectionProps) => {
-  const { t } = useTranslation();
-
   return (
     <div className={styles.providerTabSection}>
-      <h3 className={styles.sectionTitle}>{t('settings.providers')}</h3>
-      <p className={styles.sectionDesc}>{t('settings.providersDesc')}</p>
       <CliSection addToast={addToast} />
     </div>
   );

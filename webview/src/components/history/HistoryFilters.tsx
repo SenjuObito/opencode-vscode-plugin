@@ -10,6 +10,7 @@ export interface HistoryFiltersProps {
 export const HistoryFilters = memo(({ inputValue, onInputChange, t }: HistoryFiltersProps) => {
   return (
     <div className="history-search-container">
+      <span className="codicon codicon-search history-search-icon" aria-hidden="true"></span>
       <input
         type="text"
         className="history-search-input"
@@ -17,7 +18,6 @@ export const HistoryFilters = memo(({ inputValue, onInputChange, t }: HistoryFil
         value={inputValue}
         onChange={onInputChange}
       />
-      <span className="codicon codicon-search history-search-icon"></span>
     </div>
   );
 });

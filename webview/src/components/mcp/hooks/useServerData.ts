@@ -6,7 +6,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import type { McpServer, McpServerStatusInfo, ServerToolsState, RefreshLog, CacheKeys } from '../types';
 import { sendToJava } from '../../../utils/bridge';
-import { clearToolsCache, readCache, readToolsCache, writeCache } from '../utils';
+import { clearToolsCache, readToolsCache } from '../utils';
 
 const TERMINAL_DISCONNECT_STATUSES = new Set<McpServerStatusInfo['status']>([
   'failed',
@@ -195,86 +195,28 @@ export function useServerData({
     sendToJava(`get_${messagePrefix}mcp_server_tools`, { serverId: server.id, forceRefresh });
   }, [cacheKeys, messagePrefix, t, onLog]);
 
-  // Initialization and data loading
+  // Always fetch directly from OpenCode as the single source of truth (no list/status cache)
   useEffect(() => {
     const clearRefreshTimers = () => {
       refreshTimersRef.current.forEach((timerId) => window.clearTimeout(timerId));
       refreshTimersRef.current = [];
     };
 
-    // Load data from cache
-    const loadFromCache = (): boolean => {
-      terminalStatusNamesRef.current = new Set();
-      const cachedServers = readCache<McpServer[]>(cacheKeys.SERVERS, cacheKeys);
-      const hasValidCache = !!cachedServers && cachedServers.length > 0;
-
-      if (hasValidCache) {
-        setServers(cachedServers);
-        setLoading(false);
-        const cacheAge = Date.now() - (JSON.parse(localStorage.getItem(cacheKeys.SERVERS) || '{}').timestamp || 0);
-        if (cacheAge < 60000) {
-          onLog(t('mcp.logs.fastLoadCache', { count: cachedServers.length, seconds: Math.round(cacheAge/1000) }), 'info');
-        }
-      }
-
-      const cachedStatus = readCache<McpServerStatusInfo[]>(cacheKeys.STATUS, cacheKeys);
-      if (cachedStatus && cachedStatus.length > 0) {
-        const terminalStatusNames = getTerminalStatusNames(cachedStatus);
-        terminalStatusNamesRef.current = terminalStatusNames;
-        clearToolsForTerminalStatuses(cachedServers || [], terminalStatusNames);
-        const statusMap = new Map<string, McpServerStatusInfo>();
-        cachedStatus.forEach((status) => {
-          statusMap.set(status.name, status);
-        });
-        setServerStatus(statusMap);
-        setStatusLoading(false);
-      }
-
-      // Restore last expanded server
-      if (hasValidCache) {
-        try {
-          const lastServerId = localStorage.getItem(cacheKeys.LAST_SERVER_ID);
-          if (lastServerId) {
-            const serverExists = cachedServers.some(s => s.id === lastServerId);
-            if (serverExists) {
-              setExpandedServers(new Set([lastServerId]));
-              const cachedTools = readToolsCache(lastServerId, cacheKeys);
-              if (cachedTools && cachedTools.length > 0) {
-                setServerTools(prev => ({
-                  ...prev,
-                  [lastServerId]: {
-                    tools: cachedTools,
-                    loading: false,
-                    error: undefined
-                  }
-                }));
-                onLog(t('mcp.logs.loadedToolsFromCacheSimple', { count: cachedTools.length }), 'info', undefined, lastServerId);
-              }
-            }
-          }
-        } catch (e) {
-          console.warn('[MCP] Failed to restore last expanded server:', e);
-        }
-      }
-
-      return hasValidCache;
-    };
-
-    // Try loading data from cache first
-    const hasCache = loadFromCache();
-
-    if (hasCache) {
-      onLog(t('mcp.logs.usingCacheStrategy'), 'info');
-    } else {
-      onLog(t('mcp.logs.firstLoad'), 'info');
-      loadServers();
-      loadServerStatus();
+    try {
+      localStorage.removeItem(cacheKeys.SERVERS);
+      localStorage.removeItem(cacheKeys.STATUS);
+    } catch {
+      // ignore storage errors
     }
+
+    onLog(t('mcp.logs.firstLoad'), 'info');
+    loadServers();
+    loadServerStatus();
 
     return () => {
       clearRefreshTimers();
     };
-  }, [cacheKeys, loadServers, loadServerStatus, t, onLog, clearToolsForTerminalStatuses]);
+  }, [cacheKeys, loadServers, loadServerStatus, t, onLog]);
 
   // Register server list update callback
   useEffect(() => {
@@ -284,8 +226,6 @@ export function useServerData({
         setServers(serverList);
         clearToolsForTerminalStatuses(serverList, terminalStatusNamesRef.current);
         setLoading(false);
-        // Persist to cache so subsequent mounts can load instantly
-        writeCache(cacheKeys.SERVERS, serverList);
         onLog(t('mcp.logs.loadedServersSuccess', { count: serverList.length }), 'success');
       } catch (error) {
         console.error('[McpSettings] Failed to parse servers:', error);
@@ -306,8 +246,6 @@ export function useServerData({
         terminalStatusNamesRef.current = terminalStatusNames;
         clearToolsForTerminalStatuses(serversRef.current, terminalStatusNames);
         setStatusLoading(false);
-        // Persist status to cache
-        writeCache(cacheKeys.STATUS, statusList);
 
         const statusCount = {
           connected: statusList.filter(s => s.status === 'connected').length,

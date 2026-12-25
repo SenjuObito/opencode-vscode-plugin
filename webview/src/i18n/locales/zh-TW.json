@@ -119,7 +119,6 @@
     "streamingConnected": "AI 正在理解問題…",
     "showEarlierMessages": "顯示之前的 {{count}} 則訊息",
     "showEarlierTurns": "顯示更早的 {{count}} 輪對話（還剩 {{remaining}} 輪）",
-
     "showEarlierConversation": "顯示更早的對話",
     "loadEarlierMessages": "載入更早的 {{count}} 條訊息（共 {{total}} 條，尚餘 {{remaining}} 條）",
     "loadingEarlierTurns": "正在載入更早的對話",
@@ -192,7 +191,15 @@
     "closeAllTabs": "關閉所有分頁",
     "tabBusy": "正在生成",
     "tabWaiting": "有請求等待處理",
-    "sendFailedNoTab": "發送失敗：找不到目前分頁"
+    "sendFailedNoTab": "發送失敗：找不到目前分頁",
+    "sessionRail": {
+      "title": "工作階段",
+      "filterPlaceholder": "篩選工作階段…",
+      "empty": "沒有符合的工作階段",
+      "expand": "展開工作階段欄",
+      "collapse": "收起工作階段欄",
+      "running": "執行中"
+    }
   },
   "settings": {
     "title": "設定",
@@ -401,6 +408,14 @@
         "label": "OpenCode 路徑",
         "placeholder": "例如 /usr/local/bin/opencode — 留空則自動查找",
         "hint": "可選的自訂 opencode 二進位路徑，用於啟動 opencode 服務。留空則按 PATH 與預設安裝位置（~/.opencode/bin）自動探測。儲存後重啟守護程序生效。"
+      },
+      "sessionLayout": {
+        "label": "工作階段管理",
+        "description": "選擇多工作階段的顯示與切換方式（直版僅在主介面顯示左側抽屜）",
+        "default": "預設",
+        "defaultDesc": "頂部橫向多標籤氣泡，懸停展開完整標題，緊鄰溢位摺疊按鈕",
+        "vertical": "直版",
+        "verticalDesc": "主介面左側可摺疊工作階段欄，一鍵直達切換，窄螢幕自動抽屜"
       }
     },
     "providers": "供應商管理",
@@ -729,7 +744,11 @@
       "summary": "{{installed}} / {{total}} 已安裝",
       "moreComingSoon": "即將支援更多",
       "copyPath": "複製路徑"
-    }
+    },
+    "contactTitle": "聯絡方式",
+    "contactDesc": "歡迎透過以下平台追蹤或聯絡作者",
+    "contactDouyin": "抖音",
+    "contactXiaohongshu": "小紅書"
   },
   "history": {
     "title": "歷史會話",

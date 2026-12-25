@@ -114,25 +114,41 @@ const SubagentList = memo(({ subagents, histories = {}, currentSessionId, curren
     return <div className="status-panel-empty">{t('statusPanel.noSubagents')}</div>;
   }
 
+  const completedCount = subagents.filter((s) => s.status === 'completed').length;
+  const runningCount = subagents.filter((s) => s.status === 'running').length;
+
   return (
-    <div className="subagent-list">
-      {subagents.map((subagent, index) => {
-        const history = historyById[subagent.id] ?? (subagent.agentId ? historyById[subagent.agentId] : undefined);
-        // Index fallback guards against rare cases where the bridge emits a
-        // subagent without a stable id; without it React surfaces a duplicate-key
-        // warning and may miscompare rows during streaming updates.
-        return (
-          <SubagentRow
-            key={subagent.id ?? `subagent-${index}`}
-            subagent={subagent}
-            isExpanded={expandedId === subagent.id}
-            history={history}
-            canLoad={canLoad}
-            onToggle={handleToggleRow}
-            t={t}
-          />
-        );
-      })}
+    <div className="sp-pop-shell">
+      <div className="sp-pop-head">
+        <div className="sp-pop-head-left">
+          <span className="sp-pop-dot sp-pop-dot--subagent" />
+          <span className="sp-pop-title">{t('statusPanel.subagentTab')}</span>
+          <span className="sp-pop-badge">{completedCount} / {subagents.length}</span>
+        </div>
+        {runningCount > 0 && (
+          <span className="sp-pop-meta sp-pop-meta--accent">{runningCount} {t('common.running', { defaultValue: '运行中' })}</span>
+        )}
+      </div>
+
+      <div className="subagent-list">
+        {subagents.map((subagent, index) => {
+          const history = historyById[subagent.id] ?? (subagent.agentId ? historyById[subagent.agentId] : undefined);
+          // Index fallback guards against rare cases where the bridge emits a
+          // subagent without a stable id; without it React surfaces a duplicate-key
+          // warning and may miscompare rows during streaming updates.
+          return (
+            <SubagentRow
+              key={subagent.id ?? `subagent-${index}`}
+              subagent={subagent}
+              isExpanded={expandedId === subagent.id}
+              history={history}
+              canLoad={canLoad}
+              onToggle={handleToggleRow}
+              t={t}
+            />
+          );
+        })}
+      </div>
     </div>
   );
 });

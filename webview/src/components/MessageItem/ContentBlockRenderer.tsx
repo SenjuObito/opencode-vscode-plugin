@@ -478,20 +478,44 @@ export function ContentBlockRenderer({
   }
 
   if (block.type === 'thinking') {
+    const activelyThinking = isThinking && isLastMessage && isLastBlock;
     return (
-      <div className="thinking-block">
+      <div className={`thinking-block ${isThinkingExpanded ? 'is-expanded' : ''} ${activelyThinking ? 'is-active' : ''}`}>
         <div
           className="thinking-header"
           onClick={onToggleThinking}
         >
+          <svg
+            className="thinking-spark-icon"
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8z" />
+          </svg>
           <span className="thinking-title">
-            {isThinking && isLastMessage && isLastBlock
+            {activelyThinking
               ? t('common.thinkingProcess')
               : t('common.thinking')}
           </span>
-          <span className="thinking-icon">
-            {isThinkingExpanded ? '▼' : '▶'}
-          </span>
+          <svg
+            className={`thinking-chevron ${isThinkingExpanded ? 'is-open' : ''}`}
+            width="11"
+            height="11"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M6 9l6 6 6-6" />
+          </svg>
         </div>
         <div className={`thinking-content ${isThinkingExpanded ? 'expanded' : ''}`}>
           <div className="thinking-content-inner">

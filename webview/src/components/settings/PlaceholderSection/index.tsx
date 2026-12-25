@@ -35,8 +35,12 @@ const PlaceholderSection = ({ type, currentProvider }: PlaceholderSectionProps) 
 
   return (
     <div className={styles.configSection}>
-      <h3 className={styles.sectionTitle}>{config.title}</h3>
-      <p className={styles.sectionDesc}>{config.desc}</p>
+      {type !== 'mcp' && (
+        <>
+          <h3 className={styles.sectionTitle}>{config.title}</h3>
+          <p className={styles.sectionDesc}>{config.desc}</p>
+        </>
+      )}
 
       {type === 'mcp' ? (
         <McpSettingsSection currentProvider={currentProvider} />

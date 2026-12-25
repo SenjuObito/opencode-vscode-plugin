@@ -26,8 +26,10 @@ export const ButtonArea = ({
   onModelSelect,
   onReasoningChange,
   onAddModel,
+  onAddAttachment,
 }: ButtonAreaProps) => {
   const { t } = useTranslation();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { cliModels, cliModelsLoading, cliModelsError, cliDefaultModel, cliCatalogHasEntries, refreshCliModels } = useCliModels(currentProvider);
 
   const availableModels = useMemo(() => {
@@ -158,6 +160,19 @@ export const ButtonArea = ({
     onReasoningChange?.(effort);
   }, [onReasoningChange]);
 
+  const handleAttachClick = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    fileInputRef.current?.click();
+  }, []);
+
+  const handleFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      onAddAttachment?.(e.target.files);
+    }
+    e.target.value = '';
+  }, [onAddAttachment]);
+
   // Collapse selector labels for every CLI when left cluster is about to hit the send cluster (10px).
   const buttonAreaRef = useRef<HTMLDivElement>(null);
   const buttonAreaLeftRef = useRef<HTMLDivElement>(null);
@@ -204,9 +219,24 @@ export const ButtonArea = ({
         />
       </div>
 
-      {/* Right side: tool buttons */}
+      {/* Right side: attach + send/stop button */}
       <div ref={buttonAreaRightRef} className="button-area-right">
-        <div className="button-divider" />
+        <input
+          ref={fileInputRef}
+          type="file"
+          multiple
+          className="attach-input"
+          onChange={handleFileChange}
+        />
+        <button
+          type="button"
+          className="attach-button"
+          onClick={handleAttachClick}
+          title={t('chat.addAttachment', { defaultValue: 'Add attachment' })}
+          aria-label={t('chat.addAttachment', { defaultValue: 'Add attachment' })}
+        >
+          <span className="codicon codicon-attach" />
+        </button>
 
         {/* Send/Stop button */}
         {isLoading ? (

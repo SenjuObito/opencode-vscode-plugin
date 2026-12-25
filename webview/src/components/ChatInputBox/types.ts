@@ -564,6 +564,8 @@ export interface ButtonAreaProps {
   onToggleThinking?: (enabled: boolean) => void;
   /** Navigate to model management to add models */
   onAddModel?: () => void;
+  /** Add file attachment callback (triggered from bottom-right paperclip button) */
+  onAddAttachment?: (files: FileList) => void;
   /** Whether long context (1M) is enabled */
   longContextEnabled?: boolean;
   /** Toggle long context callback */

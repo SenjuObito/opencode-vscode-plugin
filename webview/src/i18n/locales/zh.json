@@ -214,7 +214,15 @@
     "renderError": "消息渲染发生异常",
     "autoCompacting": "正在自动压缩会话上下文...",
     "manualCompacting": "正在压缩会话上下文...",
-    "compacting": "正在压缩会话上下文..."
+    "compacting": "正在压缩会话上下文...",
+    "sessionRail": {
+      "title": "会话",
+      "filterPlaceholder": "筛选会话…",
+      "empty": "没有匹配的会话",
+      "expand": "展开会话栏",
+      "collapse": "收起会话栏",
+      "running": "运行中"
+    }
   },
   "settings": {
     "title": "设置",
@@ -440,6 +448,14 @@
         "label": "OpenCode 路径",
         "placeholder": "例如 /usr/local/bin/opencode — 留空则自动查找",
         "hint": "可选的自定义 opencode 二进制路径，用于启动 opencode 服务。留空则按 PATH 与默认安装位置（~/.opencode/bin）自动探测。保存后重启守护进程生效。"
+      },
+      "sessionLayout": {
+        "label": "会话管理",
+        "description": "选择多会话的展示与切换方式（竖版仅在主界面显示左侧抽屉）",
+        "default": "默认",
+        "defaultDesc": "顶部横向多标签气泡，悬停展开完整标题，紧邻溢出折叠按钮",
+        "vertical": "竖版",
+        "verticalDesc": "主界面左侧可折叠会话栏，一键直达切换，窄屏自动抽屉"
       }
     },
     "providers": "供应商管理",
@@ -840,7 +856,11 @@
         "commit": "生成符合规范的提交信息"
       }
     },
-    "prompts": "命令（提示词）"
+    "prompts": "命令（提示词）",
+    "contactTitle": "联系方式",
+    "contactDesc": "欢迎通过以下平台关注或联系作者",
+    "contactDouyin": "抖音",
+    "contactXiaohongshu": "小红书"
   },
   "history": {
     "title": "历史会话",

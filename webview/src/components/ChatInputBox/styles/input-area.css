@@ -3,10 +3,33 @@
    ============================================================ */
 .input-editable-wrapper {
   position: relative;
-  padding: 6px 8px;
-  min-height: 20px;
+  padding: 6px 14px 8px;
+  min-height: 24px;
   max-height: 240px;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.input-editable-wrapper:hover {
+  scrollbar-color: rgba(148, 163, 184, 0.32) transparent;
+}
+
+.input-editable-wrapper::-webkit-scrollbar {
+  width: 4px;
+}
+
+.input-editable-wrapper::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.input-editable-wrapper::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 999px;
+}
+
+.input-editable-wrapper:hover::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
 }
 
 /* Code snippet tag container */

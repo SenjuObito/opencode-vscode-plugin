@@ -6,7 +6,6 @@ import type { PermissionMode } from '../types';
 import { useDropdownPosition } from '../../../hooks/useDropdownPosition';
 
 const RELATIVE_INLINE_BLOCK_STYLE: React.CSSProperties = { position: 'relative', display: 'inline-block' };
-const CHEVRON_ICON_STYLE: React.CSSProperties = { fontSize: '10px', marginLeft: '2px' };
 const DROPDOWN_STYLE: React.CSSProperties = {
   position: 'absolute',
   bottom: '100%',
@@ -60,6 +59,31 @@ interface ModeSelectProps {
  * the last push and only falls back to the built-in build/plan pair until the
  * first push arrives.
  */
+function ModeIcon({ id }: { id: string }) {
+  if (id === 'plan') {
+    return (
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+        <rect x="9" y="3" width="6" height="4" rx="1" />
+        <path d="M9 12h6M9 16h4" />
+      </svg>
+    );
+  }
+  if (id === 'ask') {
+    return (
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.8-2.5 2-2.5 3.5M12 16.5h.01" />
+      </svg>
+    );
+  }
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+    </svg>
+  );
+}
+
 export const ModeSelect = ({ value, onChange, provider: _provider }: ModeSelectProps) => {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
@@ -198,13 +222,20 @@ export const ModeSelect = ({ value, onChange, provider: _provider }: ModeSelectP
     <div style={RELATIVE_INLINE_BLOCK_STYLE}>
       <button
         ref={buttonRef}
-        className={`selector-button${value === 'bypassPermissions' ? ' mode-auto-active' : ''}`}
+        className={`selector-button selector-button--mode${
+          normalizedValue === 'plan'
+            ? ' mode-pill-plan'
+            : normalizedValue === 'build'
+              ? ' mode-pill-build'
+              : ' mode-pill-custom'
+        }${value === 'bypassPermissions' ? ' mode-auto-active' : ''}`}
         onClick={handleToggle}
         title={currentMode.tooltip || `${t('chat.currentMode', { mode: currentMode.label })}`}
       >
-        <span className={`codicon ${currentMode.icon}`} />
+        <span className="selector-icon-box">
+          <ModeIcon id={currentMode.id} />
+        </span>
         <span className="selector-button-text">{currentMode.label}</span>
-        <span className={`codicon codicon-chevron-${isOpen ? 'up' : 'down'}`} style={CHEVRON_ICON_STYLE} />
       </button>
 
       {isOpen && (
@@ -227,7 +258,9 @@ export const ModeSelect = ({ value, onChange, provider: _provider }: ModeSelectP
               title={mode.tooltip}
               style={getModeOptionStyle(!!mode.disabled)}
             >
-              <span className={`codicon ${mode.icon}`} />
+              <span className="selector-icon-box">
+                <ModeIcon id={mode.id} />
+              </span>
               <div style={MODE_INFO_STYLE}>
                 <span style={MODE_TEXT_STYLE}>{mode.label}</span>
                 <span className="mode-description" style={MODE_TEXT_STYLE}>{mode.description}</span>

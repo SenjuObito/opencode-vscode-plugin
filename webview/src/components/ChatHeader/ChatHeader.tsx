@@ -27,6 +27,9 @@ export interface ChatHeaderProps {
   onHistory: () => void;
   onSettings: () => void;
   onOpenSearch?: () => void;
+  sessionLayout?: 'default' | 'vertical';
+  sessionRailOpen?: boolean;
+  onToggleSessionRail?: () => void;
 }
 
 export function ChatHeader({
@@ -52,11 +55,18 @@ export function ChatHeader({
   onHistory,
   onSettings,
   onOpenSearch,
+  sessionLayout = 'default',
+  sessionRailOpen = false,
+  onToggleSessionRail,
 }: ChatHeaderProps): React.ReactElement | null {
 
   if (currentView === 'settings') {
     return null;
   }
+
+  const activeTab = tabs.find((tab) => tab.id === activeTabId);
+  const activeTabBusy = Boolean(activeTab?.loading || activeTab?.streamingActive);
+  const activeTabTitle = activeTab?.title || t('common.newSession', { defaultValue: 'New Chat' });
 
   return (
     <div className="header">
@@ -65,6 +75,29 @@ export function ChatHeader({
           <button className="back-button" onClick={onBack} data-tooltip={t('common.back')}>
             <span className="back-icon-box"><BackIcon /></span> {t('common.back')}
           </button>
+        ) : sessionLayout === 'vertical' ? (
+          <div className="vertical-header-title">
+            <button
+              type="button"
+              className="icon-button"
+              onClick={onToggleSessionRail}
+              data-tooltip={sessionRailOpen
+                ? t('chat.sessionRail.collapse', { defaultValue: 'Collapse session rail' })
+                : t('chat.sessionRail.expand', { defaultValue: 'Expand session rail' })}
+              aria-label={sessionRailOpen
+                ? t('chat.sessionRail.collapse', { defaultValue: 'Collapse session rail' })
+                : t('chat.sessionRail.expand', { defaultValue: 'Expand session rail' })}
+            >
+              <span className="codicon codicon-layout-sidebar-left" />
+            </button>
+            {activeTabBusy && (
+              <span
+                className="session-rail-dot is-busy"
+                title={t('chat.sessionRail.running', { defaultValue: 'Running' })}
+              />
+            )}
+            <span className="vertical-header-title-text" title={activeTabTitle}>{activeTabTitle}</span>
+          </div>
         ) : (
           <SessionTabBar
             tabs={tabs}
@@ -98,6 +131,8 @@ export function ChatHeader({
             >
               <span className="codicon codicon-plus" />
             </button>
+
+            <span className="header-action-divider" aria-hidden="true" />
 
             {onOpenSearch && (
               <button

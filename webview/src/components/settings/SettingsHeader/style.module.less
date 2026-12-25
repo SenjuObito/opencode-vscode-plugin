@@ -2,31 +2,30 @@
 @import '../../../styles/less/mixins.less';
 
 .header {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  padding: 12px 16px;
+  min-height: 44px;
+  padding: 0 12px;
   border-bottom: 1px solid var(--border-primary);
   background: var(--bg-secondary);
-}
-
-.headerLeft {
-  display: flex;
-  align-items: center;
-  .flex-gap-horizontal(8px);
+  flex-shrink: 0;
 }
 
 .backBtn {
-  display: flex;
+  justify-self: start;
+  display: inline-flex;
   align-items: center;
-  padding: 6px 8px;
+  gap: 3px;
+  padding: 5px 8px;
   border: none;
-  border-radius: 4px;
+  border-radius: 6px;
   background: transparent;
   color: var(--text-tertiary);
   cursor: pointer;
-  font-size: 13px;
-  .flex-gap-horizontal(4px);
+  font-size: 12.5px;
+  font-family: inherit;
+  transition: background-color 0.14s ease, color 0.14s ease;
 
   &:hover {
     background: var(--bg-hover);
@@ -35,8 +34,16 @@
 }
 
 .title {
-  font-size: 18px;
+  grid-column: 2;
+  font-size: 13px;
   font-weight: 600;
   margin: 0;
-  color: var(--text-primary);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.headerSpacer {
+  grid-column: 3;
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import styles from './style.module.less';
+import { SettingInfoIcon } from './SettingInfoIcon';
 import {
   DEFAULT_PERMISSION_DIALOG_TIMEOUT_SECONDS,
   MAX_PERMISSION_DIALOG_TIMEOUT_SECONDS,
@@ -31,36 +32,36 @@ export function PermissionDialogTimeoutSetting({
   };
 
   return (
-    <div className={styles.streamingSection}>
-      <div className={styles.fieldHeader}>
-        <span className="codicon codicon-clock" />
-        <span className={styles.fieldLabel}>{t('settings.basic.permissionDialogTimeout.label')}</span>
+    <div className={styles.settingRow}>
+      <div className={styles.settingRowMeta}>
+        <span className={styles.settingRowLabel}>
+          {t('settings.basic.permissionDialogTimeout.label')}
+          <SettingInfoIcon text={t('settings.basic.permissionDialogTimeout.hint')} />
+        </span>
       </div>
-      <div className={`${styles.nodePathInputWrapper} ${styles.timeoutInputWrapper}`}>
-        <input
-          type="number"
-          className={styles.nodePathInput}
-          aria-label={t('settings.basic.permissionDialogTimeout.label')}
-          min={MIN_PERMISSION_DIALOG_TIMEOUT_SECONDS}
-          max={MAX_PERMISSION_DIALOG_TIMEOUT_SECONDS}
-          value={timeoutInputValue}
-          onChange={(e) => {
-            setTimeoutInputValue(e.target.value);
-          }}
-          onBlur={commitTimeout}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              commitTimeout();
-            }
-          }}
-        />
-        <span className={styles.formHint}>{t('settings.basic.permissionDialogTimeout.unit')}</span>
+      <div className={styles.settingRowControl}>
+        <div className={styles.compactInputGroup}>
+          <input
+            type="number"
+            className={styles.compactNumberInput}
+            aria-label={t('settings.basic.permissionDialogTimeout.label')}
+            min={MIN_PERMISSION_DIALOG_TIMEOUT_SECONDS}
+            max={MAX_PERMISSION_DIALOG_TIMEOUT_SECONDS}
+            value={timeoutInputValue}
+            onChange={(e) => {
+              setTimeoutInputValue(e.target.value);
+            }}
+            onBlur={commitTimeout}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                commitTimeout();
+              }
+            }}
+          />
+          <span className={styles.settingRowDesc}>{t('settings.basic.permissionDialogTimeout.unit')}</span>
+        </div>
       </div>
-      <small className={styles.formHint}>
-        <span className="codicon codicon-info" />
-        <span>{t('settings.basic.permissionDialogTimeout.hint')}</span>
-      </small>
     </div>
   );
 }

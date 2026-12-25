@@ -31,6 +31,7 @@ export function ChatInputBoxFooter({
   alwaysThinkingEnabled,
   onToggleThinking,
   onAddModel,
+  onAddAttachment,
   fileCompletion,
   commandCompletion,
   dollarCommandCompletion,
@@ -52,6 +53,7 @@ export function ChatInputBoxFooter({
   alwaysThinkingEnabled?: boolean;
   onToggleThinking?: (enabled: boolean) => void;
   onAddModel?: () => void;
+  onAddAttachment?: (files: FileList) => void;
   fileCompletion: CompletionController;
   commandCompletion: CompletionController;
   dollarCommandCompletion?: CompletionController;
@@ -77,6 +79,7 @@ export function ChatInputBoxFooter({
         alwaysThinkingEnabled={alwaysThinkingEnabled}
         onToggleThinking={onToggleThinking}
         onAddModel={onAddModel}
+        onAddAttachment={onAddAttachment}
       />
 
       {/* @ file reference dropdown menu */}

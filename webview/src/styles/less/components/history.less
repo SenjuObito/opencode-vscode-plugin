@@ -1,16 +1,51 @@
-/* History Item Styles */
+/* History Item Styles — clean elevated rounded cards matching approved design */
+.history-scroll-container {
+    height: 100%;
+    overflow-y: auto;
+    padding: 8px 0 24px;
+    box-sizing: border-box;
+}
+
+.history-group {
+    margin-bottom: 10px;
+}
+
+.history-group-label {
+    padding: 8px 18px 4px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-tertiary);
+    user-select: none;
+}
+
 .history-item {
-    padding: 16px 24px;
-    border-bottom: 1px solid var(--color-history-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 6px 16px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--border-primary);
+    background: var(--bg-secondary);
     cursor: pointer;
-    transition: background-color 0.2s;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
     overflow: hidden;
     box-sizing: border-box;
     position: relative;
 }
 
+.history-item-content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
 .history-item:hover {
-    background-color: var(--color-history-hover);
+    background-color: var(--bg-tertiary);
+    border-color: var(--border-secondary);
 }
 
 .history-item.selection-mode {
@@ -18,14 +53,15 @@
 }
 
 .history-item.selection-mode.selected {
-    background-color: color-mix(in srgb, var(--accent-primary) 10%, transparent);
+    background-color: rgba(0, 127, 212, 0.12);
+    border-color: rgba(0, 127, 212, 0.42);
 }
 
 .history-item-header {
     display: flex;
     justify-content: space-between;
-    margin-bottom: 6px;
-    align-items: baseline;
+    margin-bottom: 0;
+    align-items: center;
     gap: 8px;
 }
 
@@ -60,11 +96,25 @@
 
 .history-item-meta {
     display: flex;
-    align-items: baseline;
-    gap: 8px;
-    font-size: var(--ui-font-sm);
-    line-height: 1.5;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    font-size: 12px;
+    line-height: 1.4;
     color: var(--text-tertiary);
+}
+
+.history-model-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    border-radius: 6px;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-primary);
+    color: var(--text-primary);
+    font-size: 11px;
+    font-family: var(--cc-gui-code-font-family, var(--idea-editor-font-family, monospace));
+    line-height: 1.4;
 }
 
 /* 分隔点用 CSS 绘制，不再依赖字体字形（跨平台字形宽度/基线不一致） */
@@ -82,15 +132,56 @@
     font-weight: 500;
 }
 
-/* 历史记录头部样式 */
+/* 历史记录头部工具栏样式 */
 .history-header {
-    padding: 16px 24px;
-    border-bottom: 1px solid var(--border-secondary);
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border-primary);
     flex-shrink: 0;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 16px;
+    gap: 10px;
+}
+
+.history-toolbar-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+}
+
+.history-filter-segment {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+    border-radius: 9px;
+    border: 1px solid var(--border-secondary);
+    background: var(--bg-secondary);
+    flex-shrink: 0;
+}
+
+.history-segment-btn {
+    height: 26px;
+    padding: 0 11px;
+    border-radius: 7px;
+    border: none;
+    background: transparent;
+    color: var(--text-tertiary);
+    font-size: 12px;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background-color 0.14s ease, color 0.14s ease;
+    white-space: nowrap;
+
+    &:hover {
+        color: var(--text-secondary);
+    }
+
+    &.active {
+        background: var(--bg-tertiary);
+        color: var(--text-secondary);
+        font-weight: 500;
+    }
 }
 
 .history-header-main {
@@ -130,40 +221,44 @@
 
 .history-toolbar-btn,
 .history-deep-search-btn {
-    background: transparent;
+    background: var(--bg-secondary);
     border: 1px solid var(--border-secondary);
-    color: var(--text-tertiary);
+    color: var(--text-primary);
     cursor: pointer;
-    font-size: 14px;
-    padding: 6px 8px;
-    border-radius: 4px;
-    transition: all 0.2s;
-    display: flex;
+    font-size: 12px;
+    padding: 0 12px;
+    border-radius: 9px;
+    transition: all 0.15s ease;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
     line-height: 1;
     gap: 6px;
-    min-height: 30px;
+    height: 32px;
 
     .codicon {
-        font-size: 16px;
+        font-size: 15px;
     }
 
     &:hover:not(:disabled) {
-        background-color: rgba(10, 132, 255, 0.1);
-        border-color: #0a84ff;
-        color: #0a84ff;
+        background-color: var(--bg-hover);
+        border-color: var(--border-hover);
+        color: var(--text-secondary);
     }
 
     &:active:not(:disabled) {
-        transform: scale(0.95);
-        background-color: rgba(10, 132, 255, 0.2);
+        transform: scale(0.96);
     }
 
     &:disabled {
         cursor: not-allowed;
-        opacity: 0.7;
+        opacity: 0.6;
     }
+}
+
+.history-deep-search-btn {
+    width: 32px;
+    padding: 0;
 }
 
 .history-toolbar-btn {
@@ -190,25 +285,27 @@
 /* 搜索容器样式 */
 .history-search-container {
     position: relative;
-    min-width: 200px;
-    max-width: 300px;
+    flex: 1;
+    min-width: 140px;
 }
 
 /* 搜索框样式 */
 .history-search-input {
     width: 100%;
-    padding: 6px 32px 6px 12px;
-    font-size: 12px;
+    height: 32px;
+    padding: 0 12px 0 32px;
+    font-size: 12.5px;
     border: 1px solid var(--border-secondary);
-    border-radius: 4px;
-    background-color: var(--bg-primary);
-    color: var(--text-primary);
+    border-radius: 9px;
+    background-color: var(--bg-secondary);
+    color: var(--text-secondary);
     outline: none;
-    transition: border-color 0.2s;
+    box-sizing: border-box;
+    transition: border-color 0.15s ease;
 
     &:focus {
-        border-color: #0a84ff !important;
-        box-shadow: 0 0 0 2px rgba(10, 132, 255, 0.15);
+        border-color: var(--accent-primary) !important;
+        box-shadow: 0 0 0 2px rgba(0, 127, 212, 0.16);
     }
 
     &::placeholder {
@@ -219,10 +316,11 @@
 /* 搜索图标样式 */
 .history-search-icon {
     position: absolute;
-    right: 10px;
+    left: 10px;
     top: 50%;
     transform: translateY(-50%);
     color: var(--text-tertiary);
+    font-size: 14px;
     pointer-events: none;
 }
 
@@ -316,34 +414,34 @@
     }
 }
 
-/* 操作按钮容器：绝对定位浮层（贴右下、对齐 meta 行），不占据文档流空间，悬停时显示 */
+/* 操作按钮容器：右侧垂直居中，默认隐藏，鼠标悬浮卡片时显示 */
 .history-action-buttons {
-    position: absolute;
-    bottom: 10px;
-    right: 16px;
+    position: static;
     display: flex;
     align-items: center;
-    gap: 4px;
-    visibility: hidden;
+    gap: 2px;
+    flex-shrink: 0;
     opacity: 0;
+    pointer-events: none;
     transition: opacity 0.15s ease;
 }
 
 .history-action-buttons.has-favorite {
-    visibility: visible;
     opacity: 1;
+    pointer-events: auto;
 }
 
 .history-item:not(:hover) .history-action-buttons.has-favorite .history-edit-btn,
+.history-item:not(:hover) .history-action-buttons.has-favorite .history-copy-id-btn,
 .history-item:not(:hover) .history-action-buttons.has-favorite .history-export-btn,
 .history-item:not(:hover) .history-action-buttons.has-favorite .history-delete-btn {
-    visibility: hidden;
     opacity: 0;
+    pointer-events: none;
 }
 
 .history-item:hover .history-action-buttons {
-    visibility: visible;
     opacity: 1;
+    pointer-events: auto;
 }
 
 .history-item:hover .history-delete-btn,
@@ -351,7 +449,8 @@
 .history-item:hover .history-favorite-btn,
 .history-item:hover .history-edit-btn,
 .history-item:hover .history-copy-id-btn {
-    opacity: 1; /* 鼠标悬停时显示 */
+    opacity: 1;
+    pointer-events: auto;
 }
 
 .history-favorite-btn:hover {
@@ -529,11 +628,9 @@
     border: none;
     color: var(--text-tertiary);
     cursor: pointer;
-    width: 16px;
-    height: 16px;
-    padding: 0;
+    padding: 6px;
     flex: 0 0 auto;
-    border-radius: 3px;
+    border-radius: 4px;
     transition: all 0.2s;
     display: flex;
     align-items: center;
@@ -542,7 +639,7 @@
     line-height: 1;
 
     .codicon {
-        font-size: 14px;
+        font-size: 16px;
         pointer-events: none;
     }
 }

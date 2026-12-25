@@ -144,31 +144,43 @@ const FileChangesList = memo(({
     return <div className="status-panel-empty">{t('statusPanel.noFileChanges')}</div>;
   }
 
+  const totalAdditions = fileChanges.reduce((sum, fc) => sum + fc.additions, 0);
+  const totalDeletions = fileChanges.reduce((sum, fc) => sum + fc.deletions, 0);
+
   return (
-    <div className="file-changes-container">
-      {/* Batch action buttons */}
-      <div className="file-changes-actions-bar">
-        <button
-          className="file-changes-action-btn discard-all-btn"
-          onClick={onDiscardAllClick}
-          disabled={isDiscardingAll}
-          title={t('statusPanel.discardAll')}
-        >
-          {isDiscardingAll ? (
-            <span className="codicon codicon-loading codicon-modifier-spin" />
-          ) : (
-            <span className="codicon codicon-trash" />
+    <div className="sp-pop-shell file-changes-container">
+      {/* Header + batch action buttons */}
+      <div className="sp-pop-head">
+        <div className="sp-pop-head-left">
+          <span className="sp-pop-title">{t('statusPanel.editsTab')}</span>
+          <span className="sp-pop-badge">{fileChanges.length}</span>
+          {(totalAdditions > 0 || totalDeletions > 0) && (
+            <span className="file-change-stats">
+              {totalAdditions > 0 && <span className="additions">+{totalAdditions}</span>}
+              {totalDeletions > 0 && <span className="deletions">-{totalDeletions}</span>}
+            </span>
           )}
-          <span>{t('statusPanel.discardAll')}</span>
-        </button>
-        <button
-          className="file-changes-action-btn keep-all-btn"
-          onClick={onKeepAllClick}
-          title={t('statusPanel.keepAll')}
-        >
-          <span className="codicon codicon-check-all" />
-          <span>{t('statusPanel.keepAll')}</span>
-        </button>
+        </div>
+        <div className="sp-pop-actions">
+          <button
+            className="sp-mini-btn sp-mini-btn--danger"
+            onClick={onDiscardAllClick}
+            disabled={isDiscardingAll}
+            title={t('statusPanel.discardAll')}
+          >
+            {isDiscardingAll && (
+              <span className="codicon codicon-loading codicon-modifier-spin" />
+            )}
+            <span>{t('statusPanel.discardAll')}</span>
+          </button>
+          <button
+            className="sp-mini-btn sp-mini-btn--primary"
+            onClick={onKeepAllClick}
+            title={t('statusPanel.keepAll')}
+          >
+            <span>{t('statusPanel.keepAll')}</span>
+          </button>
+        </div>
       </div>
 
       {/* File list */}

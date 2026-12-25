@@ -132,23 +132,29 @@ export class McpConfigService {
 
 	/**
 	 * 返回配置里的全部 MCP 服务器（含全局与工作区配置合并）。
-	 * 工作区同名条目覆盖全局配置。
+	 * 工作区同名条目覆盖全局配置。兼容扁平 `mcp.<name>` 与嵌套 `mcp.servers.<name>`。
 	 */
 	listServers(workspaceRoot?: string | null): McpServerEntry[] {
 		const serverMap = new Map<string, McpServerEntry>();
 
 		const loadFromConfig = (config: OpencodeConfigFile) => {
-			const mcp = config.mcp;
-			if (!mcp || typeof mcp !== 'object') {
+			const container = resolveMcpContainer(config, false);
+			if (!container) {
 				return;
 			}
-			for (const id of Object.keys(mcp)) {
-				const raw = mcp[id] ?? {};
+			for (const id of Object.keys(container)) {
+				const raw = container[id] ?? {};
+				if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+					continue;
+				}
+				const enabled = typeof raw.disabled === 'boolean'
+					? !raw.disabled
+					: (typeof raw.enabled === 'boolean' ? raw.enabled : true);
 				serverMap.set(id, {
 					id,
 					name: id,
 					server: fromOpencodeSpec(raw),
-					enabled: typeof raw.enabled === 'boolean' ? raw.enabled : true,
+					enabled,
 				});
 			}
 		};
@@ -167,46 +173,60 @@ export class McpConfigService {
 		return Array.from(serverMap.values());
 	}
 
+	/** 返回 id → 配置条目的映射，供运行态列表补全编辑/复制所需参数。 */
+	getServerMap(workspaceRoot?: string | null): Map<string, McpServerEntry> {
+		const map = new Map<string, McpServerEntry>();
+		for (const entry of this.listServers(workspaceRoot)) {
+			map.set(entry.id, entry);
+		}
+		return map;
+	}
+
 	/** 新增或整体替换一个服务器（id 冲突时覆盖）。 */
 	upsertServer(entry: McpServerEntry): void {
 		const config = this.readConfig();
-		if (!config.mcp || typeof config.mcp !== 'object') {
-			config.mcp = {};
-		}
+		const { container, isNestedServers } = resolveMcpContainerMeta(config, true)!;
 		const spec = toOpencodeSpec(entry.server);
 		if (typeof entry.enabled === 'boolean') {
-			spec.enabled = entry.enabled;
+			if (isNestedServers) {
+				spec.disabled = !entry.enabled;
+			} else {
+				spec.enabled = entry.enabled;
+			}
 		}
-		config.mcp[entry.id] = spec;
+		container[entry.id] = spec;
 		this.writeConfig(config);
 	}
 
 	/** 删除一个服务器；不存在时返回 false。 */
 	deleteServer(id: string): boolean {
 		const config = this.readConfig();
-		if (!config.mcp || typeof config.mcp !== 'object' || !(id in config.mcp)) {
+		const container = resolveMcpContainer(config, false);
+		if (!container || !(id in container)) {
 			return false;
 		}
-		delete config.mcp[id];
+		delete container[id];
 		this.writeConfig(config);
 		return true;
 	}
 
 	/**
-	 * 只改开关。若条目已存在则就地改 `enabled`；若不存在（服务器定义在
-	 * 项目级配置里）则写入一个仅有 `enabled` 的覆盖项 —— 这正是 opencode
-	 * 配置模型允许的写法。
+	 * 只改开关。若条目已存在则就地改 `disabled`（v2 嵌套 `mcp.servers`）或 `enabled`（v1 扁平 `mcp`）；
+	 * 若不存在（服务器定义在项目级配置里）则写入对应的覆盖项。
 	 */
 	setEnabled(id: string, enabled: boolean): boolean {
 		const config = this.readConfig();
-		if (!config.mcp || typeof config.mcp !== 'object') {
-			config.mcp = {};
-		}
-		const existing = config.mcp[id];
+		const { container, isNestedServers } = resolveMcpContainerMeta(config, true)!;
+		const existing = container[id];
 		if (existing && typeof existing === 'object') {
-			existing.enabled = enabled;
+			if (isNestedServers) {
+				existing.disabled = !enabled;
+				delete existing.enabled;
+			} else {
+				existing.enabled = enabled;
+			}
 		} else {
-			config.mcp[id] = { enabled };
+			container[id] = isNestedServers ? { disabled: !enabled } : { enabled };
 		}
 		this.writeConfig(config);
 		return true;
@@ -227,6 +247,41 @@ export class McpConfigService {
 			// 备份失败不应阻断主流程
 		}
 	}
+}
+
+/**
+ * 解析 `config.mcp` 下存放 server 条目的容器对象：
+ * - 若存在嵌套 `mcp.servers` 且它本身不是单个 server spec（无 type/command/url/enabled），
+ *   则视为嵌套容器，避免把 `servers` 误解析成一个服务器条目。
+ * - 否则使用标准扁平 `config.mcp`。
+ */
+function resolveMcpContainerMeta(
+	config: OpencodeConfigFile,
+	createIfMissing: boolean,
+): { container: Record<string, OpencodeMcpEntry>; isNestedServers: boolean } | null {
+	if (!config.mcp || typeof config.mcp !== 'object' || Array.isArray(config.mcp)) {
+		if (!createIfMissing) {
+			return null;
+		}
+		config.mcp = {};
+	}
+	const mcp = config.mcp as Record<string, unknown>;
+	const nested = mcp.servers;
+	if (nested && typeof nested === 'object' && !Array.isArray(nested)) {
+		const nestedObj = nested as Record<string, unknown>;
+		const looksLikeSingleSpec = 'command' in nestedObj || 'url' in nestedObj || 'type' in nestedObj || 'enabled' in nestedObj || 'disabled' in nestedObj;
+		if (!looksLikeSingleSpec) {
+			return { container: nestedObj as Record<string, OpencodeMcpEntry>, isNestedServers: true };
+		}
+	}
+	return { container: config.mcp, isNestedServers: false };
+}
+
+function resolveMcpContainer(
+	config: OpencodeConfigFile,
+	createIfMissing: boolean,
+): Record<string, OpencodeMcpEntry> | null {
+	return resolveMcpContainerMeta(config, createIfMissing)?.container ?? null;
 }
 
 /** opencode 配置 → webview spec（`command: string[]` 拆成 command + args）。 */

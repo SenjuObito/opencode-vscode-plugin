@@ -11,13 +11,13 @@ interface SidebarItem {
 
 const sidebarItems: SidebarItem[] = [
   { key: 'basic', icon: 'codicon-settings-gear', labelKey: 'settings.basic.title' },
-  { key: 'providers', icon: 'codicon-vm-connect', labelKey: 'settings.providers' },
+  { key: 'providers', icon: 'codicon-terminal', labelKey: 'settings.providers' },
   { key: 'usage', icon: 'codicon-graph', labelKey: 'settings.usage' },
   { key: 'mcp', icon: 'codicon-server', labelKey: 'settings.mcp' },
   // { key: 'agents', icon: 'codicon-robot', labelKey: 'settings.agents' },
   { key: 'skills', icon: 'codicon-book', labelKey: 'settings.skills' },
   { key: 'other', icon: 'codicon-ellipsis', labelKey: 'settings.other.title' },
-  { key: 'community', icon: 'codicon-feedback', labelKey: 'settings.community' },
+  { key: 'community', icon: 'codicon-heart', labelKey: 'settings.community' },
 ];
 
 interface SettingsSidebarProps {
@@ -36,20 +36,23 @@ const SettingsSidebar = ({
   const { t } = useTranslation();
 
   return (
-    <div className={`${styles.sidebar} ${isCollapsed ? styles.collapsed : ''}`}>
+    <div className={`${styles.sidebar} ${styles.iconRail} ${isCollapsed ? styles.collapsed : ''}`}>
       <div className={styles.sidebarItems}>
         {sidebarItems.map((item) => {
           const label = t(item.labelKey);
           return (
-            <div
+            <button
               key={item.key}
+              type="button"
               className={`${styles.sidebarItem} ${currentTab === item.key ? styles.active : ''}`}
               onClick={() => onTabChange(item.key)}
-              title={isCollapsed ? label : ''}
+              title={label}
+              aria-label={label}
+              data-tooltip={label}
             >
               <span className={`codicon ${item.icon}`} />
-              <span className={styles.sidebarItemText}>{label}</span>
-            </div>
+              <span className={styles.sidebarTooltip} role="tooltip">{label}</span>
+            </button>
           );
         })}
       </div>

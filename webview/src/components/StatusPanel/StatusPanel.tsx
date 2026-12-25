@@ -284,32 +284,14 @@ const StatusPanel = ({ todos, fileChanges, subagents, subagentHistories, current
           className={`status-panel-tab ${openPopover === 'todo' ? 'active' : ''}`}
           onClick={() => handleTabClick('todo')}
         >
-          <span className="codicon codicon-checklist" />
+          <span
+            className={`status-dot status-dot--todo${isStreaming && hasInProgressTodo ? ' is-running' : ''}${hasTodos ? ' is-active' : ''}`}
+          />
           <span className="tab-label">{t('statusPanel.tasksTab')}</span>
           {hasTodos && (
             <span className="tab-progress">
               {completedCount}/{totalCount}
             </span>
-          )}
-          {isStreaming && hasInProgressTodo && (
-            <span className="codicon codicon-loading status-panel-tab-loading" />
-          )}
-        </div>
-
-        {/* Subagent Tab */}
-        <div
-          className={`status-panel-tab ${openPopover === 'subagent' ? 'active' : ''}`}
-          onClick={() => handleTabClick('subagent')}
-        >
-          <span className="codicon codicon-hubot" />
-          <span className="tab-label">{t('statusPanel.subagentTab')}</span>
-          {hasSubagents && (
-            <span className="tab-progress">
-              {subagentCompletedCount}/{subagentTotalCount}
-            </span>
-          )}
-          {isStreaming && hasRunningSubagent && (
-            <span className="codicon codicon-loading status-panel-tab-loading" />
           )}
         </div>
 
@@ -318,12 +300,32 @@ const StatusPanel = ({ todos, fileChanges, subagents, subagentHistories, current
           className={`status-panel-tab ${openPopover === 'files' ? 'active' : ''}`}
           onClick={() => handleTabClick('files')}
         >
-          <span className="codicon codicon-edit" />
-          <span className="tab-label">{t('statusPanel.editsTab')}</span>
-          {hasFileChanges && (
-            <span className="tab-stats">
-              <span className="stat-additions">+{totalAdditions}</span>
-              <span className="stat-deletions">-{totalDeletions}</span>
+          {hasFileChanges ? (
+            <>
+              <span className="tab-file-count">{fileChanges.length}</span>
+              <span className="tab-label">{t('statusPanel.editsTab')}</span>
+              <span className="tab-stats">
+                <span className="stat-additions">+{totalAdditions}</span>
+                <span className="stat-deletions">-{totalDeletions}</span>
+              </span>
+            </>
+          ) : (
+            <span className="tab-label">{t('statusPanel.editsTab')}</span>
+          )}
+        </div>
+
+        {/* Subagent Tab */}
+        <div
+          className={`status-panel-tab ${openPopover === 'subagent' ? 'active' : ''}`}
+          onClick={() => handleTabClick('subagent')}
+        >
+          <span
+            className={`status-dot status-dot--subagent${isStreaming && hasRunningSubagent ? ' is-running' : ''}${hasSubagents ? ' is-active' : ''}`}
+          />
+          <span className="tab-label">{t('statusPanel.subagentTab')}</span>
+          {hasSubagents && (
+            <span className="tab-progress">
+              {subagentCompletedCount}/{subagentTotalCount}
             </span>
           )}
         </div>

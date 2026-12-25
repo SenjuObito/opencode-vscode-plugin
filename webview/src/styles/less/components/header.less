@@ -6,10 +6,10 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 8px 8px 8px 16px;
+    padding: 8px 10px 8px 14px;
     background: var(--color-chat-bars-bg, var(--bg-secondary));
     border-bottom: 1px solid var(--color-chat-bars-border, var(--border-primary));
-    min-height: 50px;
+    min-height: 52px;
     flex-shrink: 0;
 }
 
@@ -19,6 +19,7 @@
     flex: 1;
     min-width: 0; /* Allow flex items to shrink below their minimum content size */
     overflow: visible;
+    margin-right: 8px;
     .flex-gap-horizontal(12px);
 
     > * {
@@ -106,15 +107,16 @@
 .icon-button {
     background: transparent;
     border: none;
-    color: var(--color-chat-bars-muted-text, var(--text-tertiary));
+    color: var(--color-chat-bars-text, var(--text-secondary));
+    opacity: 0.86;
     width: 32px;
     height: 32px;
-    border-radius: 4px;
+    border-radius: 8px;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.14s ease, color 0.14s ease, opacity 0.14s ease;
     position: relative;
     .tooltip-bottom-center(32px);
 }
@@ -123,15 +125,17 @@
 .icon-button.active {
     background: var(--color-chat-bars-hover-bg, var(--bg-hover));
     color: var(--color-chat-bars-text, var(--text-secondary));
+    opacity: 1;
 }
 
 .icon-button svg {
-    width: 18px;
-    height: 18px;
+    width: 17px;
+    height: 17px;
 }
 
 .icon-button .codicon {
-    font-size: 18px;
+    font-size: 17px;
+    line-height: 1;
 }
 
 .header-more-menu-wrapper {
@@ -324,8 +328,7 @@
     gap: 4px;
     flex: 1;
     min-width: 0;
-    overflow-x: auto;
-    overflow-y: hidden;
+    overflow: hidden;
     padding: 6px 0;
     margin: -4px 0;
     scrollbar-width: none;
@@ -333,8 +336,9 @@
         display: none;
     }
 
-    &:hover {
-        overflow: visible;
+    &:hover .session-tab-item:not(:hover):not(.is-dragging) {
+        flex: 0 1 auto;
+        min-width: 40px;
     }
 
     &.is-reordering {
@@ -406,11 +410,13 @@
     position: relative;
     display: inline-flex;
     align-items: center;
-    max-width: 150px;
-    height: 28px;
-    flex-shrink: 0;
+    max-width: 170px;
+    height: 34px;
+    flex: 0 0 auto;
     user-select: none;
     box-sizing: border-box;
+    transition: max-width 220ms cubic-bezier(0.22, 1, 0.36, 1),
+                min-width 220ms cubic-bezier(0.22, 1, 0.36, 1);
 
     &.is-dragging {
         opacity: 0.55;
@@ -450,38 +456,34 @@
     .session-tab-inner {
         position: relative;
         display: inline-flex;
-        align-items: baseline;
-        gap: 6px;
-        padding: 4px 8px;
-        border-radius: 6px;
-        font-size: var(--ui-font-sm);
-        line-height: var(--ui-line-row);
+        align-items: center;
+        gap: 7px;
+        padding: 0 12px;
+        border-radius: 9px;
+        font-size: 13px;
+        line-height: 1;
         color: var(--color-chat-bars-muted-text, var(--text-tertiary));
-        background: transparent;
-        border: 1px solid transparent;
+        background: var(--bg-secondary);
+        border: 1.5px solid var(--border-primary);
         cursor: pointer;
         white-space: nowrap;
         width: 100%;
         height: 100%;
         box-sizing: border-box;
-        /* 背景不做过渡：悬停卡片会盖住相邻的 tab。若让背景从 transparent
-           淡入，卡片最初几帧仍是半透明的，下面那个 tab 的蓝色图标和标题
-           会透出来，看起来就像悬停的标题先闪了一下蓝色再恢复正常。
-           背景直接切换，缩放和阴影仍然保留浮起动画。 */
-        transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-                    box-shadow 0.2s ease,
-                    border-color 0.15s ease,
-                    color 0.15s ease;
+        transition: box-shadow 0.16s ease,
+                    border-color 0.14s ease,
+                    background-color 0.14s ease,
+                    color 0.14s ease;
 
         .session-tab-icon {
-            align-self: baseline;
-            transform: translateY(var(--ui-icon-shift));
+            align-self: center;
+            transform: none;
             font-size: 13px;
             flex-shrink: 0;
-            display: flex;
+            display: inline-flex;
             align-items: center;
+            justify-content: center;
             color: var(--text-tertiary);
-            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
         .session-tab-title {
@@ -499,10 +501,10 @@
             border: 1px solid var(--accent-primary);
             color: var(--text-primary);
             border-radius: 3px;
-            font-size: 12px;
+            font-size: 13px;
             padding: 1px 4px;
             outline: none;
-            max-width: 100px;
+            max-width: 120px;
         }
 
         .session-tab-close-btn {
@@ -510,9 +512,9 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            width: 16px;
-            height: 16px;
-            border-radius: 3px;
+            width: 18px;
+            height: 18px;
+            border-radius: 4px;
             border: none;
             background: transparent;
             color: inherit;
@@ -529,20 +531,20 @@
             }
 
             .codicon {
-                font-size: 12px;
+                font-size: 13px;
             }
         }
     }
 
-    /* Active 状态 */
+    /* Active 状态：柔和低饱和蓝灰底色 + 1.5px 柔蓝描边 */
     &.active .session-tab-inner {
-        background: var(--bg-tertiary);
-        color: var(--text-primary);
-        border: 1px solid var(--border-secondary);
+        background: rgba(82, 148, 255, 0.11);
+        color: var(--text-secondary);
+        border: 1.5px solid rgba(110, 155, 255, 0.32);
         font-weight: 500;
 
         .session-tab-icon {
-            color: var(--accent-primary);
+            color: var(--accent-secondary);
         }
 
         .session-tab-close-btn {
@@ -550,36 +552,32 @@
         }
     }
 
-    /* Hover 状态：macOS Dock 风格悬浮变大、置顶、以标题栏可用空间展开完整标题 */
+    /* Hover 状态：在文档流中平滑变宽并推开相邻气泡；当折叠按钮挨近右侧 + 按钮时，优先压缩其他气泡，绝不重叠或裁切 */
     &:hover:not(.is-dragging):not(.is-editing) {
-        z-index: 1000;
+        flex: 0 0.01 auto;
+        max-width: 380px;
 
         .session-tab-inner {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: max-content;
-            min-width: 100%;
-            max-width: calc(100vw - 80px);
+            position: relative;
+            width: 100%;
+            min-width: 0;
             height: 100%;
-            z-index: 1000;
-            transform: translateY(-2px) scale(1.06);
-            transform-origin: left center;
+            transform: none;
             color: var(--color-chat-bars-text, var(--text-primary));
-            background: var(--bg-secondary);
+            background: var(--bg-elevated);
             border-color: var(--border-secondary);
-            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28), 0 2px 6px rgba(0, 0, 0, 0.12);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
 
             .session-tab-icon {
-                transform: scale(1.1);
+                transform: none;
             }
 
             .session-tab-title {
-                overflow: visible;
-                text-overflow: clip;
+                overflow: hidden;
+                text-overflow: ellipsis;
                 white-space: nowrap;
-                flex: none;
-                font-size: 12.5px;
+                flex: 1;
+                min-width: 0;
             }
 
             .session-tab-close-btn {
@@ -588,9 +586,9 @@
         }
 
         &.active .session-tab-inner {
-            background: var(--bg-tertiary);
-            border-color: var(--accent-primary, #007acc);
-            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32), 0 0 0 1px var(--accent-primary, #007acc);
+            background: rgba(82, 148, 255, 0.15);
+            border-color: rgba(110, 155, 255, 0.45);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
         }
     }
 }
@@ -598,7 +596,7 @@
 /* Session Tab Context Menu */
 .session-context-menu {
     position: fixed;
-    z-index: 10000;
+    z-index: 10002;
     background: var(--color-chat-bars-bg, var(--bg-secondary));
     border: 1px solid var(--border-secondary);
     border-radius: 6px;
@@ -730,15 +728,16 @@
 
 .session-tab-overflow-menu {
     position: fixed;
-    min-width: 200px;
+    width: max-content;
+    min-width: 220px;
     max-width: calc(100vw - 16px);
     max-height: 360px;
     overflow-y: auto;
     overflow-x: hidden;
     background: var(--color-chat-bars-bg, var(--bg-secondary));
     border: 1px solid var(--border-secondary);
-    border-radius: 8px;
-    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+    border-radius: 10px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.36);
     z-index: 10000;
     padding: 6px;
     box-sizing: border-box;
@@ -747,9 +746,10 @@
         display: flex;
         align-items: center;
         gap: 8px;
-        padding: 6px 8px;
-        border-radius: 6px;
-        font-size: 12px;
+        height: 34px;
+        padding: 0 10px;
+        border-radius: 7px;
+        font-size: 13px;
         color: var(--color-chat-bars-muted-text, var(--text-secondary));
         cursor: pointer;
         /* The drag handle is the title itself; without this a long title starts a
@@ -757,10 +757,8 @@
         user-select: none;
         position: relative;
         box-sizing: border-box;
-        transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-                    box-shadow 0.2s ease,
-                    background 0.15s ease,
-                    color 0.15s ease;
+        transition: background 0.14s ease,
+                    color 0.14s ease;
 
         &.is-dragging {
             opacity: 0.4;
@@ -770,29 +768,19 @@
             background: var(--color-chat-bars-hover-bg, var(--bg-hover));
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
             border: 1px solid var(--border-secondary);
-            border-radius: 6px;
+            border-radius: 7px;
         }
 
-        /* 鼠标悬浮时放大并展示完整标题，宽度不超过插件宽度 */
+        /* 鼠标悬浮时只横向变宽展示完整标题，高度保持不变 */
         &:hover:not(.is-dragging) {
             background: var(--color-chat-bars-hover-bg, var(--bg-hover));
             color: var(--text-primary);
-            transform: scale(1.025);
-            transform-origin: center center;
-            z-index: 10;
-            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
-
-            .session-tab-icon {
-                transform: scale(1.15);
-            }
 
             .session-tab-overflow-title {
-                max-width: none;
-                overflow: visible;
-                text-overflow: clip;
-                white-space: normal;
-                word-break: break-word;
-                font-size: 12.5px;
+                max-width: calc(100vw - 88px);
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
                 color: var(--text-primary);
             }
 
@@ -802,33 +790,34 @@
         }
 
         &.active {
-            background: var(--bg-tertiary);
-            color: var(--accent-primary);
+            background: rgba(82, 148, 255, 0.11);
+            color: var(--text-secondary);
             font-weight: 500;
         }
 
         .session-tab-icon {
             font-size: 13px;
             flex-shrink: 0;
-            display: flex;
+            display: inline-flex;
             align-items: center;
+            justify-content: center;
             color: var(--text-tertiary);
-            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
         &.active .session-tab-icon {
-            color: var(--accent-primary);
+            color: var(--accent-secondary);
         }
 
         .session-tab-overflow-title {
             flex: 1;
             min-width: 0;
-            max-width: 220px;
+            max-width: 190px;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
-            transition: color 0.15s ease, font-size 0.15s ease;
-            line-height: 1.4;
+            transition: max-width 220ms cubic-bezier(0.22, 1, 0.36, 1),
+                        color 0.15s ease;
+            line-height: 1;
         }
 
         .session-tab-overflow-close {
@@ -837,7 +826,7 @@
             border: none;
             color: var(--text-tertiary);
             cursor: pointer;
-            padding: 2px;
+            padding: 3px;
             border-radius: 4px;
             display: flex;
             align-items: center;
@@ -852,7 +841,7 @@
             }
 
             .codicon {
-                font-size: 12px;
+                font-size: 13px;
             }
         }
     }
@@ -860,3 +849,84 @@
 
 
 
+
+/* Vertical session rail header title (when sessionLayout === 'vertical') */
+.vertical-header-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.vertical-header-title-text {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Header divider between + New Session and Search/History/Settings */
+.header-action-divider {
+  display: inline-block;
+  width: 1px;
+  height: 18px;
+  margin: 0 5px;
+  background: var(--border-secondary);
+  flex-shrink: 0;
+  align-self: center;
+}
+
+/* Inline breathing status dots for iconless session tabs & +N overflow chip */
+.session-tab-busy-dot-inline,
+.session-tab-attention-dot-inline {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  display: inline-block;
+}
+
+.session-tab-busy-dot-inline {
+  background: var(--color-success);
+  animation: session-tab-dot-pulse 1.6s ease-in-out infinite;
+}
+
+.session-tab-attention-dot-inline {
+  background: var(--color-warning);
+  animation: session-tab-dot-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes session-tab-dot-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.42;
+    transform: scale(0.84);
+  }
+}
+
+.session-tab-overflow-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 34px !important;
+  padding: 0 10px !important;
+  border-radius: 9px !important;
+  border: 1.5px solid var(--border-secondary) !important;
+  background: var(--bg-secondary) !important;
+  color: var(--text-secondary) !important;
+  font-size: 12px !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.session-tab-overflow-chevron {
+  font-size: 11px !important;
+  opacity: 0.75;
+}

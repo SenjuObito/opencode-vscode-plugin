@@ -104,9 +104,6 @@ const BasicConfigSection = (props: BasicConfigSectionProps) => {
 
   return (
     <div className={styles.configSection}>
-      <h3 className={styles.sectionTitle}>{t('settings.basic.title')}</h3>
-      <p className={styles.sectionDesc}>{t('settings.basic.description')}</p>
-
       {/* Tab selector */}
       <div className={styles.basicTabSelector}>
         {BASIC_TABS.map((tab) => (

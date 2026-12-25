@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Skill, SkillsConfig, SkillScope, SkillFilter, SkillEnabledFilter } from '../../types/skill';
+import type { Skill, SkillsConfig, SkillScope, SkillFilter } from '../../types/skill';
 import { sendToJava } from '../../utils/bridge';
 import { SkillHelpDialog } from './SkillHelpDialog';
 import { SkillConfirmDialog } from './SkillConfirmDialog';
+import { copyToClipboard } from '../../utils/copyUtils';
 import { ToastContainer, type ToastMessage } from '../Toast';
 
 interface SkillsSettingsSectionProps {
@@ -29,15 +30,14 @@ function dedupeBySkillId(list: Skill[]): Skill[] {
  */
 export function SkillsSettingsSection({ currentProvider: _currentProvider }: SkillsSettingsSectionProps = {}) {
   const { t } = useTranslation();
-  // Skills data
-  const [skills, setSkills] = useState<SkillsConfig>({ global: {}, local: {}, user: {}, repo: {} });
+  // Skills data (single source of truth: OpenCode runtime /skill / /api/skill)
+  const [skills, setSkills] = useState<SkillsConfig>({ global: {}, local: {}, builtin: {}, user: {}, repo: {} });
   const [loading, setLoading] = useState(true);
   const [expandedSkills, setExpandedSkills] = useState<Set<string>>(new Set());
 
   // UI state
   const [showDropdown, setShowDropdown] = useState(false);
   const [currentFilter, setCurrentFilter] = useState<SkillFilter>('all');
-  const [enabledFilter, setEnabledFilter] = useState<SkillEnabledFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -62,9 +62,7 @@ export function SkillsSettingsSection({ currentProvider: _currentProvider }: Ski
     setToasts((prev) => prev.filter((toast) => toast.id !== id));
   };
 
-  // Compute Skills lists (OpenCode uses global/local)
-  // 同一个 skillId 可能同时出现在多个活动目录（.claude / .agents / .opencode），
-  // 宿主已按优先级去重，这里再兜一层，防止旧的宿主版本把重复项画两遍。
+  // Compute Skills lists from OpenCode runtime response
   const primarySkillList = useMemo(
     () => dedupeBySkillId(Object.values(skills.global ?? {})),
     [skills.global]
@@ -73,7 +71,14 @@ export function SkillsSettingsSection({ currentProvider: _currentProvider }: Ski
     () => dedupeBySkillId(Object.values(skills.local ?? {})),
     [skills.local]
   );
-  const allSkillList = useMemo(() => [...primarySkillList, ...secondarySkillList], [primarySkillList, secondarySkillList]);
+  const builtinSkillList = useMemo(
+    () => dedupeBySkillId(Object.values(skills.builtin ?? {})),
+    [skills.builtin]
+  );
+  const allSkillList = useMemo(
+    () => [...builtinSkillList, ...primarySkillList, ...secondarySkillList],
+    [builtinSkillList, primarySkillList, secondarySkillList]
+  );
 
   // Filtered Skills list
   const filteredSkills = useMemo(() => {
@@ -82,15 +87,10 @@ export function SkillsSettingsSection({ currentProvider: _currentProvider }: Ski
       list = allSkillList;
     } else if (currentFilter === 'global' || currentFilter === 'user') {
       list = primarySkillList;
+    } else if (currentFilter === 'builtin') {
+      list = builtinSkillList;
     } else {
       list = secondarySkillList;
-    }
-
-    // Filter by enabled status
-    if (enabledFilter === 'enabled') {
-      list = list.filter(s => s.enabled);
-    } else if (enabledFilter === 'disabled') {
-      list = list.filter(s => !s.enabled);
     }
 
     if (searchQuery) {
@@ -103,40 +103,12 @@ export function SkillsSettingsSection({ currentProvider: _currentProvider }: Ski
       );
     }
 
-    // Sort by enabled status: enabled first
-    return [...list].sort((a, b) => {
-      if (a.enabled === b.enabled) return 0;
-      return a.enabled ? -1 : 1;
-    });
-  }, [currentFilter, enabledFilter, searchQuery, allSkillList, primarySkillList, secondarySkillList]);
+    return list;
+  }, [currentFilter, searchQuery, allSkillList, primarySkillList, secondarySkillList, builtinSkillList]);
 
   // Counts
   const totalCount = allSkillList.length;
-  const primaryCount = primarySkillList.length;
-  const secondaryCount = secondarySkillList.length;
-  const { enabledCount, disabledCount } = useMemo(() => {
-    let enabled = 0;
-    for (const s of allSkillList) if (s.enabled) enabled++;
-    return { enabledCount: enabled, disabledCount: allSkillList.length - enabled };
-  }, [allSkillList]);
-
-  // Icon colors
-  const iconColors = [
-    '#3B82F6', '#10B981', '#8B5CF6', '#F59E0B',
-    '#EF4444', '#EC4899', '#06B6D4', '#6366F1',
-  ];
-
-  const getIconColor = (skillId: string): string => {
-    let hash = 0;
-    for (let i = 0; i < skillId.length; i++) {
-      hash = skillId.charCodeAt(i) + ((hash << 5) - hash);
-    }
-    return iconColors[Math.abs(hash) % iconColors.length];
-  };
-
-  const getSkillIconStyle = (skillId: string, enabled: boolean): React.CSSProperties => ({
-    color: enabled ? getIconColor(skillId) : 'var(--text-tertiary)',
-  });
+  const loadedCount = allSkillList.length;
 
   const loadSkills = useCallback(() => {
     setLoading(true);
@@ -152,8 +124,14 @@ export function SkillsSettingsSection({ currentProvider: _currentProvider }: Ski
         const data = JSON.parse(jsonStr);
         // Normalize: host may send array or partial object
         const normalized: SkillsConfig = Array.isArray(data)
-          ? { global: {}, local: {}, user: {}, repo: {} }
-          : { global: data?.global ?? {}, local: data?.local ?? {}, user: data?.user ?? {}, repo: data?.repo ?? {} };
+          ? { global: {}, local: {}, builtin: {}, user: {}, repo: {} }
+          : {
+              global: data?.global ?? {},
+              local: data?.local ?? {},
+              builtin: data?.builtin ?? {},
+              user: data?.user ?? {},
+              repo: data?.repo ?? {},
+            };
         setSkills(normalized);
         setLoading(false);
 
@@ -180,7 +158,8 @@ export function SkillsSettingsSection({ currentProvider: _currentProvider }: Ski
           // Reload
           loadSkills();
         } else {
-          addToast(result.error || t('skills.importFailed'), 'error');
+          const detail = result.error || (Array.isArray(result.errors) && result.errors[0]) || '';
+          addToast(detail || t('skills.importFailed'), 'error');
         }
       } catch (error) {
         console.error('[SkillsSettings] Failed to parse import result:', error);
@@ -344,109 +323,63 @@ export function SkillsSettingsSection({ currentProvider: _currentProvider }: Ski
     });
   };
 
+  const handleCopyPath = useCallback(async (skill: Skill) => {
+    const ok = await copyToClipboard(skill.path);
+    addToast(ok ? t('skills.pathCopied', { defaultValue: '已复制路径' }) : t('common.copyFailed', { defaultValue: '复制失败' }), ok ? 'success' : 'error');
+  }, [addToast, t]);
+
+  const handleCopyId = useCallback(async (skill: Skill) => {
+    const ok = await copyToClipboard(skill.skillId || skill.id);
+    addToast(ok ? t('skills.idCopied', { defaultValue: '已复制 ID' }) : t('common.copyFailed', { defaultValue: '复制失败' }), ok ? 'success' : 'error');
+  }, [addToast, t]);
+
   // Scope label mapping for readable badge text
   const scopeLabelMap: Record<string, string> = {
     user: t('skills.user'),
     repo: t('skills.repo'),
     global: t('chat.global'),
     local: t('chat.localProject'),
+    builtin: t('skills.builtin', { defaultValue: '内置' }),
   };
 
   return (
     <div className="skills-settings-section">
-      {/* Toolbar */}
-      <div className="skills-toolbar">
-        {/* Filter tabs */}
-        <div className="filter-tabs" role="tablist">
-          <div
-            className={`tab-item ${currentFilter === 'all' ? 'active' : ''}`}
-            role="tab"
-            tabIndex={0}
-            aria-selected={currentFilter === 'all'}
-            onClick={() => setCurrentFilter('all')}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setCurrentFilter('all'); } }}
-          >
-            {t('skills.all')} <span className="count-badge">{totalCount}</span>
-          </div>
-          <div
-            className={`tab-item ${currentFilter === 'global' ? 'active' : ''}`}
-            role="tab"
-            tabIndex={0}
-            aria-selected={currentFilter === 'global'}
-            onClick={() => setCurrentFilter('global')}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setCurrentFilter('global'); } }}
-          >
-            {t('skills.global')} <span className="count-badge">{primaryCount}</span>
-          </div>
-          <div
-            className={`tab-item ${currentFilter === 'local' ? 'active' : ''}`}
-            role="tab"
-            tabIndex={0}
-            aria-selected={currentFilter === 'local'}
-            onClick={() => setCurrentFilter('local')}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setCurrentFilter('local'); } }}
-          >
-            {t('skills.local')} <span className="count-badge">{secondaryCount}</span>
-          </div>
-          {/* Enabled status filter */}
-          <div className="filter-separator"></div>
-          <div
-            className={`tab-item enabled-filter ${enabledFilter === 'enabled' ? 'active' : ''}`}
-            role="tab"
-            tabIndex={0}
-            aria-selected={enabledFilter === 'enabled'}
-            onClick={() => setEnabledFilter(enabledFilter === 'enabled' ? 'all' : 'enabled')}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setEnabledFilter(enabledFilter === 'enabled' ? 'all' : 'enabled'); } }}
-            title={t('skills.filterEnabled')}
-          >
-            <span className="codicon codicon-check"></span>
-            {t('skills.enabled')} <span className="count-badge">{enabledCount}</span>
-          </div>
-          <div
-            className={`tab-item enabled-filter ${enabledFilter === 'disabled' ? 'active' : ''}`}
-            role="tab"
-            tabIndex={0}
-            aria-selected={enabledFilter === 'disabled'}
-            onClick={() => setEnabledFilter(enabledFilter === 'disabled' ? 'all' : 'disabled')}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setEnabledFilter(enabledFilter === 'disabled' ? 'all' : 'disabled'); } }}
-            title={t('skills.filterDisabled')}
-          >
-            <span className="codicon codicon-circle-slash"></span>
-            {t('skills.disabled')} <span className="count-badge">{disabledCount}</span>
-          </div>
-        </div>
-
-        {/* Right-side tools */}
-        <div className="toolbar-right">
-          {/* Search box */}
-          <div className="search-box">
-            <span className="codicon codicon-search"></span>
-            <input
-              type="text"
-              className="search-input"
-              placeholder={t('skills.searchPlaceholder')}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
-
-          {/* Help button */}
+      {/* Clean single-line header (strictly matching approved design) */}
+      <div className="skills-v2-header">
+        <div className="skills-v2-status-summary">
+          <span className="skills-v2-status-dot-accent" />
+          <span className="skills-v2-status-text">
+            <strong>{loadedCount}</strong> / {totalCount} {t('skills.runtimeLoaded', { defaultValue: '运行态已加载' })}
+          </span>
           <button
-            className="icon-btn"
+            type="button"
+            className="skills-v2-info-btn"
             onClick={() => setShowHelpDialog(true)}
             title={t('skills.whatIsSkills')}
+            aria-label={t('skills.whatIsSkills')}
           >
-            <span className="codicon codicon-question"></span>
+            <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="16" x2="12" y2="12" />
+              <line x1="12" y1="8" x2="12.01" y2="8" />
+            </svg>
           </button>
+        </div>
 
-          {/* Import button */}
-          <div className="add-dropdown" ref={dropdownRef}>
+        <div className="skills-v2-toolbar">
+          <div className="skills-v2-dropdown" ref={dropdownRef}>
             <button
-              className="icon-btn primary"
+              type="button"
+              className="skills-v2-ghost-btn"
               onClick={() => setShowDropdown(!showDropdown)}
               title={t('skills.importSkill')}
             >
-              <span className="codicon codicon-add"></span>
+              <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span>{t('common.import', { defaultValue: '导入' })}</span>
             </button>
             {showDropdown && (
               <div className="dropdown-menu">
@@ -461,113 +394,227 @@ export function SkillsSettingsSection({ currentProvider: _currentProvider }: Ski
               </div>
             )}
           </div>
-
-          {/* Refresh button */}
+          <span className="skills-v2-divider" />
           <button
-            className="icon-btn"
+            type="button"
+            className="skills-v2-icon-btn"
             onClick={handleRefresh}
             disabled={loading}
             title={t('chat.refresh')}
+            aria-label={t('chat.refresh')}
           >
-            <span className={`codicon codicon-refresh ${loading ? 'spinning' : ''}`}></span>
+            <svg className={loading ? 'skills-v2-spin' : ''} width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <polyline points="21 3 21 9 15 9" />
+            </svg>
           </button>
         </div>
       </div>
 
-      {/* Skills list */}
-      <div className="skill-list">
-        {filteredSkills.map((skill) => (
-          <div
-            key={skill.id}
-            className={`skill-card ${expandedSkills.has(skill.id) ? 'expanded' : ''} ${!skill.enabled ? 'disabled' : ''}`}
+      {/* Scope segmented filter + search row (no enabled/disabled filter buttons) */}
+      <div className="skills-v2-filter-row">
+        <div className="skills-v2-segmented" role="tablist">
+          <button
+            type="button"
+            className={`skills-v2-seg-btn ${currentFilter === 'all' ? 'active' : ''}`}
+            role="tab"
+            aria-selected={currentFilter === 'all'}
+            onClick={() => setCurrentFilter('all')}
           >
-            {/* Card header */}
-            <div className="card-header" onClick={() => toggleExpand(skill.id)}>
-              {/* Enable/disable toggle */}
-              <button
-                className={`toggle-switch ${skill.enabled ? 'enabled' : 'disabled'} ${togglingSkills.has(skill.id) ? 'loading' : ''}`}
-                onClick={(e) => handleToggle(skill, e)}
-                disabled={togglingSkills.has(skill.id)}
-                title={skill.enabled ? t('chat.clickToDisable') : t('chat.clickToEnable')}
-              >
-                {togglingSkills.has(skill.id) ? (
-                  <span className="codicon codicon-loading codicon-modifier-spin"></span>
-                ) : skill.enabled ? (
-                  <span className="codicon codicon-check"></span>
-                ) : (
-                  <span className="codicon codicon-circle-slash"></span>
-                )}
-              </button>
+            {t('skills.all')}
+          </button>
+          <button
+            type="button"
+            className={`skills-v2-seg-btn ${currentFilter === 'global' ? 'active' : ''}`}
+            role="tab"
+            aria-selected={currentFilter === 'global'}
+            onClick={() => setCurrentFilter('global')}
+          >
+            {t('skills.global')}
+          </button>
+          <button
+            type="button"
+            className={`skills-v2-seg-btn ${currentFilter === 'local' ? 'active' : ''}`}
+            role="tab"
+            aria-selected={currentFilter === 'local'}
+            onClick={() => setCurrentFilter('local')}
+          >
+            {t('skills.local')}
+          </button>
+          <button
+            type="button"
+            className={`skills-v2-seg-btn ${currentFilter === 'builtin' ? 'active' : ''}`}
+            role="tab"
+            aria-selected={currentFilter === 'builtin'}
+            onClick={() => setCurrentFilter('builtin')}
+          >
+            {t('skills.builtin', { defaultValue: '内置' })}
+          </button>
+        </div>
 
-              <div className="skill-icon-wrapper" style={getSkillIconStyle(skill.id, skill.enabled)}>
-                <span className="codicon codicon-folder"></span>
-              </div>
-
-              <div className="skill-info">
-                <div className="skill-header-row">
-                  <span className={`skill-name ${!skill.enabled ? 'muted' : ''}`}>{skill.name}</span>
-                  <span className={`scope-badge ${skill.scope}`}>
-                    <span className={`codicon ${(skill.scope === 'global' || skill.scope === 'user') ? 'codicon-globe' : 'codicon-desktop-download'}`}></span>
-                    {scopeLabelMap[skill.scope] || skill.scope}
-                  </span>
-                  {!skill.enabled && (
-                    <span className="status-badge disabled">
-                      {t('chat.disabled')}
-                    </span>
-                  )}
-                </div>
-                <div className="skill-path" title={skill.path}>{skill.path}</div>
-              </div>
-
-              <div className="expand-indicator">
-                <span className={`codicon ${expandedSkills.has(skill.id) ? 'codicon-chevron-down' : 'codicon-chevron-right'}`}></span>
-              </div>
-            </div>
-
-            {/* Expanded content */}
-            {expandedSkills.has(skill.id) && (
-              <div className="card-content">
-                <div className="info-section">
-                  {skill.description ? (
-                    <div className="description-container">
-                      <div className="description-label">{t('skills.description')}:</div>
-                      <div className="description-content">{skill.description}</div>
-                    </div>
-                  ) : (
-                    <div className="description-placeholder">{t('skills.noDescription')}</div>
-                  )}
-                </div>
-
-                <div className="actions-section">
-                  <button className="action-btn edit-btn" onClick={() => handleOpen(skill)}>
-                    <span className="codicon codicon-edit"></span> {t('common.edit')}
-                  </button>
-                  <button className="action-btn delete-btn" onClick={() => handleDelete(skill)}>
-                    <span className="codicon codicon-trash"></span> {t('common.delete')}
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        ))}
-
-        {/* Empty state */}
-        {filteredSkills.length === 0 && !loading && (
-          <div className="empty-state">
-            <span className="codicon codicon-extensions"></span>
-            <p>{t('skills.noMatchingSkills')}</p>
-            <p className="hint">{t('skills.importHint')}</p>
-          </div>
-        )}
-
-        {/* Loading state */}
-        {loading && filteredSkills.length === 0 && (
-          <div className="loading-state">
-            <span className="codicon codicon-loading codicon-modifier-spin"></span>
-            <p>{t('common.loading')}</p>
-          </div>
-        )}
+        <div className="skills-v2-search">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M21 21l-4.35-4.35" />
+          </svg>
+          <input
+            type="text"
+            placeholder={t('skills.searchPlaceholderWithPath', { defaultValue: '搜索名称、描述或路径…' })}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+        </div>
       </div>
+
+      {/* Single grouped list container (matches approved design) */}
+      {filteredSkills.length > 0 ? (
+        <div className="skills-v2-group">
+          {filteredSkills.map((skill, idx) => {
+            const isExpanded = expandedSkills.has(skill.id);
+            const isToggling = togglingSkills.has(skill.id);
+            const isReadonly = Boolean(skill.readonly || skill.scope === 'builtin' || skill.path.startsWith('skill://'));
+            return (
+              <div
+                key={skill.id}
+                className={`skills-v2-row ${idx === 0 ? 'is-first' : ''} ${!skill.enabled ? 'is-disabled' : ''}`}
+              >
+                <div className="skills-v2-top" onClick={() => toggleExpand(skill.id)}>
+                  <div className="skills-v2-row-left">
+                    <span className={`skills-v2-dot ${skill.enabled ? 'is-enabled' : ''}`} />
+                    <div className="skills-v2-meta">
+                      <div className="skills-v2-title-row">
+                        <span className="skills-v2-name">{skill.name}</span>
+                        <span className={`skills-v2-scope-tag is-${skill.scope === 'builtin' ? 'builtin' : (skill.scope === 'local' || skill.scope === 'repo' ? 'local' : 'global')}`}>
+                          {scopeLabelMap[skill.scope] || skill.scope}
+                        </span>
+                      </div>
+                      <div className="skills-v2-desc" title={skill.description || skill.path}>
+                        {skill.description || skill.path}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="skills-v2-row-right">
+                    {isReadonly ? (
+                      <span className="skills-v2-readonly-pill">
+                        {t('skills.readonly', { defaultValue: '只读' })}
+                      </span>
+                    ) : (
+                      <label
+                        className={`toggle-switch ${isToggling ? 'is-loading' : ''}`}
+                        onClick={(e) => e.stopPropagation()}
+                        title={skill.enabled ? t('chat.clickToDisable') : t('chat.clickToEnable')}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={skill.enabled}
+                          disabled={isToggling}
+                          onChange={(e) => handleToggle(skill, e as unknown as React.MouseEvent)}
+                        />
+                        <span className="toggle-slider"></span>
+                      </label>
+                    )}
+                    <svg
+                      className={`skills-v2-chevron ${isExpanded ? 'is-open' : ''}`}
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.9"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </div>
+                </div>
+
+                {isExpanded && (
+                  <div className="skills-v2-actions is-stacked" onClick={(e) => e.stopPropagation()}>
+                    <div className="skills-v2-path" title={skill.path}>{skill.path}</div>
+                    <div className="skills-v2-actions-bar">
+                      {isReadonly ? (
+                        <>
+                          <button
+                            type="button"
+                            className="skills-v2-ghost-btn"
+                            onClick={() => handleCopyId(skill)}
+                          >
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                              <rect x="9" y="9" width="13" height="13" rx="2" />
+                              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                            </svg>
+                            <span>{t('skills.copyId', { defaultValue: '复制 ID' })}</span>
+                          </button>
+                          <span className="skills-v2-readonly-note">
+                            {t('skills.builtinReadonlyNote', { defaultValue: 'OpenCode 内置，不支持修改或删除' })}
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <div className="skills-v2-actions-left">
+                            <button
+                              type="button"
+                              className="skills-v2-ghost-btn"
+                              onClick={() => handleOpen(skill)}
+                            >
+                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
+                              </svg>
+                              <span>{t('common.edit')}</span>
+                            </button>
+                            <button
+                              type="button"
+                              className="skills-v2-ghost-btn"
+                              onClick={() => handleCopyPath(skill)}
+                            >
+                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                                <rect x="9" y="9" width="13" height="13" rx="2" />
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                              </svg>
+                              <span>{t('skills.copyPath', { defaultValue: '复制路径' })}</span>
+                            </button>
+                          </div>
+
+                          <button
+                            type="button"
+                            className="skills-v2-ghost-btn is-danger"
+                            onClick={() => handleDelete(skill)}
+                          >
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                              <polyline points="3 6 5 6 21 6" />
+                              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                            </svg>
+                            <span>{t('common.delete')}</span>
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
+
+      {/* Empty state */}
+      {filteredSkills.length === 0 && !loading && (
+        <div className="empty-state">
+          <span className="codicon codicon-extensions"></span>
+          <p>{t('skills.noMatchingSkills')}</p>
+          <p className="hint">{t('skills.importHint')}</p>
+        </div>
+      )}
+
+      {/* Loading state */}
+      {loading && filteredSkills.length === 0 && (
+        <div className="loading-state">
+          <span className="codicon codicon-loading codicon-modifier-spin"></span>
+          <p>{t('common.loading')}</p>
+        </div>
+      )}
 
       {/* Dialogs */}
       {showHelpDialog && (

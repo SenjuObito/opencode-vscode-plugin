@@ -84,7 +84,7 @@ export const SessionTabBar: React.FC<SessionTabBarProps> = ({
   // Measured width per tab, kept in state so a fresh measurement re-runs the
   // capacity math and the partition in the same commit cycle.
   const [tabWidths, setTabWidths] = useState<Record<string, number>>({});
-  const availableWidthRef = useRef<number>(Number.POSITIVE_INFINITY);
+  const [availableWidth, setAvailableWidth] = useState<number>(Number.POSITIVE_INFINITY);
 
   // ── Drag to reorder tabs (no long-press wait) ──
   const [draggingTabId, setDraggingTabId] = useState<string | null>(null);
@@ -146,13 +146,13 @@ export const SessionTabBar: React.FC<SessionTabBarProps> = ({
 
       if (total <= containerW) {
         // Everything fits, so there is no overflow button to reserve space for.
-        availableWidthRef.current = Number.POSITIVE_INFINITY;
+        setAvailableWidth(Number.POSITIVE_INFINITY);
         setVisibleCount(tabs.length);
         return;
       }
 
       const available = Math.max(60, containerW - SESSION_TAB_OVERFLOW_RESERVE);
-      availableWidthRef.current = available;
+      setAvailableWidth(available);
       setVisibleCount(calculateVisibleCount(widths, available));
     };
 
@@ -193,11 +193,15 @@ export const SessionTabBar: React.FC<SessionTabBarProps> = ({
     return () => cancelAnimationFrame(frame);
   }, [pinnedTabId, tabs]);
 
-  // Close overflow menu on outside click or escape
+  // Close overflow menu on outside click or escape (keep it open while interacting
+  // with the session context menu launched from an overflow item).
   useEffect(() => {
     if (!overflowOpen) return;
     const handleMouseDown = (e: MouseEvent) => {
       const target = e.target as Node;
+      if (target instanceof Element && target.closest('.session-context-menu')) {
+        return;
+      }
       if (
         overflowMenuRef.current &&
         !overflowMenuRef.current.contains(target) &&
@@ -208,7 +212,7 @@ export const SessionTabBar: React.FC<SessionTabBarProps> = ({
       }
     };
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !contextMenu) {
         setOverflowOpen(false);
       }
     };
@@ -218,7 +222,7 @@ export const SessionTabBar: React.FC<SessionTabBarProps> = ({
       document.removeEventListener('mousedown', handleMouseDown);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [overflowOpen]);
+  }, [overflowOpen, contextMenu]);
 
   // The active session and the tab the user just dragged out of the overflow
   // menu must stay rendered; everything else follows the width-based prefix.
@@ -238,10 +242,36 @@ export const SessionTabBar: React.FC<SessionTabBarProps> = ({
       visibleCount,
       forcedTabIds,
       (id) => tabWidths[id] ?? SESSION_TAB_FALLBACK_WIDTH,
-      availableWidthRef.current,
+      availableWidth,
     ),
-    [tabs, visibleCount, forcedTabIds, tabWidths],
+    [tabs, visibleCount, forcedTabIds, tabWidths, availableWidth],
   );
+
+  // Measure natural tab widths outside the ref callback to avoid React #185
+  // commit-phase update loops, and skip measuring while hovered so expanding/
+  // shrinking tabs never corrupt the overflow partition.
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || container.matches(':hover')) return;
+
+    const updates: Record<string, number> = {};
+    let changed = false;
+
+    for (const tab of visibleTabs) {
+      const el = tabElementsRef.current.get(tab.id);
+      if (!el || draggingElementRef.current === el) continue;
+      if (el.matches(':hover')) continue;
+      const w = el.getBoundingClientRect().width;
+      if (w > 0 && Math.abs((tabWidths[tab.id] ?? -1) - w) > 0.5) {
+        updates[tab.id] = w;
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      setTabWidths((prev) => ({ ...prev, ...updates }));
+    }
+  }, [visibleTabs, tabWidths, activeTabId]);
 
   const hasOverflow = overflowTabs.length > 0;
   const isAnyOverflowBusy = overflowTabs.some(isTabTurnActive);
@@ -615,14 +645,7 @@ export const SessionTabBar: React.FC<SessionTabBarProps> = ({
                     // 避免 React 重渲染时丢失或覆盖该引用。
                     if (draggingElementRef.current === el) return;
                     tabElementsRef.current.set(tab.id, el);
-                    const w = el.getBoundingClientRect().width;
-                    if (w > 0) {
-                      setTabWidths((prev) => (
-                        Math.abs((prev[tab.id] ?? -1) - w) > 0.5 ? { ...prev, [tab.id]: w } : prev
-                      ));
-                    }
                   } else {
-                    if (draggingElementRef.current === el) return;
                     tabElementsRef.current.delete(tab.id);
                   }
                 }}
@@ -667,18 +690,21 @@ export const SessionTabBar: React.FC<SessionTabBarProps> = ({
                 title={hasPendingAction ? `${tab.title} (${t('common.pendingApproval', { defaultValue: '等待操作' })})` : tab.title}
               >
                 <div className="session-tab-inner">
-                  <div className="session-tab-icon">
-                    {hasPendingAction ? (
-                      <span
-                        className="codicon codicon-warning session-tab-attention-icon"
-                        title={t('common.pendingApproval', { defaultValue: '等待操作' })}
-                      />
-                    ) : isBusy ? (
-                      <span className="codicon codicon-loading codicon-modifier-spin" />
-                    ) : (
-                      <span className="codicon codicon-comment-discussion" />
-                    )}
-                  </div>
+                  {(hasPendingAction || isBusy) && (
+                    <div className="session-tab-icon">
+                      {hasPendingAction ? (
+                        <span
+                          className="session-tab-attention-dot-inline"
+                          title={t('common.pendingApproval', { defaultValue: '等待操作' })}
+                        />
+                      ) : (
+                        <span
+                          className="session-tab-busy-dot-inline"
+                          title={t('chat.sessionRail.running', { defaultValue: '运行中' })}
+                        />
+                      )}
+                    </div>
+                  )}
 
                   {isEditing ? (
                     <input
@@ -747,12 +773,13 @@ export const SessionTabBar: React.FC<SessionTabBarProps> = ({
               aria-label={t('common.moreSessions', { defaultValue: '更多会话' })}
               aria-expanded={overflowOpen}
             >
-              <span className="codicon codicon-ellipsis" />
               {isAnyOverflowAttention ? (
-                <span className="session-tab-attention-dot" />
+                <span className="session-tab-attention-dot-inline" />
               ) : isAnyOverflowBusy ? (
-                <span className="session-tab-busy-dot" />
+                <span className="session-tab-busy-dot-inline" />
               ) : null}
+              <span className="session-tab-overflow-count">+{overflowTabs.length}</span>
+              <span className="codicon codicon-chevron-down session-tab-overflow-chevron" />
             </button>
 
             {overflowOpen && menuPos && (
@@ -810,7 +837,6 @@ export const SessionTabBar: React.FC<SessionTabBarProps> = ({
                           onSelectTab(tab.id);
                         }}
                         onContextMenu={(e) => {
-                          setOverflowOpen(false);
                           handleContextMenu(e, tab);
                         }}
                         title={hasPendingAction ? `${tab.title} (${t('common.pendingApproval', { defaultValue: '等待操作' })})` : tab.title}

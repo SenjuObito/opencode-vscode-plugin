@@ -8,16 +8,16 @@
    * 生产包里排在组件样式之后，把这里覆盖掉，右侧还被 margin 挤出视口，
    * 看起来就是「左边圆、右边和下边没边框、下角直角」。
    * 旧副本已删除，这里现在是唯一来源。 */
-  border-radius: 8px;
+  border-radius: 14px;
   border: 1px solid var(--border-secondary);
-  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--shadow-lg);
   width: auto;
   max-width: 100%;
-  margin: 0 8px 8px;
-  padding: 12px 16px;
-  padding-top: 16px;
+  margin: 0 12px 10px;
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
+  background: var(--bg-secondary);
 }
 
 /* 倒计时进入警告窗口（≤30s）：黄色描边 + 外圈脉动。
@@ -119,12 +119,12 @@
 .permission-dialog-collapse-btn {
   background: var(--bg-elevated);
   border: 1px solid var(--border-secondary);
-  color: var(--text-muted);
+  color: var(--text-tertiary);
   cursor: pointer;
-  padding: 4px;
-  width: 26px;
-  height: 26px;
-  border-radius: 4px;
+  padding: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -424,4 +424,24 @@
   .permission-dialog-minimized .minimized-title {
     font-size: 12px;
   }
+}
+
+/* Redesigned PermissionDialog polish (keeps collapse, countdown, and keyboard nav) */
+.permission-dialog-v3 {
+  border-color: rgba(245, 165, 36, 0.42) !important;
+  overflow: hidden;
+}
+
+.permission-dialog-v3 .permission-command-block,
+.permission-dialog-v3 pre {
+  border-radius: 9px !important;
+  border: 1px solid var(--border-primary) !important;
+  background: rgba(0, 0, 0, 0.25) !important;
+}
+
+.permission-dialog-v3 .permission-countdown,
+.permission-dialog-v3 [class*="countdown"] {
+  border-radius: 999px !important;
+  padding: 2px 8px !important;
+  font-variant-numeric: tabular-nums;
 }

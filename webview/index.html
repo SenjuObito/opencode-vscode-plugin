@@ -24,32 +24,202 @@
       #boot-splash {
         position: fixed;
         inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        pointer-events: auto;
+        opacity: 1;
+        transition: opacity 280ms ease;
+        background: var(--vscode-sideBar-background, var(--vscode-editor-background, #1e1e1e));
+        overflow: hidden;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      }
+
+      #boot-splash.boot-fade-out {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      #boot-splash .boot-bg-glow {
+        position: absolute;
+        width: 380px;
+        height: 380px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(14, 165, 233, 0.16) 0%, transparent 65%);
+        filter: blur(36px);
+        pointer-events: none;
+      }
+
+      [data-theme="light"] #boot-splash .boot-bg-glow {
+        background: radial-gradient(circle, rgba(14, 165, 233, 0.20) 0%, transparent 65%);
+      }
+
+      #boot-splash .boot-badge-wrap {
+        position: relative;
         display: flex;
         align-items: center;
         justify-content: center;
+      }
+
+      #boot-splash .boot-halo {
+        position: absolute;
+        width: 124px;
+        height: 124px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(0, 242, 254, 0.30) 0%, rgba(99, 102, 241, 0.16) 48%, transparent 74%);
+        filter: blur(18px);
+        pointer-events: none;
+      }
+
+      #boot-splash .boot-badge {
+        position: relative;
+        width: 76px;
+        height: 76px;
+        border-radius: 22px;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.03) 100%);
+        box-shadow: 0 14px 36px -8px rgba(0, 0, 0, 0.45);
+      }
+
+      #boot-splash .boot-badge::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: 22px;
+        padding: 1.2px;
+        background: linear-gradient(135deg, rgba(56, 189, 248, 0.65), rgba(168, 85, 247, 0.38));
+        -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+        -webkit-mask-composite: xor;
+        mask-composite: exclude;
+        pointer-events: none;
+      }
+
+      [data-theme="light"] #boot-splash .boot-badge {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(240, 245, 255, 0.78) 100%);
+        box-shadow: 0 14px 32px -10px rgba(15, 23, 42, 0.14);
+      }
+
+      #boot-splash .boot-sheen {
+        position: absolute;
+        inset: -20% 0;
+        width: 55%;
+        background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.26) 50%, rgba(255, 255, 255, 0) 100%);
         pointer-events: none;
       }
 
       #boot-splash .boot-mark {
-        width: 42px;
+        position: relative;
+        z-index: 1;
+        width: 34px;
         height: 42px;
-        opacity: 0.55;
-        color: var(--vscode-foreground, #cccccc);
       }
 
-      /* 环形微动效：只在用户没有要求减少动效时出现 */
+      #boot-splash .boot-frame {
+        fill: #f8fafc;
+      }
+
+      #boot-splash .boot-void {
+        fill: #08090e;
+      }
+
+      [data-theme="light"] #boot-splash .boot-frame {
+        fill: #1e293b;
+      }
+
+      [data-theme="light"] #boot-splash .boot-void {
+        fill: #ffffff;
+      }
+
+      #boot-splash .boot-title {
+        position: relative;
+        z-index: 1;
+        margin-top: 28px;
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        color: #f5f7fa;
+      }
+
+      [data-theme="light"] #boot-splash .boot-title {
+        color: #0f172a;
+      }
+
+      #boot-splash .boot-status {
+        position: relative;
+        z-index: 1;
+        margin-top: 10px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        color: #94a3b8;
+      }
+
+      [data-theme="light"] #boot-splash .boot-status {
+        color: #64748b;
+      }
+
+      #boot-splash .boot-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #06b6d4;
+        flex-shrink: 0;
+      }
+
       @media (prefers-reduced-motion: no-preference) {
-        #boot-splash .boot-mark {
-          animation: boot-spin 1.6s linear infinite;
+        #boot-splash .boot-halo {
+          animation: boot-aura-breath 3.7s ease-in-out infinite;
+        }
+        #boot-splash .boot-sheen {
+          animation: boot-sheen-sweep 3.2s linear infinite;
+        }
+        #boot-splash .boot-dot {
+          animation: boot-dot-breath 3.7s ease-in-out infinite;
         }
       }
 
-      @keyframes boot-spin {
-        from {
-          transform: rotate(0deg);
+      @keyframes boot-aura-breath {
+        0%, 100% {
+          transform: scale(1.1);
+          opacity: 0.9;
         }
-        to {
-          transform: rotate(360deg);
+        50% {
+          transform: scale(0.92);
+          opacity: 0.48;
+        }
+      }
+
+      @keyframes boot-sheen-sweep {
+        0% {
+          transform: translateX(-140%) skewX(-24deg);
+          opacity: 0;
+        }
+        18% {
+          opacity: 1;
+        }
+        75% {
+          opacity: 1;
+        }
+        100% {
+          transform: translateX(220%) skewX(-24deg);
+          opacity: 0;
+        }
+      }
+
+      @keyframes boot-dot-breath {
+        0%, 100% {
+          opacity: 1;
+          box-shadow: 0 0 8px rgba(6, 182, 212, 0.75);
+        }
+        50% {
+          opacity: 0.52;
+          box-shadow: 0 0 2px rgba(6, 182, 212, 0.25);
         }
       }
     </style>
@@ -81,13 +251,70 @@
   </head>
   <body data-page-node-id="3Emlpq35sr8GuSn9jrhB1i">
     <div id="boot-splash" aria-hidden="true">
-      <svg class="boot-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-        <circle cx="12" cy="12" r="9" stroke-opacity="0.35" />
-        <path d="M12 3a9 9 0 0 1 9 9" stroke-linecap="round" />
-        <path d="M7.5 9.5 10.5 12 7.5 14.5" stroke-linecap="round" stroke-linejoin="round" />
-        <path d="M12.5 15h4" stroke-linecap="round" />
-      </svg>
+      <div class="boot-bg-glow"></div>
+      <div class="boot-badge-wrap">
+        <div class="boot-halo"></div>
+        <div class="boot-badge">
+          <div class="boot-sheen"></div>
+          <svg class="boot-mark" viewBox="0 0 34 42" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="boot-edge" x1="0" y1="0" x2="34" y2="42" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#00f2fe" stop-opacity="0.72" />
+                <stop offset="100%" stop-color="#6366f1" stop-opacity="0.32" />
+              </linearGradient>
+              <linearGradient id="boot-holo" x1="8.5" y1="16" x2="25.5" y2="34" gradientUnits="userSpaceOnUse">
+                <stop id="boot-holo-stop-1" offset="0%" stop-color="#38bdf8" />
+                <stop id="boot-holo-stop-2" offset="100%" stop-color="#818cf8" />
+              </linearGradient>
+            </defs>
+            <rect class="boot-frame" x="0.5" y="0.5" width="33" height="41" rx="5.5" stroke="url(#boot-edge)" stroke-width="1" />
+            <rect class="boot-void" x="8.5" y="8" width="17" height="26" rx="3" />
+            <rect x="8.5" y="16" width="17" height="18" rx="3" fill="url(#boot-holo)" />
+          </svg>
+        </div>
+      </div>
+      <div class="boot-title">OpenCode Buddy</div>
+      <div class="boot-status">
+        <span class="boot-dot"></span>
+        <span>正在准备 OpenCode 服务…</span>
+      </div>
     </div>
+    <script>
+      (function() {
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          return;
+        }
+        var keys = [
+          [56, 189, 248],   // #38bdf8
+          [129, 140, 248],  // #818cf8
+          [192, 132, 252],  // #c084fc
+        ];
+        function lerpColor(elapsed, offset) {
+          var cycle = ((elapsed * 0.25 + offset) % 1 + 1) % 1;
+          var scaled = cycle * keys.length;
+          var i1 = Math.floor(scaled) % keys.length;
+          var i2 = (i1 + 1) % keys.length;
+          var t = scaled - Math.floor(scaled);
+          var c1 = keys[i1], c2 = keys[i2];
+          var r = Math.round(c1[0] + (c2[0] - c1[0]) * t);
+          var g = Math.round(c1[1] + (c2[1] - c1[1]) * t);
+          var b = Math.round(c1[2] + (c2[2] - c1[2]) * t);
+          return 'rgb(' + r + ',' + g + ',' + b + ')';
+        }
+        var start = performance.now();
+        function tick() {
+          var splash = document.getElementById('boot-splash');
+          if (!splash) return;
+          var elapsed = (performance.now() - start) / 1000;
+          var s1 = document.getElementById('boot-holo-stop-1');
+          var s2 = document.getElementById('boot-holo-stop-2');
+          if (s1) s1.setAttribute('stop-color', lerpColor(elapsed, 0));
+          if (s2) s2.setAttribute('stop-color', lerpColor(elapsed, 0.5));
+          requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      })();
+    </script>
     <div id="app" data-page-node-id="te4e4ca0HwPFMDqC4CfltZ"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
