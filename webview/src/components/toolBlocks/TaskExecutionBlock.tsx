@@ -1,3 +1,5 @@
+import { CodiconSvg } from '../CodiconSvg';
+import { ToolCardIcon } from './ToolCardIcon';
 import { memo, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ToolInput, ToolResultBlock } from '../../types';
@@ -142,7 +144,7 @@ const TaskExecutionBlock = memo(function TaskExecutionBlock({ name, input, resul
         onClick={() => setExpanded((prev) => !prev)}
       >
         <div className="task-title-section">
-          <span className="codicon codicon-tools tool-title-icon" />
+          <ToolCardIcon kind="tool" />
 
           <span className="tool-title-text">
             {name ?? t('tools.task')}
@@ -160,7 +162,7 @@ const TaskExecutionBlock = memo(function TaskExecutionBlock({ name, input, resul
           )}
 
           {!isSpawnAgent && typeof description === 'string' && (
-            <span className="task-summary-text tool-title-summary" title={description} style={NORMAL_WEIGHT_STYLE}>
+            <span className="task-summary-text tool-title-summary" data-tooltip={description} style={NORMAL_WEIGHT_STYLE}>
               {description}
             </span>
           )}
@@ -218,7 +220,7 @@ const TaskExecutionBlock = memo(function TaskExecutionBlock({ name, input, resul
             {typeof prompt === 'string' && (
               <div className="task-field">
                 <div className="task-field-label">
-                  <span className="codicon codicon-comment" />
+                  <CodiconSvg name="comment" className="codicon codicon-comment" />
                   {t('tools.promptLabel')}
                 </div>
                 <div className="task-field-content">{prompt}</div>

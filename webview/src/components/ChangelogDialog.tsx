@@ -1,3 +1,4 @@
+import { CodiconSvg } from './CodiconSvg';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ChangelogEntry } from '../version/changelog';
@@ -278,7 +279,7 @@ const ChangelogDialog = ({
             ) : null}
           </div>
           <button className="changelog-close-btn" onClick={onClose} aria-label={t('common.close')}>
-            <span className="codicon codicon-close" />
+            <CodiconSvg name="close" className="codicon codicon-close" />
           </button>
         </div>
 
@@ -333,7 +334,7 @@ const ChangelogDialog = ({
             <>
               {loading && entries.length === 0 && (
                 <div className="changelog-loading">
-                  <span className="codicon codicon-loading codicon-modifier-spin" />
+                  <CodiconSvg name="loading" spin className="codicon codicon-loading" />
                   {t('changelog.loading', 'Loading release notes…')}
                 </div>
               )}
@@ -373,7 +374,7 @@ const ChangelogDialog = ({
             disabled={!hasPrev}
             aria-label="Previous version"
           >
-            <span className="codicon codicon-chevron-left" />
+            <CodiconSvg name="chevron-left" className="codicon codicon-chevron-left" />
           </button>
 
           <div className="changelog-pagination">
@@ -401,7 +402,7 @@ const ChangelogDialog = ({
             disabled={!hasNext}
             aria-label="Next version"
           >
-            <span className="codicon codicon-chevron-right" />
+            <CodiconSvg name="chevron-right" className="codicon codicon-chevron-right" />
           </button>
         </div>
       </div>

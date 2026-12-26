@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { sendBridgeEvent } from '../../../utils/bridge';
 import { applyDiffTheme, type DiffThemeMode } from '../../../utils/diffTheme';
 import { applyChatBarThemeColor } from '../../../utils/chatBarTheme';
+import { applyUserMsgThemeColor } from '../../../utils/userMsgTheme';
 import { applyFontSizeLevel } from '../../../utils/fontScale';
 import {
   getUiPreferences,
@@ -139,13 +140,13 @@ export function useSettingsThemeSync(): UseSettingsThemeSyncReturn {
 
   // User message bubble color handler
   useEffect(() => {
-    if (userMsgColor) {
-      document.documentElement.style.setProperty('--color-message-user-bg', userMsgColor);
-    } else {
-      document.documentElement.style.removeProperty('--color-message-user-bg');
-    }
+    const effectiveMode =
+      themePreference === 'light' || themePreference === 'dark'
+        ? themePreference
+        : ideTheme ?? undefined;
+    applyUserMsgThemeColor(userMsgColor, effectiveMode);
     updateUiPreferences({ userMsgColor });
-  }, [userMsgColor]);
+  }, [userMsgColor, themePreference, ideTheme]);
 
   // Shared chat header and status bar color handler
   useEffect(() => {

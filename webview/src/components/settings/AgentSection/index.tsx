@@ -1,3 +1,4 @@
+import { CodiconSvg } from '../../CodiconSvg';
 import { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AgentConfig } from '../../../types/agent';
@@ -62,15 +63,15 @@ export default function AgentSection({
         </div>
         <div className={styles.headerActions}>
           <button className={styles.exportButton} onClick={onExport}>
-            <span className="codicon codicon-export" />
+            <CodiconSvg name="export" className="codicon codicon-export" />
             {t('settings.agent.export')}
           </button>
           <button className={styles.importButton} onClick={onImport}>
-            <span className="codicon codicon-cloud-download" />
+            <CodiconSvg name="cloud-download" className="codicon codicon-cloud-download" />
             {t('settings.agent.import')}
           </button>
           <button className={styles.addButton} onClick={onAdd}>
-            <span className="codicon codicon-add" />
+            <CodiconSvg name="add" className="codicon codicon-add" />
             {t('settings.agent.create')}
           </button>
         </div>
@@ -81,7 +82,7 @@ export default function AgentSection({
 
         {loading ? (
           <div className={styles.loadingState}>
-            <span className="codicon codicon-loading codicon-modifier-spin" />
+            <CodiconSvg name="loading" spin className="codicon codicon-loading" />
             <span>{t('settings.agent.loading')}</span>
           </div>
         ) : agents.length === 0 ? (
@@ -96,12 +97,12 @@ export default function AgentSection({
             {agents.map((agent) => (
               <div key={agent.id} className={styles.agentCard}>
                 <div className={styles.agentIcon}>
-                  <span className="codicon codicon-robot" />
+                  <CodiconSvg name="robot" className="codicon codicon-robot" />
                 </div>
                 <div className={styles.agentInfo}>
                   <div className={styles.agentName}>{agent.name}</div>
                   {agent.prompt && (
-                    <div className={styles.agentPrompt} title={agent.prompt}>
+                    <div className={styles.agentPrompt} data-tooltip={agent.prompt}>
                       {agent.prompt.length > 50
                         ? agent.prompt.substring(0, 50) + '...'
                         : agent.prompt}
@@ -112,9 +113,9 @@ export default function AgentSection({
                   <button
                     className={styles.menuButton}
                     onClick={() => handleMenuToggle(agent.id)}
-                    title={t('settings.agent.menu')}
+                    data-tooltip={t('settings.agent.menu')}
                   >
-                    <span className="codicon codicon-kebab-vertical" />
+                    <CodiconSvg name="kebab-vertical" className="codicon codicon-kebab-vertical" />
                   </button>
                   {openMenuId === agent.id && (
                     <div className={styles.dropdownMenu}>
@@ -122,14 +123,14 @@ export default function AgentSection({
                         className={styles.menuItem}
                         onClick={() => handleEditClick(agent)}
                       >
-                        <span className="codicon codicon-edit" />
+                        <CodiconSvg name="edit" className="codicon codicon-edit" />
                         {t('common.edit')}
                       </button>
                       <button
                         className={`${styles.menuItem} ${styles.danger}`}
                         onClick={() => handleDeleteClick(agent)}
                       >
-                        <span className="codicon codicon-trash" />
+                        <CodiconSvg name="trash" className="codicon codicon-trash" />
                         {t('common.delete')}
                       </button>
                     </div>

@@ -1,3 +1,4 @@
+import { CodiconSvg } from '../../CodiconSvg';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import ChangelogDialog from '../../ChangelogDialog';
@@ -151,7 +152,7 @@ const CommunitySection = ({ addToast }: CommunitySectionProps) => {
             <SettingInfoIcon text={t('settings.githubDesc')} />
           </div>
           <button type="button" className={styles.v2PillBtn} onClick={handleCopyGitHub}>
-            <span className="codicon codicon-github" />
+            <CodiconSvg name="github" className="codicon codicon-github" />
             <span>{t('settings.githubCopyBtn')}</span>
           </button>
         </div>

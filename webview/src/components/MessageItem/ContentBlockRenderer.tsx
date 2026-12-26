@@ -1,3 +1,4 @@
+import { CodiconSvg } from '../CodiconSvg';
 import { useState, useEffect, useCallback, useRef, useSyncExternalStore, memo } from 'react';
 import type { TFunction } from 'i18next';
 import type { ClaudeContentBlock, ToolResultBlock, CompactSummaryMetadata } from '../../types';
@@ -282,7 +283,7 @@ const CompactSummaryBlock = memo(function CompactSummaryBlock({ block, t }: Comp
           <span className="compact-divider__line" aria-hidden="true" />
           <span
             className="compact-divider__chip compact-divider__chip--fail"
-            title={block.content || undefined}
+            data-tooltip={block.content || undefined}
           >
             <CompactionIcon kind="alert" />
             <span className="compact-divider__title">{t('chat.compactFailed')}</span>
@@ -346,7 +347,7 @@ const CompactSummaryBlock = memo(function CompactSummaryBlock({ block, t }: Comp
               onClick={handleCopy}
               aria-label={copyLabel}
             >
-              <span className="codicon codicon-copy compact-divider__copy-icon" aria-hidden="true" />
+              <CodiconSvg name="copy" className="codicon codicon-copy compact-divider__copy-icon" aria-hidden="true" />
               <span>{copyLabel}</span>
             </button>
           </div>
@@ -452,7 +453,7 @@ export function ContentBlockRenderer({
         className={`message-image-block ${messageType === 'user' ? 'user-image' : ''}`}
         onClick={handleImagePreview}
         style={IMAGE_BLOCK_STYLE}
-        title={t('chat.clickToPreview')}
+        data-tooltip={t('chat.clickToPreview')}
       >
         <img
           src={block.src}
@@ -469,7 +470,7 @@ export function ContentBlockRenderer({
     const displayName = rawName || t('chat.unknownFile');
     const mediaType = block.mediaType || (block as any).media_type || '';
     return (
-      <div className="message-attachment-chip" title={displayName}>
+      <div className="message-attachment-chip" data-tooltip={displayName}>
         <span className={`message-attachment-chip-icon codicon ${getFileIcon(mediaType)}`} />
         {ext && <span className="message-attachment-chip-ext">{ext}</span>}
         <span className="message-attachment-chip-name">{displayName}</span>
@@ -497,7 +498,7 @@ export function ContentBlockRenderer({
               strokeLinecap="round"
               strokeLinejoin="round"
             >
-              <path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8z" />
+              <path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z" />
             </svg>
             <svg
               className={`ai-row-chev ${isThinkingExpanded ? 'is-open' : ''}`}
@@ -709,7 +710,7 @@ export function ContentBlockRenderer({
         <span className="task-notification-summary">
           {block.summary}
           {truncatedDetail && (
-            <span className="task-notification-detail" title={detail}>{truncatedDetail}</span>
+            <span className="task-notification-detail" data-tooltip={detail}>{truncatedDetail}</span>
           )}
         </span>
       </div>

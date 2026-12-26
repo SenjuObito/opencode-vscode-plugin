@@ -1,3 +1,5 @@
+import { CodiconSvg } from '../CodiconSvg';
+import { ToolCardIcon } from './ToolCardIcon';
 import { memo, useMemo, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ToolInput, ToolResultBlock } from '../../types';
@@ -85,16 +87,19 @@ const REFRESH_BUTTON_ICON_STYLE: React.CSSProperties = {
 const TASK_CONTAINER_STYLE: React.CSSProperties = { margin: 0 };
 
 const FILE_LINK_STYLE: React.CSSProperties = {
-  display: 'flex',
+  display: 'inline-flex',
   alignItems: 'center',
+  gap: '4px',
+  marginLeft: '6px',
 };
 
 const FILE_ICON_STYLE: React.CSSProperties = {
-  marginRight: '4px',
-  display: 'flex',
+  display: 'inline-flex',
   alignItems: 'center',
-  width: '16px',
-  height: '16px',
+  justifyContent: 'center',
+  width: '14px',
+  height: '14px',
+  flexShrink: 0,
 };
 
 const LINE_INFO_STYLE: React.CSSProperties = {
@@ -374,7 +379,7 @@ const EditToolBlock = memo(function EditToolBlock({ items }: EditToolBlockProps)
               e.stopPropagation();
               handleShowDiff(e);
             }}
-            title={t('tools.showDiffInIdea')}
+            data-tooltip={t('tools.showDiffInIdea')}
             style={ACTION_BUTTON_STYLE}
             onMouseEnter={(e) => {
               e.currentTarget.style.background = 'var(--bg-hover)';
@@ -385,7 +390,7 @@ const EditToolBlock = memo(function EditToolBlock({ items }: EditToolBlockProps)
               e.currentTarget.style.color = 'var(--text-secondary)';
             }}
           >
-            <span className="codicon codicon-diff" style={DIFF_BUTTON_ICON_STYLE} />
+            <CodiconSvg name="diff" className="codicon codicon-diff" style={DIFF_BUTTON_ICON_STYLE} />
             {t('tools.diffButton')}
           </button>
           <button
@@ -393,7 +398,7 @@ const EditToolBlock = memo(function EditToolBlock({ items }: EditToolBlockProps)
               e.stopPropagation();
               handleRefreshInIdea(e);
             }}
-            title={t('tools.refreshFileInIdea')}
+            data-tooltip={t('tools.refreshFileInIdea')}
             style={ACTION_BUTTON_STYLE}
             onMouseEnter={(e) => {
               e.currentTarget.style.background = 'var(--bg-hover)';
@@ -404,7 +409,7 @@ const EditToolBlock = memo(function EditToolBlock({ items }: EditToolBlockProps)
               e.currentTarget.style.color = 'var(--text-secondary)';
             }}
           >
-            <span className="codicon codicon-refresh" style={REFRESH_BUTTON_ICON_STYLE} />
+            <CodiconSvg name="refresh" className="codicon codicon-refresh" style={REFRESH_BUTTON_ICON_STYLE} />
           </button>
         </div>
       </div>
@@ -412,7 +417,7 @@ const EditToolBlock = memo(function EditToolBlock({ items }: EditToolBlockProps)
       <div className="task-container" style={TASK_CONTAINER_STYLE}>
         <div className="task-header" onClick={() => setExpanded((prev) => !prev)}>
           <div className="task-title-section">
-            <span className="codicon codicon-edit tool-title-icon" />
+            <ToolCardIcon kind="edit" />
 
             <span className="tool-title-text">
               {t('tools.editFileTitle')}
@@ -424,10 +429,11 @@ const EditToolBlock = memo(function EditToolBlock({ items }: EditToolBlockProps)
               style={FILE_LINK_STYLE}
             >
               <span
+                className="tool-file-icon"
                 style={FILE_ICON_STYLE}
                 dangerouslySetInnerHTML={{ __html: getFileIconSvg() }}
               />
-              {target?.displayPath || filePath}
+              <span className="tool-file-label">{target?.displayPath || filePath}</span>
             </span>
             {lineInfo.start && (
               <span className="tool-title-summary" style={LINE_INFO_STYLE}>

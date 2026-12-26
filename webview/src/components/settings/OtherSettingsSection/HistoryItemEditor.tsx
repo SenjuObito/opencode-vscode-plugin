@@ -1,3 +1,4 @@
+import { CodiconSvg } from '../../CodiconSvg';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import styles from './style.module.less';
@@ -97,9 +98,9 @@ export function HistoryItemEditor({
             type="button"
             className={styles.editorCloseButton}
             onClick={onClose}
-            title={t('common.close')}
+            data-tooltip={t('common.close')}
           >
-            <span className="codicon codicon-close" />
+            <CodiconSvg name="close" className="codicon codicon-close" />
           </button>
         </div>
 
@@ -129,7 +130,7 @@ export function HistoryItemEditor({
                 onClick={() => handleImportanceChange(-1)}
                 disabled={importance <= 1}
               >
-                <span className="codicon codicon-remove" />
+                <CodiconSvg name="remove" className="codicon codicon-remove" />
               </button>
               <input
                 type="number"
@@ -143,11 +144,11 @@ export function HistoryItemEditor({
                 className={styles.importanceButton}
                 onClick={() => handleImportanceChange(1)}
               >
-                <span className="codicon codicon-add" />
+                <CodiconSvg name="add" className="codicon codicon-add" />
               </button>
             </div>
             <small className={styles.editorHint}>
-              <span className="codicon codicon-info" />
+              <CodiconSvg name="info" className="codicon codicon-info" />
               <span>{t('settings.other.historyCompletion.editor.importanceHint')}</span>
             </small>
           </div>

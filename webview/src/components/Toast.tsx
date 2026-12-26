@@ -1,3 +1,4 @@
+import { CodiconSvg } from './CodiconSvg';
 import React, { useEffect, useState } from 'react';
 
 export interface ToastAction {
@@ -55,7 +56,7 @@ const Toast: React.FC<ToastProps> = ({ message, onDismiss, duration = 1000 }) =>
             setTimeout(() => onDismiss(message.id), 300);
           }}
         >
-          <span className="codicon codicon-close" />
+          <CodiconSvg name="close" className="codicon codicon-close" />
         </button>
       </div>
     </div>

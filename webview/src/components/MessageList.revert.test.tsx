@@ -91,7 +91,7 @@ describe('MessageList Undo/Redo/Fork Revert Slicing', () => {
     expect(screen.getByText('2 messages undone')).toBeTruthy();
 
     // Click Restore button
-    fireEvent.click(screen.getByTitle('chat.redoTooltip'));
+    fireEvent.click(document.querySelector('[data-tooltip="chat.redoTooltip"]')!);
     expect(onRestore).toHaveBeenCalledTimes(1);
   });
 

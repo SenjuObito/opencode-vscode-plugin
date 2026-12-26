@@ -514,15 +514,110 @@
   font-size: 14px;
 }
 
-/* Redesigned AskUserQuestionDialog polish (keeps collapse, countdown, multi-select) */
-.ask-user-question-dialog .ask-user-question-option,
-.ask-user-question-dialog [class*="option"] {
-  border-radius: 10px !important;
+/* Unified Dialog Shell — visually identical to PermissionDialog */
+.ask-user-question-dialog {
+  background: var(--bg-elevated) !important;
+  border: 1px solid var(--border-secondary) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--shadow-lg) !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  overflow: hidden;
+}
+
+.ask-user-question-dialog-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-primary);
+  background: transparent;
+}
+
+.ask-user-question-dialog-title {
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1.4;
+  color: var(--text-primary);
+}
+
+.ask-user-question-collapse-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid var(--border-secondary);
+  background: transparent;
+  color: var(--text-tertiary);
+}
+
+.ask-user-question-dialog-progress-row {
+  padding: 12px 16px 0;
+}
+
+.ask-user-question-dialog-progress {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg-hover);
+  color: var(--text-tertiary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ask-user-question-dialog-question {
+  padding: 10px 16px 14px;
+}
+
+.ask-user-question-dialog .question-tag {
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.ask-user-question-dialog .question-text {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.ask-user-question-dialog .question-option {
+  border-radius: 12px !important;
+  border: 1px solid var(--border-primary) !important;
+  background: var(--bg-secondary) !important;
+  padding: 10px 14px !important;
   transition: background-color 0.14s ease, border-color 0.14s ease;
 }
 
-.ask-user-question-dialog [class*="countdown"] {
+.ask-user-question-dialog .question-option:hover {
+  border-color: var(--border-secondary) !important;
+  background: var(--bg-hover) !important;
+}
+
+.ask-user-question-dialog .question-option.selected {
+  border-color: var(--accent-primary) !important;
+  background: rgba(82, 148, 255, 0.1) !important;
+}
+
+.ask-user-question-dialog-footer,
+.ask-user-question-dialog-actions {
+  padding: 0 16px 16px;
+}
+
+.ask-user-question-dialog .countdown-timer {
   border-radius: 999px !important;
-  padding: 2px 8px !important;
+  padding: 2px 10px !important;
+  font-size: 12px !important;
+  background: var(--bg-hover) !important;
+  border: 1px solid var(--border-primary) !important;
+  color: var(--text-secondary) !important;
   font-variant-numeric: tabular-nums;
+}
+
+.ask-user-question-dialog .countdown-timer.warning {
+  color: var(--text-warning) !important;
+  background: rgba(245, 165, 36, 0.1) !important;
+  border-color: rgba(245, 165, 36, 0.35) !important;
+}
+
+.ask-user-question-dialog-resize-handle::after {
+  opacity: 0.45;
 }

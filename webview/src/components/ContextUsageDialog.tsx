@@ -239,7 +239,7 @@ const ContextUsageDialog = memo(function ContextUsageDialog({
               className="context-usage-close"
               onMouseDown={handleCloseMouseDown}
               onClick={handleCloseClick}
-              title={t('common.close', { defaultValue: 'Close' })}
+              data-tooltip={t('common.close', { defaultValue: 'Close' })}
               aria-label={t('common.close', { defaultValue: 'Close' })}
             >
               ×
@@ -294,7 +294,7 @@ const ContextUsageDialog = memo(function ContextUsageDialog({
             className="context-usage-close"
             onMouseDown={handleCloseMouseDown}
             onClick={handleCloseClick}
-            title={t('common.close', { defaultValue: 'Close' })}
+            data-tooltip={t('common.close', { defaultValue: 'Close' })}
             aria-label={t('common.close', { defaultValue: 'Close' })}
           >
             ×
@@ -333,7 +333,7 @@ const ContextUsageDialog = memo(function ContextUsageDialog({
                       <div
                         key={squareKey}
                         className="context-usage-grid-cell free-space"
-                        title={`${translateCategoryName(sq.categoryName)}: ${formatTokens(sq.tokens)}`}
+                        data-tooltip={`${translateCategoryName(sq.categoryName)}: ${formatTokens(sq.tokens)}`}
                       />
                     );
                   }
@@ -343,7 +343,7 @@ const ContextUsageDialog = memo(function ContextUsageDialog({
                         key={squareKey}
                         className="context-usage-grid-cell"
                         style={{ backgroundColor: resolveColor(sq.color), opacity: 0.5 }}
-                        title={`${translateCategoryName(sq.categoryName)}: ${formatTokens(sq.tokens)}`}
+                        data-tooltip={`${translateCategoryName(sq.categoryName)}: ${formatTokens(sq.tokens)}`}
                       />
                     );
                   }
@@ -359,7 +359,7 @@ const ContextUsageDialog = memo(function ContextUsageDialog({
                         backgroundColor: resolveColor(sq.color),
                         ...(filled ? {} : { opacity: 0.5 + safeFullness * 0.5 }),
                       }}
-                      title={`${translateCategoryName(sq.categoryName)}: ${formatTokens(sq.tokens)} (${clampUsagePercentage(sq.percentage).toFixed(1)}%)`}
+                      data-tooltip={`${translateCategoryName(sq.categoryName)}: ${formatTokens(sq.tokens)} (${clampUsagePercentage(sq.percentage).toFixed(1)}%)`}
                     />
                   );
                 })}
@@ -373,7 +373,7 @@ const ContextUsageDialog = memo(function ContextUsageDialog({
           {visibleCategories.map((cat) => {
             const translatedName = translateCategoryName(cat.name);
             return (
-            <div key={`${cat.name}-${cat.color}`} className="context-usage-legend-item" title={`${translatedName}: ${formatTokens(cat.tokens)}`}>
+            <div key={`${cat.name}-${cat.color}`} className="context-usage-legend-item" data-tooltip={`${translatedName}: ${formatTokens(cat.tokens)}`}>
               <span
                 className="context-usage-legend-dot"
                 style={{ backgroundColor: resolveColor(cat.color) }}
@@ -390,7 +390,7 @@ const ContextUsageDialog = memo(function ContextUsageDialog({
           {autoCompactBuffer && autoCompactBuffer.tokens > 0 && (
             <div
               className="context-usage-legend-item"
-              title={`${t('contextUsage.categories.autoCompactBuffer', { defaultValue: 'Autocompact buffer' })}: ${formatTokens(autoCompactBuffer.tokens)}`}
+              data-tooltip={`${t('contextUsage.categories.autoCompactBuffer', { defaultValue: 'Autocompact buffer' })}: ${formatTokens(autoCompactBuffer.tokens)}`}
             >
               <span
                 className="context-usage-legend-dot"
@@ -405,7 +405,7 @@ const ContextUsageDialog = memo(function ContextUsageDialog({
           {freeSpace && freeSpace.tokens > 0 && (
             <div
               className="context-usage-legend-item free-space-legend"
-              title={`${t('contextUsage.categories.freeSpace', { defaultValue: 'Free space' })}: ${formatTokens(freeSpace.tokens)}`}
+              data-tooltip={`${t('contextUsage.categories.freeSpace', { defaultValue: 'Free space' })}: ${formatTokens(freeSpace.tokens)}`}
             >
               <span className="context-usage-legend-dot free-space-dot" />
               <span className="context-usage-legend-name">
@@ -458,7 +458,7 @@ const ContextUsageDialog = memo(function ContextUsageDialog({
               rowKey={(file) => `${file.type}-${file.path}`}
               renderRow={(file) => {
                 const shortPath = file.path.length > 60 ? '...' + file.path.slice(-57) : file.path;
-                return [file.type, <span title={file.path}>{shortPath}</span>, formatTokens(file.tokens)];
+                return [file.type, <span data-tooltip={file.path}>{shortPath}</span>, formatTokens(file.tokens)];
               }}
             />
           )}

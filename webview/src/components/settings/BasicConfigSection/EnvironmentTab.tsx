@@ -1,3 +1,4 @@
+import { CodiconSvg } from '../../CodiconSvg';
 import styles from './style.module.less';
 import { useTranslation } from 'react-i18next';
 import { SettingInfoIcon } from './SettingInfoIcon';
@@ -56,7 +57,7 @@ const EnvironmentTab = ({
                 disabled={savingOpencodeCliPath}
               >
                 {savingOpencodeCliPath && (
-                  <span className="codicon codicon-loading codicon-modifier-spin" />
+                  <CodiconSvg name="loading" spin className="codicon codicon-loading" />
                 )}
                 {t('common.save')}
               </button>
@@ -87,7 +88,7 @@ const EnvironmentTab = ({
                 disabled={savingWorkingDirectory}
               >
                 {savingWorkingDirectory && (
-                  <span className="codicon codicon-loading codicon-modifier-spin" />
+                  <CodiconSvg name="loading" spin className="codicon codicon-loading" />
                 )}
                 {t('common.save')}
               </button>

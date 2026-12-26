@@ -4,7 +4,7 @@ import { copyToClipboard } from '../../utils/copyUtils';
 
 const COPIED_INDICATOR_STYLE: React.CSSProperties = {
   marginLeft: '8px',
-  color: 'var(--vscode-charts-green, #4caf50)',
+  color: 'var(--color-success)',
   fontSize: '12px',
 };
 

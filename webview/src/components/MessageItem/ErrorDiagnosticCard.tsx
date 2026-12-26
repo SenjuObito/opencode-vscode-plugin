@@ -51,7 +51,7 @@ const CommandBlock = memo(function CommandBlock({ command, t }: CommandBlockProp
         type="button"
         className={`error-diagnostic-copy-btn${copied ? ' copied' : ''}`}
         onClick={handleCopy}
-        title={t('errorDiagnostic.copyCommand')}
+        data-tooltip={t('errorDiagnostic.copyCommand')}
         aria-label={t('errorDiagnostic.copyCommand')}
       >
         {copied ? <CheckIcon /> : <CopyIcon />}

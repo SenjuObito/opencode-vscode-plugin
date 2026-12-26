@@ -1,4 +1,6 @@
-import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import { CustomSelect } from '../../CustomSelect';
+import { CodiconSvg } from '../../CodiconSvg';
+import { useMemo } from 'react';
 import styles from './style.module.less';
 import { useTranslation } from 'react-i18next';
 import { DEFAULT_PERMISSION_DIALOG_TIMEOUT_SECONDS } from '../../../utils/permissionDialogTimeout';
@@ -19,57 +21,19 @@ const SoundSelectUpward = ({
   onTestSound: () => void;
   testSoundLabel: string;
 }) => {
-  const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  const selectedLabel = options.find((o) => o.value === value)?.label ?? value;
-
-  const handleClickOutside = useCallback((e: MouseEvent) => {
-    if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-      setOpen(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (open) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [open, handleClickOutside]);
-
   return (
     <div className={styles.soundSelectRow}>
-      <div className={styles.upwardSelect} ref={containerRef}>
-        <button
-          type="button"
-          className={`${styles.upwardSelectTrigger} ${open ? styles.open : ''}`}
-          onClick={() => setOpen((prev) => !prev)}
-        >
-          {selectedLabel}
-        </button>
-        {open && (
-          <div className={styles.upwardSelectDropdown}>
-            {options.map((opt) => (
-              <div
-                key={opt.value}
-                className={`${styles.upwardSelectOption} ${opt.value === value ? styles.selected : ''}`}
-                onClick={() => {
-                  onChange(opt.value);
-                  setOpen(false);
-                }}
-              >
-                {opt.label}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      <CustomSelect
+        value={value}
+        options={options}
+        onChange={onChange}
+      />
       <button
         className={styles.soundTestBtn}
         onClick={onTestSound}
-        title={testSoundLabel}
+        data-tooltip={testSoundLabel}
       >
-        <span className="codicon codicon-play" />
+        <CodiconSvg name="play" className="codicon codicon-play" />
       </button>
     </div>
   );
@@ -186,22 +150,15 @@ const BehaviorTab = ({
             </span>
           </div>
           <div className={styles.settingRowControl}>
-            <div className={styles.pillSelectWrap}>
-              <span className={styles.pillSelectLabel}>
-                {sendShortcut === 'enter'
-                  ? t('settings.basic.sendShortcut.enter')
-                  : t('settings.basic.sendShortcut.cmdEnter')}
-              </span>
-              <select
-                className={styles.pillSelectNative}
-                aria-label={t('settings.basic.sendShortcut.label')}
-                value={sendShortcut}
-                onChange={(e) => onSendShortcutChange(e.target.value as 'enter' | 'cmdEnter')}
-              >
-                <option value="enter">{t('settings.basic.sendShortcut.enter')}</option>
-                <option value="cmdEnter">{t('settings.basic.sendShortcut.cmdEnter')}</option>
-              </select>
-            </div>
+            <CustomSelect
+              aria-label={t('settings.basic.sendShortcut.label')}
+              value={sendShortcut}
+              options={[
+                { value: 'enter', label: t('settings.basic.sendShortcut.enter') },
+                { value: 'cmdEnter', label: t('settings.basic.sendShortcut.cmdEnter') },
+              ]}
+              onChange={(val) => onSendShortcutChange(val as 'enter' | 'cmdEnter')}
+            />
           </div>
         </div>
 
@@ -459,9 +416,9 @@ const BehaviorTab = ({
                   <button
                     className={styles.compactSaveBtn}
                     onClick={onBrowseSound}
-                    title={t('settings.basic.soundNotification.browse')}
+                    data-tooltip={t('settings.basic.soundNotification.browse')}
                   >
-                    <span className="codicon codicon-folder-opened" />
+                    <CodiconSvg name="folder-opened" className="codicon codicon-folder-opened" />
                   </button>
                   <button
                     className={styles.compactSaveBtn}

@@ -1,3 +1,4 @@
+import { CodiconSvg } from '../../CodiconSvg';
 import { useState, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CodexCustomModel, ModelPricing } from '../../../types/provider';
@@ -415,8 +416,8 @@ export function CustomModelDialog({
       <div className="dialog provider-dialog" style={DIALOG_STYLE}>
         <div className="dialog-header">
           <h3>{t('settings.pluginModels.dialogTitle')}</h3>
-          <button type="button" className="close-btn" onClick={onClose} title={t('common.close')}>
-            <span className="codicon codicon-close" />
+          <button type="button" className="close-btn" onClick={onClose} data-tooltip={t('common.close')}>
+            <CodiconSvg name="close" className="codicon codicon-close" />
           </button>
         </div>
 
@@ -457,10 +458,10 @@ export function CustomModelDialog({
                         type="button"
                         className={styles.iconBtn}
                         onClick={() => handleEditConfiguredModelPricing(model)}
-                        title={t('settings.pluginModels.editPricing')}
+                        data-tooltip={t('settings.pluginModels.editPricing')}
                         aria-label={`${t('settings.pluginModels.editPricing')} ${model.id}`}
                       >
-                        <span className="codicon codicon-edit" aria-hidden="true" />
+                        <CodiconSvg name="edit" className="codicon codicon-edit" aria-hidden="true" />
                       </button>
                     </div>
                   </div>
@@ -512,19 +513,19 @@ export function CustomModelDialog({
                         type="button"
                         className={styles.iconBtn}
                         onClick={() => handleEditModel(model)}
-                        title={t('common.edit')}
+                        data-tooltip={t('common.edit')}
                         aria-label={`${t('common.edit')} ${model.id}`}
                       >
-                        <span className="codicon codicon-edit" aria-hidden="true" />
+                        <CodiconSvg name="edit" className="codicon codicon-edit" aria-hidden="true" />
                       </button>
                       <button
                         type="button"
                         className={styles.iconBtnDanger}
                         onClick={() => handleRemoveModel(model.id)}
-                        title={t('common.delete')}
+                        data-tooltip={t('common.delete')}
                         aria-label={`${t('common.delete')} ${model.id}`}
                       >
-                        <span className="codicon codicon-trash" aria-hidden="true" />
+                        <CodiconSvg name="trash" className="codicon codicon-trash" aria-hidden="true" />
                       </button>
                     </div>
                   </div>
@@ -709,7 +710,7 @@ export function CustomModelDialog({
               onClick={() => setIsAdding(true)}
               aria-label={t('settings.codexProvider.dialog.addModel')}
             >
-              <span className="codicon codicon-add" aria-hidden="true" style={ADD_ICON_STYLE} />
+              <CodiconSvg name="add" className="codicon codicon-add" aria-hidden="true" style={ADD_ICON_STYLE} />
               {t('settings.codexProvider.dialog.addModel')}
             </button>
           )}

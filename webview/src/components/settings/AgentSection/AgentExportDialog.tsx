@@ -1,3 +1,4 @@
+import { CodiconSvg } from '../../CodiconSvg';
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -63,7 +64,7 @@ export default function AgentExportDialog({
         <div className={styles.dialogHeader}>
           <h3>{t('settings.agent.exportDialog.title')}</h3>
           <button className={styles.closeBtn} onClick={onCancel}>
-            <span className="codicon codicon-close" />
+            <CodiconSvg name="close" className="codicon codicon-close" />
           </button>
         </div>
 

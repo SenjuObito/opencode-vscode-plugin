@@ -74,7 +74,7 @@ export const AttachmentList = ({
             key={attachment.id}
             className="attachment-item"
             onClick={() => handleClick(attachment)}
-            title={attachment.fileName}
+            data-tooltip={attachment.fileName}
           >
             {isImageAttachment(attachment) ? (
               <img
@@ -94,7 +94,7 @@ export const AttachmentList = ({
             <button
               className="attachment-remove"
               onClick={(e) => handleRemove(e, attachment.id)}
-              title={t('chat.removeAttachment')}
+              data-tooltip={t('chat.removeAttachment')}
             >
               ×
             </button>
@@ -119,7 +119,7 @@ export const AttachmentList = ({
           <button
             className="image-preview-close"
             onClick={closePreview}
-            title={t('chat.closePreview')}
+            data-tooltip={t('chat.closePreview')}
           >
             ×
           </button>

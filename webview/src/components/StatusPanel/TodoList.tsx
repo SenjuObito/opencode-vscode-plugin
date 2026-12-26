@@ -1,3 +1,4 @@
+import { CodiconSvg } from '../CodiconSvg';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TodoItem } from '../../types';
@@ -54,8 +55,8 @@ const TodoList = memo(({ todos }: TodoListProps) => {
               <div className="status-panel-todo-content">
                 {todo.content}
                 {hasBlockedBy && (
-                  <span className="status-panel-todo-blocked" title={t('statusPanel.blockedBy', { ids: todo.blockedBy!.join(', ') })}>
-                    {' '}<span className="codicon codicon-circle-slash" />{todo.blockedBy!.map((id) => `#${id}`).join(',')}
+                  <span className="status-panel-todo-blocked" data-tooltip={t('statusPanel.blockedBy', { ids: todo.blockedBy!.join(', ') })}>
+                    {' '}<CodiconSvg name="circle-slash" className="codicon codicon-circle-slash" />{todo.blockedBy!.map((id) => `#${id}`).join(',')}
                   </span>
                 )}
               </div>

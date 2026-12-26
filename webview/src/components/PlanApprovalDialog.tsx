@@ -1,3 +1,4 @@
+import { CodiconSvg } from './CodiconSvg';
 import { useEffect, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatCountdown } from '../utils/helpers';
@@ -120,16 +121,16 @@ const PlanApprovalDialog = ({
               {t('planApproval.title', '计划已准备就绪')}
             </span>
             <span className={`countdown-timer ${isTimeWarning ? 'warning' : ''}`}>
-              <span className="codicon codicon-clock" />
+              <CodiconSvg name="clock" className="codicon codicon-clock" />
               <span className="countdown-time">{formatCountdown(remainingSeconds)}</span>
             </span>
           </div>
           <button
             className="expand-button"
             onClick={() => setIsCollapsed(false)}
-            title={t('common.expand', '展开')}
+            data-tooltip={t('common.expand', '展开')}
           >
-            <span className="codicon codicon-chevron-up" />
+            <CodiconSvg name="chevron-up" className="codicon codicon-chevron-up" />
           </button>
         </div>
       </div>
@@ -148,7 +149,7 @@ const PlanApprovalDialog = ({
         {/* Timeout warning notice */}
         {isTimeWarning && (
           <div className="timeout-warning-banner">
-            <span className="codicon codicon-warning" />
+            <CodiconSvg name="warning" className="codicon codicon-warning" />
             <span>{t('planApproval.timeoutWarning', '请尽快做出选择，对话框将在 {{seconds}} 秒后自动关闭', { seconds: remainingSeconds })}</span>
           </div>
         )}
@@ -166,16 +167,16 @@ const PlanApprovalDialog = ({
           <div className="header-right">
             {/* Countdown display */}
             <span className={`countdown-timer ${isTimeWarning ? 'warning' : ''}`}>
-              <span className="codicon codicon-clock" />
+              <CodiconSvg name="clock" className="codicon codicon-clock" />
               <span className="countdown-time">{formatCountdown(remainingSeconds)}</span>
             </span>
             {/* Collapse button */}
             <button
               className="collapse-button"
               onClick={() => setIsCollapsed(true)}
-              title={t('common.collapse', '收起')}
+              data-tooltip={t('common.collapse', '收起')}
             >
-              <span className="codicon codicon-chevron-down" />
+              <CodiconSvg name="chevron-down" className="codicon codicon-chevron-down" />
             </button>
           </div>
         </div>

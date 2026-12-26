@@ -1,3 +1,5 @@
+import { CodiconSvg } from '../CodiconSvg';
+import { ToolCardIcon } from './ToolCardIcon';
 import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ToolInput, ToolResultBlock } from '../../types';
@@ -56,7 +58,7 @@ const BashToolBlock = memo(function BashToolBlock({ input, result, toolId }: Bas
         onClick={() => setExpanded((prev) => !prev)}
       >
         <div className="task-title-section">
-          <span className="codicon codicon-terminal bash-tool-icon" />
+          <ToolCardIcon kind="bash" />
           <span className="bash-tool-title">{t('tools.runCommand')}</span>
           <span className="bash-tool-description">{description}</span>
         </div>
@@ -74,7 +76,7 @@ const BashToolBlock = memo(function BashToolBlock({ input, result, toolId }: Bas
               {output && (
                 <div className={`bash-output-block ${isError ? 'error' : 'normal'}`}>
                   {isError && (
-                    <span className="codicon codicon-error" style={ERROR_ICON_STYLE} />
+                    <CodiconSvg name="error" className="codicon codicon-error" style={ERROR_ICON_STYLE} />
                   )}
                   <span className="bash-output-text">{output}</span>
                 </div>

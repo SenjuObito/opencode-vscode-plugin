@@ -1,3 +1,4 @@
+import { CodiconSvg } from '../CodiconSvg';
 import { Suspense, useEffect, useState } from 'react';
 import type { ComponentType, ReactNode } from 'react';
 import { Button } from 'antd';
@@ -10,10 +11,8 @@ const TT_INSTALL_COMMAND = 'npm i -g tokentracker-cli';
 function GateStatus({ label }: { label: string }) {
   return (
     <div className="extensions-usage-status" role="status">
-      <span
-        className="codicon codicon-loading codicon-modifier-spin"
-        aria-hidden
-      />
+      <CodiconSvg name="loading" spin className="codicon codicon-loading"
+        aria-hidden />
       <p>{label}</p>
     </div>
   );
@@ -89,10 +88,8 @@ export function TokenTrackerServerGate({
       <div className="extensions-usage-section">
         <div className="extensions-usage-card">
           <div className="extensions-usage-progress" role="status">
-            <span
-              className="codicon codicon-loading codicon-modifier-spin"
-              aria-hidden
-            />
+            <CodiconSvg name="loading" spin className="codicon codicon-loading"
+              aria-hidden />
             <strong>{copy.installingLabel}</strong>
           </div>
           <p>{copy.installingDesc}</p>

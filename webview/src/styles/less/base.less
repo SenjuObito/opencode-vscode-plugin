@@ -72,29 +72,20 @@ html {
     zoom: var(--font-scale, 1);
 }
 
-/* Global Scrollbar Styles - Force Override */
+/* Global Scrollbar Styles - 0px gutter; overlay pill rendered by GlobalFloatingScrollbar */
+html,
+body,
+@{tt-exclude} {
+    scrollbar-width: none !important;
+    scrollbar-color: transparent transparent !important;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
 @{tt-exclude}::-webkit-scrollbar {
-    width: 10px !important;
-    height: 10px !important;
-}
-
-@{tt-exclude}::-webkit-scrollbar-track {
-    background: transparent !important;
-}
-
-@{tt-exclude}::-webkit-scrollbar-thumb {
-    background-color: var(--scrollbar-thumb) !important;
-    border-radius: 5px !important;
-    border: 2px solid transparent !important;
-    background-clip: content-box !important;
-}
-
-@{tt-exclude}::-webkit-scrollbar-thumb:hover {
-    background-color: var(--scrollbar-thumb-hover) !important;
-}
-
-@{tt-exclude}::-webkit-scrollbar-corner {
-    background: transparent !important;
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
 }
 
 /* 全局字体覆盖 - 让整个插件都使用当前生效的 UI 字体。
@@ -115,6 +106,40 @@ html {
     font-family: 'codicon' !important;
 }
 
+.codicon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+.lucide-svg-icon::before,
+.lucide-svg-icon::after {
+    content: none !important;
+}
+
+@keyframes lucide-spin-kf {
+    to { transform: rotate(360deg); }
+}
+
+.lucide-spin {
+    animation: lucide-spin-kf 1s linear infinite;
+}
+
+/* Native form controls follow active dark/light theme */
+select,
+textarea,
+input {
+    color-scheme: inherit;
+}
+
+select option,
+select optgroup {
+    background-color: var(--bg-elevated);
+    color: var(--text-primary);
+}
+
 /* Notice Box - shared info/warning notice */
 .notice-box {
     border-radius: 4px;
@@ -131,17 +156,17 @@ html {
 }
 
 .notice-box--info {
-    background: var(--color-notice-info-bg, var(--vscode-inputValidation-infoBackground, rgba(0, 127, 212, 0.12)));
-    border: 1px solid var(--color-notice-info-border, var(--vscode-inputValidation-infoBorder, rgba(0, 127, 212, 0.35)));
-    color: var(--color-notice-info-text, var(--vscode-inputValidation-infoForeground, #2f6fab));
+    background: var(--color-notice-info-bg);
+    border: 1px solid var(--color-notice-info-border);
+    color: var(--color-notice-info-text);
     padding: 9px 12px;
     margin-bottom: 12px;
 }
 
 .notice-box--warning {
-    background: var(--color-notice-warning-bg, var(--vscode-inputValidation-warningBackground, rgba(255, 193, 7, 0.12)));
-    border: 1px solid var(--color-notice-warning-border, var(--vscode-inputValidation-warningBorder, rgba(255, 193, 7, 0.38)));
-    color: var(--color-notice-warning-text, var(--vscode-inputValidation-warningForeground, #8a5200));
+    background: var(--color-notice-warning-bg);
+    border: 1px solid var(--color-notice-warning-border);
+    color: var(--color-notice-warning-text);
     padding: 6px 10px;
     margin-bottom: 10px;
 }

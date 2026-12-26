@@ -1,3 +1,4 @@
+import { CodiconSvg } from '../../CodiconSvg';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ProviderModelIcon } from '../../shared/ProviderModelIcon';
@@ -88,7 +89,7 @@ const InstallDialog = ({ tool, onClose, onCopy }: InstallDialogProps) => {
         onClick={(e) => e.stopPropagation()}
       >
         <div className={styles.dialogHeader}>
-          <span className="codicon codicon-terminal" aria-hidden="true" />
+          <CodiconSvg name="terminal" className="codicon codicon-terminal" aria-hidden="true" />
           <h4 id="cli-install-dialog-title" className={styles.dialogTitle}>
             {t('settings.cli.installDialog.title', { name })}
           </h4>
@@ -98,7 +99,7 @@ const InstallDialog = ({ tool, onClose, onCopy }: InstallDialogProps) => {
             onClick={onClose}
             aria-label={t('common.close')}
           >
-            <span className="codicon codicon-close" />
+            <CodiconSvg name="close" className="codicon codicon-close" />
           </button>
         </div>
 
@@ -121,10 +122,10 @@ const InstallDialog = ({ tool, onClose, onCopy }: InstallDialogProps) => {
               type="button"
               className={styles.copyBtn}
               onClick={() => onCopy(tool.installCommand)}
-              title={t('settings.cli.copy')}
+              data-tooltip={t('settings.cli.copy')}
               aria-label={t('settings.cli.copy')}
             >
-              <span className="codicon codicon-copy" />
+              <CodiconSvg name="copy" className="codicon codicon-copy" />
             </button>
           </div>
 
@@ -137,10 +138,10 @@ const InstallDialog = ({ tool, onClose, onCopy }: InstallDialogProps) => {
                   type="button"
                   className={styles.copyBtn}
                   onClick={() => onCopy(tool.installCommandWindows!)}
-                  title={t('settings.cli.copy')}
+                  data-tooltip={t('settings.cli.copy')}
                   aria-label={t('settings.cli.copy')}
                 >
-                  <span className="codicon codicon-copy" />
+                  <CodiconSvg name="copy" className="codicon codicon-copy" />
                 </button>
               </div>
             </>
@@ -155,10 +156,10 @@ const InstallDialog = ({ tool, onClose, onCopy }: InstallDialogProps) => {
                   type="button"
                   className={styles.copyBtn}
                   onClick={() => onCopy(tool.altInstallCommand!)}
-                  title={t('settings.cli.copy')}
+                  data-tooltip={t('settings.cli.copy')}
                   aria-label={t('settings.cli.copy')}
                 >
-                  <span className="codicon codicon-copy" />
+                  <CodiconSvg name="copy" className="codicon codicon-copy" />
                 </button>
               </div>
             </>
@@ -169,7 +170,7 @@ const InstallDialog = ({ tool, onClose, onCopy }: InstallDialogProps) => {
             className={styles.docsLink}
             onClick={() => openExternalUrl(tool.docsUrl)}
           >
-            <span className="codicon codicon-link-external" aria-hidden="true" />
+            <CodiconSvg name="link-external" className="codicon codicon-link-external" aria-hidden="true" />
             {t('settings.cli.installDialog.openDocs')}
           </button>
         </div>
@@ -307,15 +308,15 @@ const CliSection = ({ addToast }: CliSectionProps) => {
       <div className={styles.cliList}>
         {loading && Object.keys(statusMap).length === 0 ? (
           <div className={styles.loadingState}>
-            <span className="codicon codicon-loading codicon-modifier-spin" />
+            <CodiconSvg name="loading" spin className="codicon codicon-loading" />
             <span>{t('settings.cli.loading')}</span>
           </div>
         ) : statusError && Object.keys(statusMap).length === 0 ? (
           <div className={styles.errorState}>
-            <span className="codicon codicon-warning" />
+            <CodiconSvg name="warning" className="codicon codicon-warning" />
             <span>{t('settings.cli.loadFailed')}</span>
             <button type="button" className={styles.refreshBtn} onClick={requestStatus}>
-              <span className="codicon codicon-refresh" />
+              <CodiconSvg name="refresh" className="codicon codicon-refresh" />
               {t('settings.cli.retry')}
             </button>
           </div>
@@ -341,7 +342,7 @@ const CliSection = ({ addToast }: CliSectionProps) => {
                 className={`${styles.cliCard} ${installed ? styles.installed : styles.missing}`}
               >
                 {/* Left: identity + path/description */}
-                <div className={styles.cliMain} title={metaTitle}>
+                <div className={styles.cliMain} data-tooltip={metaTitle}>
                   <div className={styles.cliIcon}>
                     <ProviderModelIcon providerId={tool.id} size={16} colored />
                   </div>
@@ -361,7 +362,7 @@ const CliSection = ({ addToast }: CliSectionProps) => {
                   {installed ? (
                     <>
                       <span className={`${styles.statusBadge} ${styles.ok}`}>
-                        <span className="codicon codicon-check" aria-hidden="true" />
+                        <CodiconSvg name="check" className="codicon codicon-check" aria-hidden="true" />
                         {t('settings.cli.status.installed')}
                       </span>
                       <span className={styles.divider} aria-hidden="true" />
@@ -374,7 +375,7 @@ const CliSection = ({ addToast }: CliSectionProps) => {
                           title={howToInstallLabel}
                           aria-label={howToInstallLabel}
                         >
-                          <span className="codicon codicon-book" />
+                          <CodiconSvg name="book" className="codicon codicon-book" />
                         </button>
                         <button
                           type="button"
@@ -384,7 +385,7 @@ const CliSection = ({ addToast }: CliSectionProps) => {
                           title={openDocsLabel}
                           aria-label={openDocsLabel}
                         >
-                          <span className="codicon codicon-link-external" />
+                          <CodiconSvg name="link-external" className="codicon codicon-link-external" />
                         </button>
                       </div>
                     </>
@@ -398,7 +399,7 @@ const CliSection = ({ addToast }: CliSectionProps) => {
                         className={styles.primaryBtn}
                         onClick={() => openInstallGuide(tool.id)}
                       >
-                        <span className="codicon codicon-desktop-download" aria-hidden="true" />
+                        <CodiconSvg name="desktop-download" className="codicon codicon-desktop-download" aria-hidden="true" />
                         {t('settings.cli.viewInstallGuide')}
                       </button>
                     </>

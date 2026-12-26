@@ -1,3 +1,4 @@
+import { CodiconSvg } from '../CodiconSvg';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { TFunction } from 'i18next';
 import type { SessionTabData } from './types';
@@ -687,7 +688,7 @@ export const SessionTabBar: React.FC<SessionTabBarProps> = ({
                   onSelectTab(tab.id);
                 }}
                 onContextMenu={(e) => handleContextMenu(e, tab)}
-                title={hasPendingAction ? `${tab.title} (${t('common.pendingApproval', { defaultValue: '等待操作' })})` : tab.title}
+                data-tooltip={hasPendingAction ? `${tab.title} (${t('common.pendingApproval', { defaultValue: '等待操作' })})` : tab.title}
               >
                 <div className="session-tab-inner">
                   {(hasPendingAction || isBusy) && (
@@ -695,12 +696,12 @@ export const SessionTabBar: React.FC<SessionTabBarProps> = ({
                       {hasPendingAction ? (
                         <span
                           className="session-tab-attention-dot-inline"
-                          title={t('common.pendingApproval', { defaultValue: '等待操作' })}
+                          data-tooltip={t('common.pendingApproval', { defaultValue: '等待操作' })}
                         />
                       ) : (
                         <span
                           className="session-tab-busy-dot-inline"
-                          title={t('chat.sessionRail.running', { defaultValue: '运行中' })}
+                          data-tooltip={t('chat.sessionRail.running', { defaultValue: '运行中' })}
                         />
                       )}
                     </div>
@@ -744,10 +745,10 @@ export const SessionTabBar: React.FC<SessionTabBarProps> = ({
                       e.stopPropagation();
                       onCloseTab(tab.id);
                     }}
-                    title={t('common.close', { defaultValue: 'Close' })}
+                    data-tooltip={t('common.close', { defaultValue: 'Close' })}
                     aria-label={t('common.close', { defaultValue: 'Close' })}
                   >
-                    <span className="codicon codicon-close" />
+                    <CodiconSvg name="close" className="codicon codicon-close" />
                   </button>
                 </div>
               </div>
@@ -769,7 +770,7 @@ export const SessionTabBar: React.FC<SessionTabBarProps> = ({
                 }
                 setOverflowOpen((prev) => !prev);
               }}
-              title={t('common.moreSessions', { defaultValue: '更多会话' })}
+              data-tooltip={t('common.moreSessions', { defaultValue: '更多会话' })}
               aria-label={t('common.moreSessions', { defaultValue: '更多会话' })}
               aria-expanded={overflowOpen}
             >
@@ -779,7 +780,7 @@ export const SessionTabBar: React.FC<SessionTabBarProps> = ({
                 <span className="session-tab-busy-dot-inline" />
               ) : null}
               <span className="session-tab-overflow-count">+{overflowTabs.length}</span>
-              <span className="codicon codicon-chevron-down session-tab-overflow-chevron" />
+              <CodiconSvg name="chevron-down" className="codicon codicon-chevron-down session-tab-overflow-chevron" />
             </button>
 
             {overflowOpen && menuPos && (
@@ -839,19 +840,17 @@ export const SessionTabBar: React.FC<SessionTabBarProps> = ({
                         onContextMenu={(e) => {
                           handleContextMenu(e, tab);
                         }}
-                        title={hasPendingAction ? `${tab.title} (${t('common.pendingApproval', { defaultValue: '等待操作' })})` : tab.title}
+                        data-tooltip={hasPendingAction ? `${tab.title} (${t('common.pendingApproval', { defaultValue: '等待操作' })})` : tab.title}
                         role="menuitem"
                       >
                         <div className="session-tab-icon">
                           {hasPendingAction ? (
-                            <span
-                              className="codicon codicon-warning session-tab-attention-icon"
-                              title={t('common.pendingApproval', { defaultValue: '等待操作' })}
-                            />
+                            <CodiconSvg name="warning" className="codicon codicon-warning session-tab-attention-icon"
+                              data-tooltip={t('common.pendingApproval', { defaultValue: '等待操作' })} />
                           ) : isBusy ? (
-                            <span className="codicon codicon-loading codicon-modifier-spin" />
+                            <CodiconSvg name="loading" spin className="codicon codicon-loading" />
                           ) : (
-                            <span className="codicon codicon-comment-discussion" />
+                            <CodiconSvg name="comment-discussion" className="codicon codicon-comment-discussion" />
                           )}
                         </div>
                         <span className="session-tab-overflow-title">{tab.title}</span>
@@ -861,10 +860,10 @@ export const SessionTabBar: React.FC<SessionTabBarProps> = ({
                             e.stopPropagation();
                             onCloseTab(tab.id);
                           }}
-                          title={t('common.close', { defaultValue: 'Close' })}
+                          data-tooltip={t('common.close', { defaultValue: 'Close' })}
                           aria-label={t('common.close', { defaultValue: 'Close' })}
                         >
-                          <span className="codicon codicon-close" />
+                          <CodiconSvg name="close" className="codicon codicon-close" />
                         </button>
                       </div>
                       {showDropAfter && <div className="session-tab-overflow-drop-indicator" />}

@@ -1,3 +1,4 @@
+import { CodiconSvg } from '../../CodiconSvg';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AVAILABLE_PROVIDERS } from '../../ChatInputBox/types';
@@ -114,7 +115,7 @@ const FeatureSelect = ({
                 }}
               >
                 <span className={styles.optionLabel}>{option.label}</span>
-                {selected && <span className="codicon codicon-check" />}
+                {selected && <CodiconSvg name="check" className="codicon codicon-check" />}
               </button>
             );
           })}
@@ -335,8 +336,8 @@ const AiFeatureProviderModelPanel = ({
               className={`${styles.statusHint} ${styles.statusHintWarn}`}
               data-testid="ai-feature-status-hint"
             >
-              <span className="codicon codicon-warning" />
-              <span className={styles.statusText} title={manualStatusText}>{manualStatusText}</span>
+              <CodiconSvg name="warning" className="codicon codicon-warning" />
+              <span className={styles.statusText} data-tooltip={manualStatusText}>{manualStatusText}</span>
             </div>
           )}
         </>

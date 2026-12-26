@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 interface SkillConfirmDialogProps {
   title: string;
   message: string;
@@ -14,11 +16,14 @@ interface SkillConfirmDialogProps {
 export function SkillConfirmDialog({
   title,
   message,
-  confirmText = '确认',
-  cancelText = '取消',
+  confirmText,
+  cancelText,
   onConfirm,
   onCancel,
 }: SkillConfirmDialogProps) {
+  const { t } = useTranslation();
+  const resolvedConfirmText = confirmText ?? t('common.confirm');
+  const resolvedCancelText = cancelText ?? t('common.cancel');
   // Prevent event bubbling
   const handleBackdropClick = (e: React.MouseEvent) => {
     if (e.target === e.currentTarget) {
@@ -48,10 +53,10 @@ export function SkillConfirmDialog({
         {/* Footer buttons */}
         <div className="dialog-footer">
           <button className="btn-secondary" onClick={onCancel}>
-            {cancelText}
+            {resolvedCancelText}
           </button>
           <button className="btn-danger" onClick={onConfirm}>
-            {confirmText}
+            {resolvedConfirmText}
           </button>
         </div>
       </div>

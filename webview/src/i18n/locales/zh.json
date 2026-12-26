@@ -28,7 +28,18 @@
     "seconds": "秒",
     "minutes": "分",
     "optional": "可选",
-    "retry": "重新加载"
+    "retry": "重新加载",
+    "sessions": "会话标签",
+    "recommended": "推荐",
+    "help": "帮助",
+    "import": "导入",
+    "refresh": "刷新",
+    "copy": "复制",
+    "expand": "展开",
+    "collapse": "收起",
+    "copyFailed": "复制失败",
+    "running": "运行中",
+    "historySession": "历史会话"
   },
   "chat": {
     "openSourceBanner": "本项目保证100%开源和免费（谨防盗版项目）",
@@ -46,6 +57,15 @@
     "tabWaiting": "有请求等待处理",
     "sendFailedNoTab": "发送失败：找不到当前标签页",
     "sendMessage": "向 {{provider}} 发送消息",
+    "welcomeSubtitle": "点选下方快捷起手，或直接输入你的需求",
+    "welcomeStarterExplain": "解释代码",
+    "welcomeStarterExplainPrompt": "解释当前打开文件的核心逻辑与调用关系",
+    "welcomeStarterDebug": "排查 Bug",
+    "welcomeStarterDebugPrompt": "帮我排查并修复这个问题：",
+    "welcomeStarterTest": "写测试",
+    "welcomeStarterTestPrompt": "为当前改动补充单元测试并运行验证",
+    "welcomeStarterReview": "代码审查",
+    "welcomeStarterReviewPrompt": "审查当前代码，指出潜在问题与优化建议",
     "createNewSession": "创建新会话",
     "confirmInterrupt": "当前正在对话中，创建新会话将中断当前对话，是否继续？",
     "requestInterrupted": "请求已被用户中断",
@@ -222,7 +242,17 @@
       "expand": "展开会话栏",
       "collapse": "收起会话栏",
       "running": "运行中"
-    }
+    },
+    "planModeEnabled": "已启用 Plan 模式",
+    "doubleClickResetHeight": "双击恢复自适应高度",
+    "copyShareLink": "复制分享链接",
+    "unshareSession": "关闭分享",
+    "shareNeedsSession": "先发送一条消息，再分享这个会话",
+    "shareSession": "分享会话",
+    "bridgeUnavailable": "当前宿主机桥接不可用，请重试",
+    "queuePaused": "队列已暂停",
+    "resumeQueue": "继续发送",
+    "reasoningTokensSuffix": "（思考 {{tokens}}）"
   },
   "settings": {
     "title": "设置",
@@ -458,7 +488,9 @@
         "verticalDesc": "主界面左侧可折叠会话栏，一键直达切换，窄屏自动抽屉"
       }
     },
-    "providers": "供应商管理",
+    "providers": {
+      "title": "CLI 管理"
+    },
     "providersDesc": "管理 opencode CLI 集成，并检测本地 CLI 工具的安装状态",
     "promptEnhancer": {
       "title": "增强提示词",
@@ -542,13 +574,19 @@
       "customSectionTitle": "自定义模型",
       "editPricing": "编辑价格"
     },
-    "usage": "使用统计",
+    "usage": {
+      "title": "Token 统计"
+    },
     "usageDesc": "查看您的 Token 消耗、费用统计和使用趋势分析",
-    "mcp": "MCP 服务器",
+    "mcp": {
+      "title": "MCP 服务"
+    },
     "mcpDesc": "配置和管理 Model Context Protocol 服务器",
     "agents": "Agents",
     "agentsDesc": "管理和配置AI代理",
-    "skills": "Skills",
+    "skills": {
+      "title": "提示词管理"
+    },
     "skillsDesc": "管理和配置技能模块",
     "other": {
       "title": "其他设置",
@@ -593,13 +631,16 @@
           "hoursAgo": "{{count}}小时前",
           "minutesAgo": "{{count}}分钟前"
         }
-      }
+      },
+      "loadError": "加载设置失败"
     },
     "sidebar": {
       "expand": "展开侧边栏",
       "collapse": "折叠侧边栏"
     },
-    "community": "赞赏支持",
+    "community": {
+      "title": "赞赏支持"
+    },
     "communityDesc": "扫码赞赏作者，支持项目持续维护",
     "versionHistory": "版本记录",
     "versionHistoryDesc": "查看所有版本更新记录",
@@ -758,7 +799,8 @@
         "envKeyInvalid": "无效的变量名（必须以字母或下划线开头，仅允许字母数字和下划线）",
         "envKeyProtected": "无法设置内置变量：{{key}}",
         "envKeyDuplicate": "重复的变量名：{{key}}",
-        "envValueTooLong": "变量值过长（最大 {{max}} 字符）"
+        "envValueTooLong": "变量值过长（最大 {{max}} 字符）",
+        "noEnvVars": "未设置环境变量"
       }
     },
     "agent": {
@@ -860,7 +902,37 @@
     "contactTitle": "联系方式",
     "contactDesc": "欢迎通过以下平台关注或联系作者",
     "contactDouyin": "抖音",
-    "contactXiaohongshu": "小红书"
+    "contactXiaohongshu": "小红书",
+    "versionHistoryLoadFailed": "加载版本历史失败",
+    "openSourceAndVersion": "开源与版本",
+    "prompt": {
+      "dialog": {
+        "nameRequired": "请输入提示词名称",
+        "addTitle": "添加提示词",
+        "editTitle": "编辑提示词",
+        "name": "名称",
+        "namePlaceholder": "请输入提示词名称",
+        "content": "内容",
+        "contentPlaceholder": "请输入提示词内容",
+        "contentHint": "保存后可在对话中快速复用该提示词",
+        "confirmAdd": "添加",
+        "saveChanges": "保存修改"
+      }
+    },
+    "commit": {
+      "title": "Commit 提交信息",
+      "description": "配置生成 Git Commit Message 时使用的提示词模板",
+      "prompt": {
+        "label": "全局提示词",
+        "placeholder": "输入用于生成提交信息的全局提示词",
+        "hint": "对所有工作区生效"
+      },
+      "projectPrompt": {
+        "label": "项目提示词",
+        "placeholder": "输入当前项目的提交信息提示词（可选）",
+        "hint": "仅对当前工作区生效，优先级高于全局提示词"
+      }
+    }
   },
   "history": {
     "title": "历史会话",
@@ -929,7 +1001,15 @@
       "secondsAgo": "秒前"
     },
     "retry": "重试",
-    "loadTimeout": "加载历史记录超时"
+    "loadTimeout": "加载历史记录超时",
+    "group": {
+      "today": "今天",
+      "yesterday": "昨天",
+      "thisWeek": "本周",
+      "earlier": "更早"
+    },
+    "filterAll": "全部",
+    "filterFavorite": "收藏"
   },
   "permission": {
     "dialogTitle": "权限请求",
@@ -973,7 +1053,10 @@
     "prev": "上一题",
     "next": "下一题",
     "unansweredStatus": "未回答",
-    "cancelledStatus": "已取消"
+    "cancelledStatus": "已取消",
+    "cancel": "取消",
+    "back": "上一步",
+    "shortLabel": "问答"
   },
   "planApproval": {
     "title": "计划已准备就绪",
@@ -1080,7 +1163,10 @@
   },
   "contextMenu": {
     "copy": "复制",
-    "quote": "引用"
+    "quote": "引用",
+    "cut": "剪切",
+    "paste": "粘贴",
+    "newline": "插入换行"
   },
   "usage": {
     "checkingLabel": "正在检测 tokentracker-cli…",
@@ -1269,7 +1355,11 @@
         "jsonParseError": "JSON 解析错误: {{message}}"
       }
     },
-    "tools": "工具",
+    "tools": {
+      "fetchFailed": "获取工具列表失败: {{error}}",
+      "emptyConnected": "工具列表为空，服务器已连接但没有可用工具",
+      "parseFailed": "解析工具列表失败: {{error}}"
+    },
     "loadTools": "加载工具列表",
     "notConnected": "未连接",
     "loadFailed": "加载失败",
@@ -1283,7 +1373,23 @@
     "noParams": "无参数",
     "required": "必填",
     "optional": "可选",
-    "refreshServer": "刷新 {{name}}"
+    "refreshServer": "刷新 {{name}}",
+    "restartedSuccess": "已重启 OpenCode 并刷新 MCP 列表",
+    "connected": "已连接",
+    "preset": "从内置模板快速添加",
+    "presetShort": "预设",
+    "pendingRestartHint": "配置已变更，重启 OpenCode 后生效",
+    "restarting": "重启中…",
+    "restartOpenCode": "重启 OpenCode",
+    "pendingModified": "待重启",
+    "pendingAdded": "待启动",
+    "pendingDeleted": "待移除",
+    "reconnect": "重连",
+    "presetDialog": {
+      "title": "选择预设服务器",
+      "description": "选择一个预设的 MCP 服务器快速添加。这些是官方推荐的常用工具。",
+      "hint": "点击预设项即可添加"
+    }
   },
   "tools": {
     "toolCall": "工具调用",
@@ -1330,7 +1436,10 @@
     "bashGroupAllCompleted": "全部完成",
     "bashGroupFailed": "失败",
     "updatePlan": "更新计划",
-    "applyPatch": "应用补丁"
+    "applyPatch": "应用补丁",
+    "refreshFileInIdeaSuccess": "已在编辑器中刷新文件",
+    "showDiffInIdea": "在编辑器中查看差异",
+    "refreshFileInIdea": "在编辑器中刷新文件"
   },
   "todo": {
     "inProgress": "进行中 {{completed}}/{{total}} 个任务",
@@ -1353,7 +1462,8 @@
       "unitMs": "毫秒",
       "unitS": "秒",
       "unitTools": "个工具",
-      "unitTokens": "tokens"
+      "unitTokens": "tokens",
+      "filesRead": "已读取 {{count}} 个文件"
     }
   },
   "statusPanel": {
@@ -1525,7 +1635,16 @@
           "link1": "Codex Skills 文档"
         }
       }
-    }
+    },
+    "pathCopied": "已复制路径",
+    "idCopied": "已复制 ID",
+    "builtin": "内置",
+    "runtimeLoaded": "运行态已加载",
+    "searchPlaceholderWithPath": "搜索名称、描述或路径…",
+    "readonly": "只读",
+    "copyId": "复制 ID",
+    "builtinReadonlyNote": "OpenCode 内置，不支持修改或删除",
+    "copyPath": "复制路径"
   },
   "claudeEffort": {
     "title": "选择推理强度",
@@ -1822,7 +1941,9 @@
     "copyError": "复制错误信息",
     "copied": "已复制！",
     "reload": "重新加载",
-    "helpText": "如果问题持续存在，请复制错误信息并在 GitHub 上提交 Issue，或在社区群中分享。"
+    "helpText": "如果问题持续存在，请复制错误信息并在 GitHub 上提交 Issue，或在社区群中分享。",
+    "debugHints": "调试提示",
+    "componentChain": "组件调用链"
   },
   "aiBridge": {
     "claudeCodeInterrupted": "OpenCode 运行被中断（可能是响应超时或用户取消）：",

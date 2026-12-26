@@ -1,3 +1,4 @@
+import { CodiconSvg } from '../CodiconSvg';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -65,7 +66,7 @@ const SubagentProcessDetails = memo(function SubagentProcessDetails({
           {hasPrompt && (
             <section className="subagent-process-section">
               <div className="subagent-section-heading">
-                <span className="codicon codicon-comment" />
+                <CodiconSvg name="comment" className="codicon codicon-comment" />
                 {t('subagent.process.prompt')}
               </div>
               <div className="subagent-prompt-card">{prompt}</div>
@@ -75,7 +76,7 @@ const SubagentProcessDetails = memo(function SubagentProcessDetails({
           {process.notes.length > 0 && (
             <section className="subagent-process-section">
               <div className="subagent-section-heading">
-                <span className="codicon codicon-comment-discussion" />
+                <CodiconSvg name="comment-discussion" className="codicon codicon-comment-discussion" />
                 {t('subagent.process.thought')}
               </div>
               <div className="subagent-note-card">{process.notes[0]}</div>
@@ -85,13 +86,13 @@ const SubagentProcessDetails = memo(function SubagentProcessDetails({
           {process.readFiles.length > 0 && (
             <section className="subagent-process-section">
               <div className="subagent-section-heading">
-                <span className="codicon codicon-files" />
+                <CodiconSvg name="files" className="codicon codicon-files" />
                 {t('subagent.process.filesRead', { count: process.readFiles.length })}
               </div>
               <div className="subagent-file-grid">
                 {process.readFiles.map((file) => (
-                  <div key={file} className="subagent-file-chip" title={file}>
-                    <span className="codicon codicon-file-code" />
+                  <div key={file} className="subagent-file-chip" data-tooltip={file}>
+                    <CodiconSvg name="file-code" className="codicon codicon-file-code" />
                     <span>{file}</span>
                   </div>
                 ))}
@@ -102,7 +103,7 @@ const SubagentProcessDetails = memo(function SubagentProcessDetails({
           {process.toolCalls.length > 0 && (
             <section className="subagent-process-section">
               <div className="subagent-section-heading">
-                <span className="codicon codicon-tools" />
+                <CodiconSvg name="tools" className="codicon codicon-tools" />
                 {t('subagent.process.otherTools')}
               </div>
               <div className="subagent-tool-list">
@@ -119,7 +120,7 @@ const SubagentProcessDetails = memo(function SubagentProcessDetails({
           {finalSummary && (
             <section className="subagent-process-section">
               <div className="subagent-section-heading">
-                <span className="codicon codicon-pass-filled" />
+                <CodiconSvg name="pass-filled" className="codicon codicon-pass-filled" />
                 {t('subagent.process.result')}
               </div>
               <div className="subagent-result-card">{finalSummary}</div>
@@ -132,7 +133,7 @@ const SubagentProcessDetails = memo(function SubagentProcessDetails({
         </div>
       ) : (
         <div className="subagent-loading-card">
-          <span className="codicon codicon-loading" />
+          <CodiconSvg name="loading" className="codicon codicon-loading" />
           {canLoad ? t('subagent.process.loading') : t('subagent.process.unavailable')}
         </div>
       )}

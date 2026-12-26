@@ -1,12 +1,6 @@
 /* Welcome Screen Styles */
 
-/* 抖动噪点（抗色带）：深色底上几乎不可见，但能打散渐变的 1/255 台阶。 */
-@aurora-dither-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.4' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.014 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
-@aurora-dither-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.4' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.02 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
-
-/* 统一聊天画布（§10.3）：状态面板、输入区与消息列表共享同一块底色。
-   底纹必须挂在整个 chat-screen-shell 上，否则面板展开后下方会露出
-   #app 的主题侧边栏色，形成横向断层（idea 03f87d7 的同款修法）。 */
+/* 统一聊天画布（§10.3）：状态面板、输入区与消息列表共享同一块底色。 */
 .chat-screen-shell {
     display: flex;
     flex: 1;
@@ -16,36 +10,17 @@
     overflow: hidden;
     background-color: var(--bg-chat);
     background-image: none;
-    transition: background 0.25s ease;
+    transition: background-color 0.2s ease;
 
-    /* 空态极光：形状/配色与 idea 完全一致（radial circle at 50% 40%，
-       0% → 35% → 65% 收尾），额外叠一层 140px 的极淡噪点做抖动（dither）。
-       原因：这层极光的整段色差只有 ~12 个 8bit 色阶，面板越宽，单个色阶就被
-       摊得越宽（1600px 宽时约 50~70px），深色底上会显出同心色带——idea 的
-       侧栏窄、色阶只有 20~30px 宽，所以同样 CSS 看不出来。抖动层把台阶边缘
-       打散成噪点，宽度变化时都不会再出现"一圈圈"。 */
     &.is-empty-state {
-        background-color: var(--bg-chat, #0d0f17);
-        background-image:
-            @aurora-dither-dark,
-            radial-gradient(circle at 50% 40%,
-                rgba(14, 165, 233, 0.1) 0%,
-                rgba(99, 102, 241, 0.05) 35%,
-                transparent 65%),
-            radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px);
-        background-size: 140px 140px, 100% 100%, 20px 20px;
+        background-color: var(--bg-chat);
+        background-image: none;
     }
 }
 
 [data-theme="light"] .chat-screen-shell.is-empty-state {
-    background-image:
-        @aurora-dither-light,
-        radial-gradient(circle at 50% 40%,
-            rgba(186, 230, 253, 0.45) 0%,
-            rgba(224, 231, 255, 0.25) 35%,
-            transparent 65%),
-        radial-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px);
-    background-size: 140px 140px, 100% 100%, 20px 20px;
+    background-color: var(--bg-chat);
+    background-image: none;
 }
 
 .welcome-screen {
@@ -54,23 +29,99 @@
     align-items: center;
     justify-content: center;
     height: 100%;
+    padding: 24px;
     color: var(--text-tertiary);
-    gap: 16px;
+    gap: 14px;
 }
 
 .welcome-logo-container {
     position: relative;
     display: inline-block;
+    margin-bottom: 2px;
 }
 
-/* 提示文案：13px/500，与 idea 一致；颜色跟主题走，不再写死 #555
-   （深色主题下 #555 对比度不足，之前是靠内联样式才「能看」）。 */
+.welcome-heading-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
 .welcome-text-container {
-    font-size: 13px;
-    font-weight: 500;
-    letter-spacing: -0.01em;
-    color: var(--text-secondary, #cbd5e1);
+    font-size: 15.5px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--text-primary);
     text-align: center;
+    line-height: 1.35;
+}
+
+.welcome-subtitle {
+    font-size: var(--ui-font-sm, 12px);
+    color: var(--text-tertiary);
+    text-align: center;
+    line-height: 1.4;
+}
+
+.welcome-starters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 4px;
+    max-width: 440px;
+}
+
+.welcome-starter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 32px;
+    padding: 0 13px;
+    border-radius: 999px;
+    background: var(--bg-elevated, var(--bg-secondary));
+    border: 1px solid var(--border-primary, var(--border-secondary));
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 12.5px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 140ms ease;
+
+    &:hover {
+        background: var(--bg-hover);
+        border-color: var(--border-secondary);
+        color: var(--text-primary);
+        transform: translateY(-1px);
+    }
+
+    &:active {
+        transform: translateY(0);
+    }
+}
+
+.welcome-starter-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.welcome-starter-dot--blue {
+    background: #5294ff;
+}
+
+.welcome-starter-dot--amber {
+    background: #f5a524;
+}
+
+.welcome-starter-dot--green {
+    background: #3ecf8e;
+}
+
+.welcome-starter-dot--indigo {
+    background: #818cf8;
 }
 
 /* Version tag - positioned next to the logo */

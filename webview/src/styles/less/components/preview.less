@@ -84,7 +84,7 @@
    ============================================================ */
 .message-attachment-chip {
     display: inline-flex;
-    align-items: center;
+    align-items: baseline;
     gap: 6px;
     padding: 4px 10px;
     border-radius: 6px;
@@ -97,7 +97,10 @@
 }
 
 .message-attachment-chip-icon.codicon {
+    align-self: baseline;
+    transform: translateY(var(--ui-icon-shift));
     font-size: 14px;
+    line-height: 1;
     opacity: 0.8;
     flex-shrink: 0;
 }

@@ -1,3 +1,5 @@
+import { FloatingScrollbar } from '../../CustomSelect';
+import { CodiconSvg } from '../../CodiconSvg';
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -22,7 +24,7 @@ const DROPDOWN_STYLE: React.CSSProperties = {
   marginBottom: '4px',
   zIndex: 10000,
   maxWidth: 'calc(100vw - 16px)',
-  overflowX: 'hidden',
+  overflow: 'hidden',
   display: 'flex',
   flexDirection: 'column',
 };
@@ -81,6 +83,7 @@ export const ModelSelect = ({
   const prevLoadingRef = useRef(loading);
   const deferredSearchQuery = useDeferredValue(searchQuery);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const modelListRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const { positionedStyle, maxHeight, recalculate } = useDropdownPosition({
     buttonRef,
@@ -513,7 +516,7 @@ export const ModelSelect = ({
         ref={buttonRef}
         className="selector-button"
         onClick={handleToggle}
-        title={t('chat.currentModel', { model: getModelLabel(currentModel) })}
+        data-tooltip={t('chat.currentModel', { model: getModelLabel(currentModel) })}
       >
         <span className="selector-icon-box">
           <ProviderModelIcon
@@ -556,7 +559,7 @@ export const ModelSelect = ({
                   className={refreshButtonClass}
                   data-testid="model-refresh-button"
                   onClick={handleRefreshClick}
-                  title={refreshTooltip}
+                  data-tooltip={refreshTooltip}
                   disabled={isRefreshing}
                   aria-label={refreshTooltip}
                 >
@@ -565,14 +568,15 @@ export const ModelSelect = ({
               )}
             </div>
           )}
-          <div className="model-selector-list" style={DROPDOWN_LIST_STYLE}>
+          <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflow: 'hidden' }}>
+          <div ref={modelListRef} className="model-selector-list" style={DROPDOWN_LIST_STYLE}>
             {loading && models.length === 0 && (
               <div
                 className="selector-option selector-option-status"
                 data-testid="model-loading"
                 style={LOADING_OPTION_STYLE}
               >
-                <span className="codicon codicon-loading codicon-modifier-spin" />
+                <CodiconSvg name="loading" spin className="codicon codicon-loading" />
                 <span>{t('chat.loadingDropdown')}</span>
               </div>
             )}
@@ -581,12 +585,12 @@ export const ModelSelect = ({
                 className="selector-option selector-option-status"
                 data-testid="model-load-error"
                 style={{ ...LOADING_OPTION_STYLE, cursor: onRetry ? 'pointer' : 'default' }}
-                title={error}
+                data-tooltip={error}
                 onClick={() => onRetry?.()}
               >
-                <span className="codicon codicon-warning" />
+                <CodiconSvg name="warning" className="codicon codicon-warning" />
                 <span style={{ flex: 1, minWidth: 0 }}>{t('chat.modelsLoadFailed')}</span>
-                <span className="codicon codicon-refresh" />
+                <CodiconSvg name="refresh" className="codicon codicon-refresh" />
               </div>
             )}
             {sections.map((section) => (
@@ -594,7 +598,7 @@ export const ModelSelect = ({
                 {section.label !== '' || section.id === PINNED_GROUP_ID ? (
                   <div className="model-selector-group-header" data-testid={`model-group-${section.id}`}>
                     {section.id === PINNED_GROUP_ID && (
-                      <span className="codicon codicon-pinned model-selector-group-icon" />
+                      <CodiconSvg name="pinned" className="codicon codicon-pinned model-selector-group-icon" />
                     )}
                     <span>{renderSectionLabel(section.id, section.label)}</span>
                   </div>
@@ -653,6 +657,7 @@ export const ModelSelect = ({
                       onMouseDown={isPinnedSection ? (e) => handlePinnedItemMouseDown(e, model, idx) : undefined}
                       onClick={() => handleSelect(model.id)}
                       data-testid={`model-option-${model.id}`}
+                      data-tooltip={getModelDescription(model) || undefined}
                     >
                       <ProviderModelIcon
                         providerId={currentProvider}
@@ -662,15 +667,12 @@ export const ModelSelect = ({
                       />
                       <div style={MODEL_OPTION_INFO_STYLE}>
                         <span style={MODEL_TEXT_STYLE}>{getModelLabel(model)}</span>
-                        {getModelDescription(model) && (
-                          <span className="model-description" style={MODEL_TEXT_STYLE}>{getModelDescription(model)}</span>
-                        )}
                       </div>
                       <button
                         type="button"
                         className={`model-pin-button ${isPinned ? 'is-pinned' : ''}`}
                         data-testid={`model-pin-${model.id}`}
-                        title={isPinned
+                        data-tooltip={isPinned
                           ? t('models.unpin', { defaultValue: 'Unpin' })
                           : t('models.pin', { defaultValue: 'Pin' })}
                         aria-label={isPinned
@@ -682,7 +684,7 @@ export const ModelSelect = ({
                         <span className={`codicon ${isPinned ? 'codicon-pinned' : 'codicon-pin'}`} />
                       </button>
                       {isSelectedModel(model.id) && (
-                        <span className="codicon codicon-check check-mark" />
+                        <CodiconSvg name="check" className="codicon codicon-check check-mark" />
                       )}
                     </div>
                   );
@@ -710,10 +712,12 @@ export const ModelSelect = ({
                 className="selector-option selector-option-add"
                 onClick={() => { onAddModel(); setIsOpen(false); setSearchQuery(''); }}
               >
-                <span className="codicon codicon-add selector-add-icon" />
+                <CodiconSvg name="add" className="codicon codicon-add selector-add-icon" />
                 <span>{t('models.addModel')}</span>
               </div>
             )}
+          </div>
+          <FloatingScrollbar targetRef={modelListRef} />
           </div>
         </div>
       )}
@@ -749,7 +753,7 @@ export const ModelSelect = ({
             className="model-pin-button is-pinned"
             tabIndex={-1}
           >
-            <span className="codicon codicon-pinned" />
+            <CodiconSvg name="pinned" className="codicon codicon-pinned" />
           </button>
         </div>,
         document.getElementById('app') ?? document.body,

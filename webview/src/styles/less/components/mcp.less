@@ -734,15 +734,15 @@
 
 /* 弹窗主体 */
 .dialog {
-    background: var(--vscode-editor-background, var(--bg-primary));
-    border: 1px solid var(--vscode-panel-border, var(--border-primary));
+    background: var(--bg-primary);
+    border: 1px solid var(--border-primary);
     border-radius: 8px;
     width: 90%;
     max-width: 700px;
     max-height: 90vh;
     display: flex;
     flex-direction: column;
-    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
+    box-shadow: var(--shadow-lg);
     animation: slideUp 0.3s ease-out;
 }
 
@@ -763,14 +763,14 @@
     justify-content: space-between;
     align-items: center;
     padding: 16px 20px;
-    border-bottom: 1px solid var(--vscode-panel-border, var(--border-primary));
+    border-bottom: 1px solid var(--border-primary);
 }
 
 .dialog-header h3 {
     margin: 0;
     font-size: 16px;
     font-weight: 600;
-    color: var(--vscode-foreground, var(--text-primary));
+    color: var(--text-primary);
 }
 
 .header-actions {
@@ -781,24 +781,18 @@
 
 .mode-btn {
     padding: 6px 12px;
-    border: 1px solid var(--vscode-panel-border, var(--border-primary));
+    border: 1px solid var(--border-primary);
     border-radius: 4px;
-    background: var(--vscode-input-background, var(--bg-secondary));
-    color: var(--vscode-foreground, var(--text-primary));
+    background: var(--bg-secondary);
+    color: var(--text-primary);
     font-size: 12px;
     cursor: default;
 }
 
 .mode-btn.active {
-    background: var(--vscode-button-secondaryBackground, #5a5d5e);
-    border-color: var(--vscode-button-secondaryBackground, #5a5d5e);
-    color: var(--vscode-button-secondaryForeground, #ffffff);
-}
-
-[data-theme="light"] .mode-btn.active {
     background: var(--accent-primary);
     border-color: var(--accent-primary);
-    color: #ffffff;
+    color: var(--text-white);
 }
 
 .close-btn {
@@ -811,13 +805,14 @@
     border: none;
     border-radius: 4px;
     background: transparent;
-    color: var(--vscode-foreground, var(--text-primary));
+    color: var(--text-secondary);
     cursor: pointer;
     transition: background-color 0.2s;
 }
 
 .close-btn:hover {
-    background: var(--vscode-toolbar-hoverBackground, rgba(255, 255, 255, 0.1));
+    background: var(--bg-hover);
+    color: var(--text-primary);
 }
 
 /* 弹窗内容区 */
@@ -830,16 +825,16 @@
 .dialog-desc {
     margin: 0 0 16px 0;
     font-size: 13px;
-    color: var(--vscode-descriptionForeground, var(--text-secondary));
+    color: var(--text-secondary);
     line-height: 1.5;
 }
 
 /* JSON 编辑器 */
 .json-editor {
     display: flex;
-    border: 1px solid var(--vscode-input-border, var(--border-secondary));
+    border: 1px solid var(--border-secondary);
     border-radius: 6px;
-    background: var(--vscode-input-background, var(--bg-secondary));
+    background: var(--bg-secondary);
     overflow: hidden;
     min-height: 300px;
     max-height: 400px;
@@ -848,7 +843,7 @@
 .line-numbers {
     padding: 12px 8px;
     background: rgba(128, 128, 128, 0.1);
-    border-right: 1px solid var(--vscode-panel-border, var(--border-primary));
+    border-right: 1px solid var(--border-primary);
     user-select: none;
     overflow-y: hidden;
 }
@@ -857,7 +852,7 @@
     font-family: var(--idea-editor-font-family, monospace);
     font-size: 12px;
     line-height: 1.6;
-    color: var(--vscode-editorLineNumber-foreground, var(--text-tertiary));
+    color: var(--text-tertiary);
     text-align: right;
     min-width: 24px;
     padding-right: 4px;
@@ -868,7 +863,7 @@
     padding: 12px;
     border: none;
     background: transparent;
-    color: var(--vscode-input-foreground, var(--text-primary));
+    color: var(--text-primary);
     font-family: var(--idea-editor-font-family, monospace);
     font-size: 12px;
     line-height: 1.6;
@@ -881,7 +876,7 @@
 }
 
 .json-textarea::placeholder {
-    color: var(--vscode-input-placeholderForeground, var(--text-placeholder));
+    color: var(--text-placeholder);
 }
 
 /* 错误信息 */
@@ -892,8 +887,9 @@
     margin-top: 12px;
     padding: 8px 12px;
     border-radius: 4px;
-    background: var(--vscode-inputValidation-errorBackground, rgba(229, 62, 62, 0.15));
-    color: var(--vscode-inputValidation-errorForeground, #f56565);
+    background: var(--color-notice-error-bg);
+    border: 1px solid var(--color-notice-error-border);
+    color: var(--color-error);
     font-size: 12px;
 }
 
@@ -902,20 +898,30 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 16px;
     padding: 16px 20px;
-    border-top: 1px solid var(--vscode-panel-border, var(--border-primary));
+    border-top: 1px solid var(--border-primary);
 }
 
 .footer-hint {
     display: flex;
     align-items: center;
+    min-width: 0;
+    gap: 6px;
     font-size: 12px;
-    color: var(--vscode-descriptionForeground, var(--text-secondary));
-    .flex-gap-horizontal(6px);
+    line-height: 1.4;
+    color: var(--text-secondary);
+}
+
+.footer-hint .codicon {
+    flex-shrink: 0;
+    font-size: 14px;
 }
 
 .footer-actions {
     display: flex;
+    flex-shrink: 0;
+    align-items: center;
     .flex-gap-horizontal(8px);
 }
 
@@ -924,6 +930,8 @@
     border: none;
     border-radius: 4px;
     font-size: 13px;
+    white-space: nowrap;
+    flex-shrink: 0;
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -932,12 +940,12 @@
 }
 
 .btn-primary {
-    background: var(--vscode-button-background, #0e639c);
-    color: var(--vscode-button-foreground, #ffffff);
+    background: var(--accent-primary);
+    color: var(--text-white);
 }
 
 .btn-primary:hover:not(:disabled) {
-    background: var(--vscode-button-hoverBackground, #1177bb);
+    background: var(--accent-primary-hover);
 }
 
 .btn-primary:disabled {
@@ -946,13 +954,13 @@
 }
 
 .btn-secondary {
-    background: transparent;
-    color: var(--vscode-foreground, var(--text-primary));
-    border: 1px solid var(--vscode-button-border, var(--border-primary));
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    border: 1px solid var(--border-primary);
 }
 
 .btn-secondary:hover {
-    background: var(--vscode-list-hoverBackground, rgba(255, 255, 255, 0.1));
+    background: var(--bg-hover);
 }
 
 /* 供应商弹窗样式 */
@@ -992,17 +1000,17 @@
     display: flex;
     align-items: center;
     padding: 12px 14px;
-    border: 1px solid var(--vscode-panel-border, var(--border-primary));
+    border: 1px solid var(--border-primary);
     border-radius: 8px;
-    background: var(--vscode-sideBar-background, var(--bg-secondary));
+    background: var(--bg-secondary);
     cursor: pointer;
     transition: all 0.15s ease;
     .flex-gap-horizontal(12px);
 }
 
 .preset-item:hover {
-    background: var(--vscode-list-hoverBackground, rgba(255, 255, 255, 0.1));
-    border-color: var(--vscode-focusBorder, #007acc);
+    background: var(--bg-hover);
+    border-color: var(--accent-primary);
 }
 
 .preset-item:hover .add-icon.codicon {
@@ -1031,13 +1039,13 @@
     margin: 0 0 4px 0;
     font-size: 14px;
     font-weight: 500;
-    color: var(--vscode-foreground, var(--text-primary));
+    color: var(--text-primary);
 }
 
 .preset-desc {
     margin: 0 0 8px 0;
     font-size: 12px;
-    color: var(--vscode-descriptionForeground, var(--text-secondary));
+    color: var(--text-secondary);
     line-height: 1.4;
 }
 
@@ -1080,13 +1088,13 @@
     font-size: 10px;
     padding: 2px 6px;
     border-radius: 4px;
-    background: var(--vscode-badge-background, #4d4d4d);
-    color: var(--vscode-badge-foreground, #ffffff);
+    background: var(--bg-tertiary);
+    color: var(--text-secondary);
 }
 
 .add-icon.codicon {
     font-size: 18px;
-    color: var(--vscode-descriptionForeground, var(--text-secondary));
+    color: var(--text-secondary);
     opacity: 0;
     transition: opacity 0.15s ease;
     flex-shrink: 0;
@@ -1108,23 +1116,23 @@
 
 .confirm-icon.codicon {
     font-size: 48px;
-    color: var(--vscode-notificationsWarningIcon-foreground, #f59e0b);
+    color: var(--color-warning);
 }
 
 .confirm-message {
     margin: 0;
     font-size: 14px;
-    color: var(--vscode-foreground, var(--text-primary));
+    color: var(--text-primary);
     line-height: 1.6;
 }
 
 .btn-danger {
-    background: var(--vscode-inputValidation-errorBackground, #d32f2f);
-    color: var(--vscode-button-foreground, #ffffff);
+    background: var(--color-danger);
+    color: var(--text-white);
 }
 
 .btn-danger:hover:not(:disabled) {
-    background: #b71c1c;
+    opacity: 0.9;
 }
 
 /* 帮助弹窗样式 */
@@ -1145,13 +1153,13 @@
     margin: 0 0 12px 0;
     font-size: 14px;
     font-weight: 600;
-    color: var(--vscode-foreground, var(--text-primary));
+    color: var(--text-primary);
 }
 
 .help-section p {
     margin: 0 0 8px 0;
     font-size: 13px;
-    color: var(--vscode-descriptionForeground, var(--text-secondary));
+    color: var(--text-secondary);
     line-height: 1.6;
 }
 
@@ -1164,36 +1172,36 @@
 .help-section li {
     margin: 6px 0;
     font-size: 13px;
-    color: var(--vscode-descriptionForeground, var(--text-secondary));
+    color: var(--text-secondary);
     line-height: 1.6;
 }
 
 .help-section li strong {
-    color: var(--vscode-foreground, var(--text-primary));
+    color: var(--text-primary);
 }
 
 .inline-code {
     display: inline-block;
     margin-left: 8px;
     padding: 2px 6px;
-    background: var(--vscode-textCodeBlock-background, rgba(255, 255, 255, 0.1));
+    background: var(--color-code-inline-bg);
     border-radius: 3px;
     font-family: var(--idea-editor-font-family, monospace);
     font-size: 11px;
-    color: var(--vscode-textPreformat-foreground, var(--text-primary));
+    color: var(--text-primary);
 }
 
 .help-link {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    color: var(--vscode-textLink-foreground, #4a90e2);
+    color: var(--color-link);
     text-decoration: none;
     transition: color 0.2s;
 }
 
 .help-link:hover {
-    color: var(--vscode-textLink-activeForeground, #6bb6ff);
+    color: var(--accent-primary-hover);
     text-decoration: underline;
 }
 
@@ -1489,22 +1497,6 @@
 }
 
 /* 日志区域滚动条样式 */
-.logs-content::-webkit-scrollbar {
-    width: 8px;
-}
-
-.logs-content::-webkit-scrollbar-track {
-    background: var(--bg-secondary);
-}
-
-.logs-content::-webkit-scrollbar-thumb {
-    background: var(--border-secondary);
-    border-radius: 4px;
-}
-
-.logs-content::-webkit-scrollbar-thumb:hover {
-    background: var(--border-primary);
-}
 
 /* 响应式适配 - 日志区域 */
 @media (max-width: 480px) {
@@ -2084,26 +2076,6 @@
 }
 
 /* 侧边栏滚动条样式 */
-.sidebar-content::-webkit-scrollbar,
-.content-panel-body::-webkit-scrollbar {
-    width: 8px;
-}
-
-.sidebar-content::-webkit-scrollbar-track,
-.content-panel-body::-webkit-scrollbar-track {
-    background: var(--bg-secondary);
-}
-
-.sidebar-content::-webkit-scrollbar-thumb,
-.content-panel-body::-webkit-scrollbar-thumb {
-    background: var(--border-secondary);
-    border-radius: 4px;
-}
-
-.sidebar-content::-webkit-scrollbar-thumb:hover,
-.content-panel-body::-webkit-scrollbar-thumb:hover {
-    background: var(--border-primary);
-}
 
 /* 响应式适配 - 侧边栏布局 */
 @media (max-width: 768px) {
@@ -2450,6 +2422,12 @@
     margin: 0;
     color: var(--text-primary);
     font-size: 16px;
+}
+
+.marketplace-details-title-row h4 {
+    min-width: 0;
+    flex: 1;
+    overflow-wrap: anywhere;
 }
 
 .marketplace-details-name {

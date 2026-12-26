@@ -1,3 +1,4 @@
+import { CodiconSvg } from '../CodiconSvg';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { FileChangeSummary } from '../../types';
@@ -22,7 +23,7 @@ const UndoConfirmDialog = memo(({ fileChange, onConfirm, onCancel }: UndoConfirm
     <div className="undo-confirm-overlay" onClick={onCancel}>
       <div className="undo-confirm-dialog" onClick={(e) => e.stopPropagation()}>
         <div className="undo-confirm-header">
-          <span className="codicon codicon-discard" />
+          <CodiconSvg name="discard" className="codicon codicon-discard" />
           <h3>{t('statusPanel.undoConfirmTitle')}</h3>
         </div>
         <div className="undo-confirm-body">

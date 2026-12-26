@@ -209,7 +209,7 @@ export const ScrollControl = memo(({ containerRef, inputAreaRef }: ScrollControl
       style={buttonStyle}
       onClick={handleClick}
       aria-label={direction === 'up' ? t('chat.backToTop') : t('chat.backToBottom')}
-      title={direction === 'up' ? t('chat.backToTop') : t('chat.backToBottom')}
+      data-tooltip={direction === 'up' ? t('chat.backToTop') : t('chat.backToBottom')}
     >
       <svg
         width="24"

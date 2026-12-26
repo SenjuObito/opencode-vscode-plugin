@@ -1,3 +1,4 @@
+import { CodiconSvg } from '../CodiconSvg';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -85,7 +86,7 @@ const RevertPlaceholderBar = ({
   return (
     <div className="revert-placeholder-bar" data-testid="revert-placeholder-bar">
       <div className="revert-placeholder-row">
-        <span className="codicon codicon-history revert-placeholder-icon" />
+        <CodiconSvg name="history" className="codicon codicon-history revert-placeholder-icon" />
         <span className="revert-placeholder-text">
           {count > 0
             ? activeT('chat.revertPlaceholderCount', { count })
@@ -103,9 +104,9 @@ const RevertPlaceholderBar = ({
           type="button"
           className="revert-placeholder-btn revert-restore-btn"
           onClick={onRestore}
-          title={activeT('chat.redoTooltip')}
+          data-tooltip={activeT('chat.redoTooltip')}
         >
-          <span className="codicon codicon-redo" />
+          <CodiconSvg name="redo" className="codicon codicon-redo" />
           {activeT('chat.revertRestore')}
         </button>
       </div>

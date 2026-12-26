@@ -46,7 +46,7 @@ export function ServerToolsPanel({
                   e.stopPropagation();
                   onLoadTools(false);
                 }}
-                title={t('mcp.loadTools')}
+                data-tooltip={t('mcp.loadTools')}
               >
                 <span className="codicon codicon-refresh"></span>
               </button>
@@ -58,7 +58,7 @@ export function ServerToolsPanel({
                   e.stopPropagation();
                   onLoadTools(true);
                 }}
-                title={t('mcp.logs.forceRefreshTools')}
+                data-tooltip={t('mcp.logs.forceRefreshTools')}
               >
                 <span className="codicon codicon-sync"></span>
               </button>
@@ -104,7 +104,7 @@ export function ServerToolsPanel({
                   <div
                     key={index}
                     className="sidebar-tool-item"
-                    title={tool.description || tool.name}
+                    data-tooltip={tool.description || tool.name}
                     onMouseEnter={(e) => {
                       const rect = e.currentTarget.getBoundingClientRect();
                       onToolHover(tool, {

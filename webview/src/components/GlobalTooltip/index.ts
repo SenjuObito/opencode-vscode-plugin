@@ -1,0 +1,1 @@
+export { GlobalTooltip } from './GlobalTooltip';

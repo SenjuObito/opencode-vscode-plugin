@@ -1,0 +1,17 @@
+.cc-global-floating-scrollbar-track {
+  position: fixed;
+  z-index: 10050;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+
+.cc-global-floating-scrollbar-track.is-visible {
+  opacity: 1;
+}
+
+.cc-global-floating-scrollbar-thumb {
+  position: absolute;
+  border-radius: 999px;
+  background: var(--scrollbar-thumb);
+}

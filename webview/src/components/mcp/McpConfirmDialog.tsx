@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 const FOOTER_ACTIONS_STYLE: React.CSSProperties = { marginLeft: 'auto' };
 
 interface McpConfirmDialogProps {
@@ -15,11 +17,14 @@ interface McpConfirmDialogProps {
 export function McpConfirmDialog({
   title,
   message,
-  confirmText = '确定',
-  cancelText = '取消',
+  confirmText,
+  cancelText,
   onConfirm,
   onCancel,
 }: McpConfirmDialogProps) {
+  const { t } = useTranslation();
+  const resolvedConfirmText = confirmText ?? t('common.confirm');
+  const resolvedCancelText = cancelText ?? t('common.cancel');
   // Close on overlay click
   const handleOverlayClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (e.target === e.currentTarget) {
@@ -47,10 +52,10 @@ export function McpConfirmDialog({
         <div className="dialog-footer">
           <div className="footer-actions" style={FOOTER_ACTIONS_STYLE}>
             <button className="btn btn-secondary" onClick={onCancel}>
-              {cancelText}
+              {resolvedCancelText}
             </button>
             <button className="btn btn-danger" onClick={onConfirm}>
-              {confirmText}
+              {resolvedConfirmText}
             </button>
           </div>
         </div>

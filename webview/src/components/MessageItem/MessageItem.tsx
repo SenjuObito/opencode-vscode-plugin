@@ -67,8 +67,13 @@ type GroupedBlock =
   | { type: 'search_group'; blocks: ClaudeContentBlock[]; startIndex: number }
   | { type: 'agent_group'; agentBlock: ClaudeContentBlock; followingBlocks: ClaudeContentBlock[]; startIndex: number };
 
-/** Shared copy icon (codicon font) used by both user and assistant message copy buttons */
-const CopyIcon = () => <span className="codicon codicon-copy" />;
+/** Shared copy icon (linear SVG) used by both user and assistant message copy buttons */
+const CopyIcon = () => (
+  <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="9" y="9" width="13" height="13" rx="2" />
+    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+  </svg>
+);
 
 interface CopyButtonProps {
   className?: string;
@@ -90,7 +95,7 @@ const CopyButton = memo(function CopyButton({
       type="button"
       className={`message-copy-btn${className ? ` ${className}` : ''} ${isCopied ? 'copied' : ''}`}
       onClick={onClick}
-      title={copyLabel}
+      data-tooltip={copyLabel}
       aria-label={copyLabel}
     >
       <span className="copy-icon">
@@ -101,8 +106,13 @@ const CopyButton = memo(function CopyButton({
   );
 });
 
-/** Quote icon (codicon font) used by the message quote button */
-const QuoteIcon = () => <span className="codicon codicon-quote" />;
+/** Quote icon (linear SVG) used by the message quote button */
+const QuoteIcon = () => (
+  <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z" />
+    <path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z" />
+  </svg>
+);
 
 interface QuoteButtonProps {
   className?: string;
@@ -124,7 +134,7 @@ const QuoteButton = memo(function QuoteButton({
       type="button"
       className={`message-copy-btn message-quote-btn${className ? ` ${className}` : ''} ${isQuoted ? 'copied' : ''}`}
       onClick={onClick}
-      title={quoteLabel}
+      data-tooltip={quoteLabel}
       aria-label={quoteLabel}
     >
       <span className="copy-icon">
@@ -164,7 +174,7 @@ const IconActionButton = memo(function IconActionButton({
       className={`message-copy-btn${className ? ` ${className}` : ''}`}
       onClick={onClick}
       disabled={disabled}
-      title={label}
+      data-tooltip={label}
       aria-label={label}
     >
       <span className="copy-icon">
@@ -476,22 +486,11 @@ export const MessageItem = memo(function MessageItem({
 
   // Manage thinking expansion state locally to avoid prop drilling and unnecessary re-renders
   const [expandedThinking, setExpandedThinking] = useState<Record<number, boolean>>({});
-  // Track which thinking blocks were manually expanded by the user
-  const [manuallyExpandedThinking, setManuallyExpandedThinking] = useState<Record<number, boolean>>({});
-
   const toggleThinking = useCallback((blockIndex: number) => {
-    setExpandedThinking((prev) => {
-      const newExpanded = !prev[blockIndex];
-      // Mark this block as manually toggled by the user
-      setManuallyExpandedThinking((manualPrev) => ({
-        ...manualPrev,
-        [blockIndex]: newExpanded,
-      }));
-      return {
-        ...prev,
-        [blockIndex]: newExpanded,
-      };
-    });
+    setExpandedThinking((prev) => ({
+      ...prev,
+      [blockIndex]: !prev[blockIndex],
+    }));
   }, []);
 
   const isThinkingExpanded = useCallback(
@@ -597,40 +596,7 @@ export const MessageItem = memo(function MessageItem({
     return () => window.clearTimeout(timer);
   }, [isEmptyStreamingPlaceholder]);
 
-  // Ref to track the last auto-expanded thinking block index to avoid overriding user interaction
-  const lastAutoExpandedIndexRef = useRef<number>(-1);
-
-  // Auto-expand the latest thinking block during streaming
-  useEffect(() => {
-    if (!isMessageStreaming) return;
-
-    const thinkingIndices = renderedBlocks
-      .map((block, index) => (block.type === 'thinking' ? index : -1))
-      .filter((index) => index !== -1);
-
-    if (thinkingIndices.length === 0) return;
-
-    const lastThinkingIndex = thinkingIndices[thinkingIndices.length - 1];
-
-    if (lastThinkingIndex !== lastAutoExpandedIndexRef.current) {
-      setExpandedThinking((prev) => {
-        const newState = { ...prev };
-        // Only collapse thinking blocks that were NOT manually expanded by the user
-        thinkingIndices.forEach((idx) => {
-          // Preserve manually expanded state
-          if (!manuallyExpandedThinking[idx]) {
-            newState[idx] = false;
-          }
-        });
-        // Auto-expand the latest one (unless user manually collapsed it)
-        if (!manuallyExpandedThinking[lastThinkingIndex] || prev[lastThinkingIndex] === undefined) {
-          newState[lastThinkingIndex] = true;
-        }
-        return newState;
-      });
-      lastAutoExpandedIndexRef.current = lastThinkingIndex;
-    }
-  }, [renderedBlocks, isMessageStreaming, manuallyExpandedThinking]);
+  // Thinking blocks stay collapsed by default; users can click any block to expand.
 
   const groupedBlocks = useMemo(() => groupBlocks(renderedBlocks), [renderedBlocks]);
 
@@ -859,28 +825,6 @@ export const MessageItem = memo(function MessageItem({
       ref={anchorRefCallback}
       data-message-anchor-id={message.type === 'user' ? messageKey : undefined}
     >
-      {/* Copy and quote buttons for assistant messages only */}
-      {message.type === 'assistant' && !isMessageStreaming && hasCopyableText && (
-        <div className="message-header-row">
-          <div className="message-header-actions">
-            <QuoteButton
-              isQuoted={quotedMessageIndex === messageIndex}
-              onClick={handleQuoteMessage}
-              quoteLabel={t('markdown.quoteMessage', 'Quote message')}
-              quoteSuccessText={t('markdown.quoteSuccess', 'Quoted!')}
-              className="message-copy-btn-inline"
-            />
-            <CopyButton
-              isCopied={copiedMessageIndex === messageIndex}
-              onClick={handleCopyMessage}
-              copyLabel={t('markdown.copyMessage')}
-              copySuccessText={t('markdown.copySuccess')}
-              className="message-copy-btn-inline"
-            />
-          </div>
-        </div>
-      )}
-
       {/* Role label for non-user/assistant messages — hidden for notification types */}
       {message.type !== 'assistant' && message.type !== 'user'
         && message.type !== 'notification' && message.type !== 'task_notification'
@@ -928,7 +872,13 @@ export const MessageItem = memo(function MessageItem({
                 onClick={() => { if (!forkDisabled) onFork(message); }}
                 disabled={forkDisabled}
               >
-                <span className="codicon codicon-git-branch" />
+                <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="18" r="3" />
+                  <circle cx="6" cy="6" r="3" />
+                  <circle cx="18" cy="6" r="3" />
+                  <path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9" />
+                  <path d="M12 12v3" />
+                </svg>
               </IconActionButton>
             )}
             {isLatestUserMessage && onUndo && (
@@ -937,86 +887,129 @@ export const MessageItem = memo(function MessageItem({
                 label={t('chat.undoTooltip')}
                 onClick={() => onUndo(message)}
               >
-                <span className="codicon codicon-discard" />
+                <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M3 7v6h6" />
+                  <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" />
+                </svg>
               </IconActionButton>
             )}
           </div>
         </div>
       )}
 
-      {/* Duration and token display after last assistant message */}
-      {message.type === 'assistant' && !isAssistantStreamingForFooter
-        && !isAssistantTurnActiveForFooter && (() => {
-        // 中间纯工具调用步骤（非终态回复）不展示回合终态耗时
-        const contentBlocks = getContentBlocks(message);
-        const hasText = contentBlocks.some((b) => b.type === 'text' && typeof b.text === 'string' && b.text.trim().length > 0);
-        const hasTool = contentBlocks.some((b) => b.type === 'tool_use');
-        if (hasTool && !hasText && !isLast) {
-          return null;
+      {/* Duration, token usage, and hover-revealed copy/quote actions below assistant message */}
+      {message.type === 'assistant' && (() => {
+        const showActions = !isMessageStreaming && hasCopyableText;
+        let showMeta = false;
+        let durationMs: number | null = null;
+        let tokenInfo: TokenUsageInfo | null = null;
+        let cacheHitLabel = '';
+        let reasoningLabel = '';
+        let tokenDetailTitle = '';
+        let durationLabel = '';
+
+        if (!isAssistantStreamingForFooter && !isAssistantTurnActiveForFooter) {
+          // 中间纯工具调用步骤（非终态回复）不展示回合终态耗时
+          const contentBlocks = getContentBlocks(message);
+          const hasText = contentBlocks.some((b) => b.type === 'text' && typeof b.text === 'string' && b.text.trim().length > 0);
+          const hasTool = contentBlocks.some((b) => b.type === 'tool_use');
+          if (!(hasTool && !hasText && !isLast)) {
+            const rawObj = (message.raw && typeof message.raw === 'object' ? message.raw : {}) as Record<string, unknown>;
+            durationMs = typeof message.durationMs === 'number'
+              ? message.durationMs
+              : (typeof rawObj.durationMs === 'number' && Number.isFinite(rawObj.durationMs) && rawObj.durationMs >= 0
+                ? rawObj.durationMs
+                : null);
+            const hasDuration = durationMs !== null;
+            tokenInfo = extractTokenUsage(message.raw);
+            if (hasDuration || (detailedOutputEnabled && tokenInfo)) {
+              showMeta = true;
+              const cacheHitRatio = tokenInfo ? formatCacheHitRatio(tokenInfo) : null;
+              cacheHitLabel = cacheHitRatio
+                ? t('chat.cacheHitsWithRatio', {
+                  tokens: formatTokenCount(tokenInfo!.cacheReadTokens),
+                  ratio: cacheHitRatio,
+                })
+                : '';
+              reasoningLabel = tokenInfo && tokenInfo.reasoningTokens > 0
+                ? t('chat.reasoningTokensSuffix', { tokens: formatTokenCount(tokenInfo.reasoningTokens) })
+                : '';
+              tokenDetailTitle = tokenInfo
+                ? t('chat.tokenUsageDetail', {
+                  input: formatTokenCount(tokenInfo.nonCacheInputTokens),
+                  cacheWrite: formatTokenCount(tokenInfo.cacheCreationTokens),
+                  cacheRead: formatTokenCount(tokenInfo.cacheReadTokens),
+                  output: formatTokenCount(tokenInfo.outputTokens),
+                })
+                : '';
+              durationLabel = durationMs !== null
+                ? `${t('chat.totalDuration')} ${formatDurationMs(durationMs)}`
+                : '';
+            }
+          }
         }
 
-        const rawObj = (message.raw && typeof message.raw === 'object' ? message.raw : {}) as Record<string, unknown>;
-        const durationMs = typeof message.durationMs === 'number'
-          ? message.durationMs
-          : (typeof rawObj.durationMs === 'number' && Number.isFinite(rawObj.durationMs) && rawObj.durationMs >= 0
-            ? rawObj.durationMs
-            : null);
-        const hasDuration = durationMs !== null;
-        const tokenInfo = extractTokenUsage(message.raw);
-        if (!hasDuration && (!detailedOutputEnabled || !tokenInfo)) return null;
-
-        const cacheHitRatio = tokenInfo ? formatCacheHitRatio(tokenInfo) : null;
-        const cacheHitLabel = cacheHitRatio
-          ? t('chat.cacheHitsWithRatio', {
-            tokens: formatTokenCount(tokenInfo!.cacheReadTokens),
-            ratio: cacheHitRatio,
-          })
-          : '';
-
-        const reasoningLabel = tokenInfo && tokenInfo.reasoningTokens > 0
-          ? `（思考 ${formatTokenCount(tokenInfo.reasoningTokens)}）`
-          : '';
-
-        const tokenDetailTitle = tokenInfo
-          ? t('chat.tokenUsageDetail', {
-            input: formatTokenCount(tokenInfo.nonCacheInputTokens),
-            cacheWrite: formatTokenCount(tokenInfo.cacheCreationTokens),
-            cacheRead: formatTokenCount(tokenInfo.cacheReadTokens),
-            output: formatTokenCount(tokenInfo.outputTokens),
-          })
-          : '';
+        if (!showMeta && !showActions) return null;
 
         return (
-          <div className="message-duration">
-            <span className="message-duration-inner">
-              {durationMs !== null && (
-                <>
-                  <span className="message-duration-flag codicon codicon-clock"></span>
-                  <span className="message-duration-cost">{t('chat.totalDuration')}</span>
-                  <span className="message-duration-value">{formatDurationMs(durationMs)}</span>
-                </>
-              )}
-              {detailedOutputEnabled && tokenInfo && (
-                <>
-                  {hasDuration && <span className="message-duration-separator">·</span>}
-                  <span
-                    className="message-duration-tokens"
-                    title={tokenDetailTitle}
-                  >
-                    {t('chat.tokenUsage', {
-                      input: `${formatTokenCount(tokenInfo.inputTokens)}${cacheHitLabel}`,
-                      output: `${formatTokenCount(tokenInfo.outputTokens)}${reasoningLabel}`,
-                    })}
-                  </span>
-                  {tokenInfo.costUsd !== undefined && (
+          <div className="message-assistant-footer">
+            {showMeta && (
+              <div className="message-duration">
+                <span className="message-duration-inner">
+                  {durationMs !== null && (
+                    <span
+                      className="message-duration-time"
+                      data-tooltip={durationLabel}
+                      aria-label={durationLabel}
+                    >
+                      <svg className="message-duration-flag" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9" />
+                        <polyline points="12 7 12 12 15 14" />
+                      </svg>
+                      <span className="message-duration-value">{formatDurationMs(durationMs)}</span>
+                    </span>
+                  )}
+                  {detailedOutputEnabled && tokenInfo && (
                     <>
-                      <span className="message-duration-separator">·</span>
-                      <span className="message-duration-tokens">{formatUsdCost(tokenInfo.costUsd)}</span>
+                      {durationMs !== null && <span className="message-duration-separator">·</span>}
+                      <span
+                        className="message-duration-tokens"
+                        data-tooltip={tokenDetailTitle}
+                      >
+                        {t('chat.tokenUsage', {
+                          input: `${formatTokenCount(tokenInfo.inputTokens)}${cacheHitLabel}`,
+                          output: `${formatTokenCount(tokenInfo.outputTokens)}${reasoningLabel}`,
+                        })}
+                      </span>
+                      {tokenInfo.costUsd !== undefined && (
+                        <>
+                          <span className="message-duration-separator">·</span>
+                          <span className="message-duration-tokens">{formatUsdCost(tokenInfo.costUsd)}</span>
+                        </>
+                      )}
                     </>
                   )}
-                </>
-              )}
-            </span>
+                </span>
+              </div>
+            )}
+            {showActions && (
+              <div className="message-assistant-actions">
+                <CopyButton
+                  className="message-copy-btn-inline"
+                  isCopied={copiedMessageIndex === messageIndex}
+                  onClick={handleCopyMessage}
+                  copyLabel={t('markdown.copyMessage')}
+                  copySuccessText={t('markdown.copySuccess')}
+                />
+                <QuoteButton
+                  className="message-copy-btn-inline"
+                  isQuoted={quotedMessageIndex === messageIndex}
+                  onClick={handleQuoteMessage}
+                  quoteLabel={t('markdown.quoteMessage', 'Quote message')}
+                  quoteSuccessText={t('markdown.quoteSuccess', 'Quoted!')}
+                />
+              </div>
+            )}
           </div>
         );
       })()}

@@ -1,3 +1,4 @@
+import { CustomSelect } from '../CustomSelect';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { McpInstallOption, McpMarketplaceEntry, McpMarketplaceSearchResponse, McpMarketplaceSource, McpServer, McpServerSpec } from '../../types/mcp';
@@ -195,17 +196,16 @@ export function McpMarketplaceDialog({ existingIds = [], onClose, onSelect }: Mc
                 onChange={event => setQuery(event.target.value)}
               />
             </div>
-            <select
+            <CustomSelect
               className="marketplace-source-select"
               value={selectedSourceId}
-              onChange={event => setSelectedSourceId(event.target.value)}
-            >
-              <option value={ALL_SOURCES_ID}>{t('mcp.market.allSources')}</option>
-              {sources.map(source => (
-                <option key={source.id} value={source.id}>{source.name}</option>
-              ))}
-            </select>
-            <button className="icon-btn" onClick={() => loadEntries(true)} title={t('mcp.market.refresh')}>
+              options={[
+                { value: ALL_SOURCES_ID, label: t('mcp.market.allSources') },
+                ...sources.map((source) => ({ value: source.id, label: source.name })),
+              ]}
+              onChange={setSelectedSourceId}
+            />
+            <button className="icon-btn" onClick={() => loadEntries(true)} data-tooltip={t('mcp.market.refresh')}>
               <span className={`codicon codicon-sync ${loading ? 'spinning' : ''}`}></span>
             </button>
           </div>
@@ -258,7 +258,7 @@ export function McpMarketplaceDialog({ existingIds = [], onClose, onSelect }: Mc
         <div className="dialog-footer marketplace-footer">
           <div className="footer-hint">
             <span className="codicon codicon-shield"></span>
-            {t('mcp.market.footerHint')}
+            <span>{t('mcp.market.footerHint')}</span>
           </div>
           <div className="footer-actions">
             <button className="btn btn-secondary" onClick={onClose}>{t('mcp.cancel')}</button>
@@ -343,15 +343,12 @@ function MarketplaceDetails({ entry, selectedOptionIndex, onSelectedOptionIndexC
       {entry.installOptions.length > 0 ? (
         <>
           <label className="marketplace-option-label">{t('mcp.market.installOption')}</label>
-          <select
+          <CustomSelect
             className="marketplace-install-select"
             value={selectedOptionIndex}
-            onChange={event => onSelectedOptionIndexChange(Number(event.target.value))}
-          >
-            {entry.installOptions.map((option, index) => (
-              <option key={`${option.label}-${index}`} value={index}>{option.label}</option>
-            ))}
-          </select>
+            options={entry.installOptions.map((option, index) => ({ value: index, label: option.label }))}
+            onChange={(val) => onSelectedOptionIndexChange(Number(val))}
+          />
           {selectedOption && <InstallPreview option={selectedOption} />}
         </>
       ) : (

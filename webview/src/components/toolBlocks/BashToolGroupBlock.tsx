@@ -1,4 +1,6 @@
+import { CodiconSvg } from '../CodiconSvg';
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
+import { ToolCardIcon } from './ToolCardIcon';
 import { useTranslation } from 'react-i18next';
 import type { ToolInput, ToolResultBlock } from '../../types';
 import { stripAnsi } from '../../utils/stripAnsi';
@@ -89,8 +91,8 @@ function truncateCommand(command: string, maxLength = 60): string {
 }
 
 const BashToolGroupBlock = ({ items, deniedToolIds }: BashToolGroupBlockProps) => {
-  // Default to expanded
-  const [expanded, setExpanded] = useState(true);
+  // Default to collapsed to keep chat timeline compact
+  const [expanded, setExpanded] = useState(false);
   // Track which item detail is expanded
   const [expandedItemIndex, setExpandedItemIndex] = useState<number | null>(null);
   const { t } = useTranslation();
@@ -149,7 +151,7 @@ const BashToolGroupBlock = ({ items, deniedToolIds }: BashToolGroupBlockProps) =
     if (errorCount > 0) {
       return (
         <span className="bash-group-progress error">
-          <span className="codicon codicon-warning" style={PROGRESS_ICON_STYLE} />
+          <CodiconSvg name="warning" className="codicon codicon-warning" style={PROGRESS_ICON_STYLE} />
           {errorCount} {t('tools.bashGroupFailed')}
         </span>
       );
@@ -157,7 +159,7 @@ const BashToolGroupBlock = ({ items, deniedToolIds }: BashToolGroupBlockProps) =
     if (completedCount === totalCount) {
       return (
         <span className="bash-group-progress completed">
-          <span className="codicon codicon-check" style={PROGRESS_ICON_STYLE} />
+          <CodiconSvg name="check" className="codicon codicon-check" style={PROGRESS_ICON_STYLE} />
           {t('tools.bashGroupAllCompleted')}
         </span>
       );
@@ -182,11 +184,27 @@ const BashToolGroupBlock = ({ items, deniedToolIds }: BashToolGroupBlockProps) =
     <div className="task-container bash-group-container">
       {/* Header - always visible */}
       <div
-        className="task-header bash-group-header"
+        className="task-header bash-group-header ai-row"
         onClick={() => setExpanded((prev) => !prev)}
         style={headerStyle}
       >
         <div className="task-title-section">
+          <span className="ai-row-icon-slot" aria-hidden="true">
+            <ToolCardIcon kind="bash" className="ai-row-icon" />
+            <svg
+              className={`ai-row-chev ${expanded ? 'is-open' : ''}`}
+              width="12.5"
+              height="12.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M9 18l6-6-6-6" />
+            </svg>
+          </span>
           <span className="tool-title-text">
             {t('tools.bashGroupBatchRun')} ({totalCount})
           </span>
@@ -236,10 +254,8 @@ const BashToolGroupBlock = ({ items, deniedToolIds }: BashToolGroupBlockProps) =
                       {item.output && (
                         <div className={`bash-output-block ${item.isError ? 'error' : 'normal'}`}>
                           {item.isError && (
-                            <span
-                              className="codicon codicon-error"
-                              style={ERROR_ICON_STYLE}
-                            />
+                            <CodiconSvg name="error" className="codicon codicon-error"
+                              style={ERROR_ICON_STYLE} />
                           )}
                           <span className="bash-output-text">{item.output}</span>
                         </div>

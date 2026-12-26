@@ -46,7 +46,6 @@ const SettingsSidebar = ({
               type="button"
               className={`${styles.sidebarItem} ${currentTab === item.key ? styles.active : ''}`}
               onClick={() => onTabChange(item.key)}
-              title={label}
               aria-label={label}
               data-tooltip={label}
             >
@@ -61,7 +60,7 @@ const SettingsSidebar = ({
       <div
         className={styles.sidebarToggle}
         onClick={onToggleCollapse}
-        title={isCollapsed ? t('settings.sidebar.expand') : t('settings.sidebar.collapse')}
+        data-tooltip={isCollapsed ? t('settings.sidebar.expand') : t('settings.sidebar.collapse')}
       >
         <span className={`codicon ${isCollapsed ? 'codicon-chevron-right' : 'codicon-chevron-left'}`} />
       </div>

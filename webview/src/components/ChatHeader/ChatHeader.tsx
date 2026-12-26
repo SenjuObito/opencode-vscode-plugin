@@ -1,3 +1,4 @@
+import { CodiconSvg } from '../CodiconSvg';
 import React from 'react';
 import type { TFunction } from 'i18next';
 import { BackIcon } from '../Icons';
@@ -88,15 +89,15 @@ export function ChatHeader({
                 ? t('chat.sessionRail.collapse', { defaultValue: 'Collapse session rail' })
                 : t('chat.sessionRail.expand', { defaultValue: 'Expand session rail' })}
             >
-              <span className="codicon codicon-layout-sidebar-left" />
+              <CodiconSvg name="layout-sidebar-left" className="codicon codicon-layout-sidebar-left" />
             </button>
             {activeTabBusy && (
               <span
                 className="session-rail-dot is-busy"
-                title={t('chat.sessionRail.running', { defaultValue: 'Running' })}
+                data-tooltip={t('chat.sessionRail.running', { defaultValue: 'Running' })}
               />
             )}
-            <span className="vertical-header-title-text" title={activeTabTitle}>{activeTabTitle}</span>
+            <span className="vertical-header-title-text" data-tooltip={activeTabTitle}>{activeTabTitle}</span>
           </div>
         ) : (
           <SessionTabBar
@@ -129,7 +130,7 @@ export function ChatHeader({
               data-tooltip={t('common.newSession', { defaultValue: 'New Chat' })}
               aria-label={t('common.newSession', { defaultValue: 'New Chat' })}
             >
-              <span className="codicon codicon-plus" />
+              <CodiconSvg name="plus" className="codicon codicon-plus" />
             </button>
 
             <span className="header-action-divider" aria-hidden="true" />
@@ -141,7 +142,7 @@ export function ChatHeader({
                 data-tooltip={t('chat.search.openTooltip', { defaultValue: 'Search in conversation' })}
                 aria-label={t('chat.search.openTooltip', { defaultValue: 'Search in conversation' })}
               >
-                <span className="codicon codicon-search" />
+                <CodiconSvg name="search" className="codicon codicon-search" />
               </button>
             )}
 
@@ -151,7 +152,7 @@ export function ChatHeader({
               data-tooltip={t('common.history', { defaultValue: 'History' })}
               aria-label={t('common.history', { defaultValue: 'History' })}
             >
-              <span className="codicon codicon-history" />
+              <CodiconSvg name="history" className="codicon codicon-history" />
             </button>
 
             <button
@@ -160,7 +161,7 @@ export function ChatHeader({
               data-tooltip={t('common.settings', { defaultValue: 'Settings' })}
               aria-label={t('common.settings', { defaultValue: 'Settings' })}
             >
-              <span className="codicon codicon-settings-gear" />
+              <CodiconSvg name="settings-gear" className="codicon codicon-settings-gear" />
             </button>
           </>
         )}

@@ -2,24 +2,24 @@
   position: fixed;
   z-index: 10000;
   min-width: 140px;
-  background: var(--vscode-menu-background, #252526);
-  border: 1px solid var(--vscode-menu-border, #454545);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-secondary);
   border-radius: 4px;
   padding: 4px 0;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-md);
 }
 
 .context-menu-item {
   padding: 4px 16px;
   font-size: 12px;
-  color: var(--vscode-menu-foreground, #ccc);
+  color: var(--text-primary);
   cursor: pointer;
   white-space: nowrap;
 }
 
 .context-menu-item:hover:not(.disabled) {
-  background: var(--vscode-menu-selectionBackground, #094771);
-  color: var(--vscode-menu-selectionForeground, #fff);
+  background: var(--accent-primary);
+  color: var(--text-white);
 }
 
 .context-menu-item.disabled {
@@ -30,5 +30,5 @@
 .context-menu-separator {
   height: 1px;
   margin: 4px 8px;
-  background: var(--vscode-menu-separatorBackground, #454545);
+  background: var(--border-primary);
 }

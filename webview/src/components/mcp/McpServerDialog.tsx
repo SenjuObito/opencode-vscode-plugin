@@ -287,7 +287,7 @@ export function McpServerDialog({ server, existingIds = [], onClose, onSave }: M
         <div className="dialog-footer">
           <div className="footer-hint">
             <span className="codicon codicon-info"></span>
-            {t('mcp.serverDialog.securityWarning')}
+            <span>{t('mcp.serverDialog.securityWarning')}</span>
           </div>
           <div className="footer-actions">
             <button className="btn btn-secondary" onClick={onClose}>{t('common.cancel')}</button>

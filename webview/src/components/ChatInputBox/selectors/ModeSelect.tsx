@@ -1,3 +1,4 @@
+import { CodiconSvg } from '../../CodiconSvg';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { requestAgents, selectPrimaryAgents, useAgents } from '../../../store/agentStore';
@@ -16,27 +17,7 @@ const DROPDOWN_STYLE: React.CSSProperties = {
 };
 const MODE_INFO_STYLE: React.CSSProperties = { display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, overflow: 'hidden' };
 const MODE_TEXT_STYLE: React.CSSProperties = { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
-/** 下拉顶部快捷键提示行（⇧+Tab 切换模式）。 */
-const MODE_SWITCH_HINT_STYLE: React.CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: '4px',
-  padding: '5px 10px',
-  fontSize: '11px',
-  opacity: 0.65,
-  borderBottom: '1px solid rgba(128, 128, 128, 0.25)',
-};
-const KEY_CAP_STYLE: React.CSSProperties = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  minWidth: '16px',
-  padding: '0 3px',
-  border: '1px solid rgba(128, 128, 128, 0.45)',
-  borderRadius: '3px',
-  fontSize: '10px',
-  lineHeight: '14px',
-};
+
 
 function getModeOptionStyle(disabled: boolean): React.CSSProperties {
   return {
@@ -62,7 +43,7 @@ interface ModeSelectProps {
 function ModeIcon({ id }: { id: string }) {
   if (id === 'plan') {
     return (
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
         <rect x="9" y="3" width="6" height="4" rx="1" />
         <path d="M9 12h6M9 16h4" />
@@ -71,14 +52,14 @@ function ModeIcon({ id }: { id: string }) {
   }
   if (id === 'ask') {
     return (
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <circle cx="12" cy="12" r="9" />
         <path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.8-2.5 2-2.5 3.5M12 16.5h.01" />
       </svg>
     );
   }
   return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
     </svg>
   );
@@ -230,7 +211,7 @@ export const ModeSelect = ({ value, onChange, provider: _provider }: ModeSelectP
               : ' mode-pill-custom'
         }${value === 'bypassPermissions' ? ' mode-auto-active' : ''}`}
         onClick={handleToggle}
-        title={currentMode.tooltip || `${t('chat.currentMode', { mode: currentMode.label })}`}
+        data-tooltip={currentMode.tooltip || `${t('chat.currentMode', { mode: currentMode.label })}`}
       >
         <span className="selector-icon-box">
           <ModeIcon id={currentMode.id} />
@@ -244,10 +225,10 @@ export const ModeSelect = ({ value, onChange, provider: _provider }: ModeSelectP
           className="selector-dropdown"
           style={{ ...DROPDOWN_STYLE, ...positionedStyle }}
         >
-          <div style={MODE_SWITCH_HINT_STYLE}>
-            <span style={KEY_CAP_STYLE}>⇧</span>
-            <span style={KEY_CAP_STYLE}>Tab</span>
-            <span>{t('modes.switchHint')}</span>
+          <div className="selector-shortcut-hint">
+            <kbd className="selector-shortcut-kbd">⇧</kbd>
+            <kbd className="selector-shortcut-kbd">Tab</kbd>
+            <span className="selector-shortcut-hint-text">{t('modes.switchHint')}</span>
           </div>
           {modeOptions.map((mode) => (
             <div
@@ -255,7 +236,7 @@ export const ModeSelect = ({ value, onChange, provider: _provider }: ModeSelectP
               data-testid={`mode-option-${mode.id}`}
               className={`selector-option ${mode.id === normalizedValue ? 'selected' : ''} ${mode.disabled ? 'disabled' : ''}`}
               onClick={() => handleSelect(mode.id, mode.disabled)}
-              title={mode.tooltip}
+              data-tooltip={mode.description || mode.tooltip}
               style={getModeOptionStyle(!!mode.disabled)}
             >
               <span className="selector-icon-box">
@@ -263,10 +244,9 @@ export const ModeSelect = ({ value, onChange, provider: _provider }: ModeSelectP
               </span>
               <div style={MODE_INFO_STYLE}>
                 <span style={MODE_TEXT_STYLE}>{mode.label}</span>
-                <span className="mode-description" style={MODE_TEXT_STYLE}>{mode.description}</span>
               </div>
               {mode.id === normalizedValue && (
-                <span className="codicon codicon-check check-mark" />
+                <CodiconSvg name="check" className="codicon codicon-check check-mark" />
               )}
             </div>
           ))}

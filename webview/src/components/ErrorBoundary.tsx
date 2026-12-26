@@ -1,3 +1,4 @@
+import { CodiconSvg } from './CodiconSvg';
 import React, { Component } from 'react';
 import type { ReactNode } from 'react';
 import i18n from '../i18n/config';
@@ -21,16 +22,16 @@ const ROOT_STYLE: React.CSSProperties = {
   justifyContent: 'center',
   minHeight: '100vh',
   padding: '20px',
-  backgroundColor: 'var(--vscode-editor-background, #1e1e1e)',
-  color: 'var(--vscode-editor-foreground, #cccccc)',
+  backgroundColor: 'var(--bg-primary)',
+  color: 'var(--text-primary)',
 };
 
 const CARD_STYLE: React.CSSProperties = {
   maxWidth: '700px',
   width: '100%',
   padding: '24px',
-  backgroundColor: 'var(--vscode-notifications-background, #252526)',
-  border: '1px solid var(--vscode-notifications-border, #454545)',
+  backgroundColor: 'var(--bg-secondary)',
+  border: '1px solid var(--border-primary)',
   borderRadius: '6px',
 };
 
@@ -42,7 +43,7 @@ const HEADER_STYLE: React.CSSProperties = {
 
 const HEADER_ICON_STYLE: React.CSSProperties = {
   fontSize: '24px',
-  color: 'var(--vscode-errorForeground, #f48771)',
+  color: 'var(--color-error)',
   marginRight: '12px',
 };
 
@@ -60,8 +61,8 @@ const DESCRIPTION_STYLE: React.CSSProperties = {
 const CAUSES_BOX_STYLE: React.CSSProperties = {
   padding: '12px',
   marginBottom: '16px',
-  backgroundColor: 'var(--vscode-inputValidation-warningBackground, #352a05)',
-  border: '1px solid var(--vscode-inputValidation-warningBorder, #be8c0088)',
+  backgroundColor: 'var(--color-notice-warning-bg)',
+  border: '1px solid var(--color-notice-warning-border)',
   borderRadius: '4px',
 };
 
@@ -79,8 +80,8 @@ const CAUSES_LIST_STYLE: React.CSSProperties = {
 const HINTS_BOX_STYLE: React.CSSProperties = {
   padding: '12px',
   marginBottom: '16px',
-  backgroundColor: 'var(--vscode-textBlockQuote-background, rgba(127, 127, 127, 0.12))',
-  borderLeft: '3px solid var(--vscode-focusBorder, #4ea1ff)',
+  backgroundColor: 'var(--color-notice-info-bg)',
+  borderLeft: '3px solid var(--accent-primary)',
   borderRadius: '4px',
 };
 
@@ -102,8 +103,8 @@ const DETAILS_STYLE: React.CSSProperties = {
 const SUMMARY_STYLE: React.CSSProperties = {
   cursor: 'pointer',
   padding: '8px 12px',
-  backgroundColor: 'var(--vscode-input-background, #3c3c3c)',
-  border: '1px solid var(--vscode-input-border, #3c3c3c)',
+  backgroundColor: 'var(--bg-tertiary)',
+  border: '1px solid var(--border-primary)',
   borderRadius: '4px',
   marginBottom: '8px',
   fontWeight: 500,
@@ -111,8 +112,8 @@ const SUMMARY_STYLE: React.CSSProperties = {
 
 const PRE_STYLE: React.CSSProperties = {
   padding: '12px',
-  backgroundColor: 'var(--vscode-textCodeBlock-background, #2d2d2d)',
-  border: '1px solid var(--vscode-input-border, #3c3c3c)',
+  backgroundColor: 'var(--color-code-block-bg)',
+  border: '1px solid var(--border-primary)',
   borderRadius: '4px',
   overflow: 'auto',
   fontSize: '11px',
@@ -130,8 +131,8 @@ const ACTION_BUTTONS_STYLE: React.CSSProperties = {
 
 const RELOAD_BUTTON_STYLE: React.CSSProperties = {
   padding: '8px 16px',
-  backgroundColor: 'var(--vscode-button-secondaryBackground, #3a3d41)',
-  color: 'var(--vscode-button-secondaryForeground, #cccccc)',
+  backgroundColor: 'var(--bg-tertiary)',
+  color: 'var(--text-primary)',
   border: 'none',
   borderRadius: '4px',
   cursor: 'pointer',
@@ -150,7 +151,7 @@ const HELP_TEXT_STYLE: React.CSSProperties = {
   marginTop: '16px',
   marginBottom: 0,
   fontSize: '12px',
-  color: 'var(--vscode-descriptionForeground, #8b8b8b)',
+  color: 'var(--text-tertiary)',
   lineHeight: '1.5',
 };
 
@@ -158,11 +159,11 @@ function getCopyButtonStyle(copied: boolean): React.CSSProperties {
   return {
     padding: '8px 16px',
     backgroundColor: copied
-      ? 'var(--vscode-button-secondaryBackground, #3a3d41)'
-      : 'var(--vscode-button-background, #0e639c)',
+      ? 'var(--bg-tertiary)'
+      : 'var(--accent-primary)',
     color: copied
-      ? 'var(--vscode-button-secondaryForeground, #cccccc)'
-      : 'var(--vscode-button-foreground, #ffffff)',
+      ? 'var(--text-primary)'
+      : 'var(--text-white)',
     border: 'none',
     borderRadius: '4px',
     cursor: 'pointer',
@@ -383,11 +384,9 @@ class ErrorBoundary extends Component<Props, State> {
           <div style={CARD_STYLE}>
             {/* Header */}
             <div style={HEADER_STYLE}>
-              <span
-                className="codicon codicon-error"
+              <CodiconSvg name="error" className="codicon codicon-error"
                 style={HEADER_ICON_STYLE}
-                aria-hidden="true"
-              />
+                aria-hidden="true" />
               <h2 style={HEADER_TITLE_STYLE}>
                 {t('errorBoundary.title', 'Something went wrong')}
               </h2>
@@ -451,13 +450,13 @@ class ErrorBoundary extends Component<Props, State> {
                 onMouseOver={(e) => {
                   if (!this.state.copied) {
                     e.currentTarget.style.backgroundColor =
-                      'var(--vscode-button-hoverBackground, #1177bb)';
+                      'var(--accent-primary-hover)';
                   }
                 }}
                 onMouseOut={(e) => {
                   if (!this.state.copied) {
                     e.currentTarget.style.backgroundColor =
-                      'var(--vscode-button-background, #0e639c)';
+                      'var(--accent-primary)';
                   }
                 }}
               >
@@ -477,14 +476,14 @@ class ErrorBoundary extends Component<Props, State> {
                 style={RELOAD_BUTTON_STYLE}
                 onMouseOver={(e) => {
                   e.currentTarget.style.backgroundColor =
-                    'var(--vscode-button-secondaryHoverBackground, #45494e)';
+                    'var(--bg-hover)';
                 }}
                 onMouseOut={(e) => {
                   e.currentTarget.style.backgroundColor =
-                    'var(--vscode-button-secondaryBackground, #3a3d41)';
+                    'var(--bg-tertiary)';
                 }}
               >
-                <span className="codicon codicon-refresh" style={BUTTON_ICON_STYLE} />
+                <CodiconSvg name="refresh" className="codicon codicon-refresh" style={BUTTON_ICON_STYLE} />
                 {t('errorBoundary.reload', 'Reload Application')}
               </button>
             </div>

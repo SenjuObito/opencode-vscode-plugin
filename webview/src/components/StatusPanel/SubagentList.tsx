@@ -42,7 +42,7 @@ const SubagentRow = memo(({ subagent, isExpanded, history, canLoad, onToggle, t 
           <span className={`codicon ${statusIcon}`} />
         </span>
         <span className="subagent-type">{subagent.type || t('statusPanel.subagentTab')}</span>
-        <span className="subagent-description" title={subagent.prompt}>
+        <span className="subagent-description" data-tooltip={subagent.prompt}>
           {subagent.description || subagent.prompt?.slice(0, 50)}
         </span>
         <span className={`subagent-chevron codicon ${isExpanded ? 'codicon-chevron-down' : 'codicon-chevron-right'}`} />

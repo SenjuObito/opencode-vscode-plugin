@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { CodiconSvg } from '../CodiconSvg';
 import type { QueuedMessage, TabQueueErrorView } from '../../store/tabQueueStore';
 
 export interface MessageQueueProps {
@@ -40,6 +42,7 @@ export function MessageQueue({
   onRemove,
   onResume,
 }: MessageQueueProps) {
+  const { t } = useTranslation();
   if (queue.length === 0 && !error) {
     return null;
   }
@@ -48,22 +51,22 @@ export function MessageQueue({
     <div className="message-queue">
       {error && (
         <div className="message-queue-banner message-queue-banner-error" role="alert">
-          <span className="codicon codicon-warning" />
-          <span className="message-queue-banner-text" title={error.message}>{error.message}</span>
+          <CodiconSvg name="warning" className="codicon codicon-warning" />
+          <span className="message-queue-banner-text" data-tooltip={error.message}>{error.message}</span>
           {onResume && (
             <button className="message-queue-resume" onClick={onResume}>
-              继续发送
+              {t('chat.resumeQueue')}
             </button>
           )}
         </div>
       )}
       {paused && (
         <div className="message-queue-banner message-queue-banner-paused">
-          <span className="codicon codicon-debug-pause" />
-          <span className="message-queue-banner-text">队列已暂停</span>
+          <CodiconSvg name="debug-pause" className="codicon codicon-debug-pause" />
+          <span className="message-queue-banner-text">{t('chat.queuePaused')}</span>
           {onResume && (
             <button className="message-queue-resume" onClick={onResume}>
-              继续发送
+              {t('chat.resumeQueue')}
             </button>
           )}
         </div>
@@ -75,20 +78,20 @@ export function MessageQueue({
         return (
           <div key={item.id} className="message-queue-item">
             <span className="message-queue-number">{queuePosition}</span>
-            <span className="message-queue-content" title={item.content}>
+            <span className="message-queue-content" data-tooltip={item.content}>
               {preview(item)}
             </span>
             {(item.attachments?.length ?? 0) > 0 && (
-              <span className="message-queue-badge" title={`${item.attachments?.length} attachment(s)`}>
+              <span className="message-queue-badge" data-tooltip={`${item.attachments?.length} attachment(s)`}>
                 {item.attachments?.length}
               </span>
             )}
             <button
               className="message-queue-remove"
               onClick={() => onRemove(item.id)}
-              title="Remove from queue"
+              data-tooltip="Remove from queue"
             >
-              <span className="codicon codicon-close" />
+              <CodiconSvg name="close" className="codicon codicon-close" />
             </button>
           </div>
         );

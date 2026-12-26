@@ -3,14 +3,23 @@
    ============================================================ */
 .completion-dropdown {
   position: fixed;
-  background: var(--dropdown-bg);
-  border: 1px solid var(--dropdown-border);
-  border-radius: 6px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+  background: var(--bg-elevated, var(--dropdown-bg));
+  border: 1px solid var(--border-secondary, var(--dropdown-border));
+  border-radius: 12px;
+  padding: 5px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
   z-index: 1001;
   max-height: 300px;
   overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   min-width: 280px;
+}
+
+.completion-dropdown::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 /* Scrollbar styles */

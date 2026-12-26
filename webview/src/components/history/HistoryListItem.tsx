@@ -190,7 +190,7 @@ export const HistoryListItem = memo(({
         <label
           className="history-selection-checkbox-wrapper"
           onClick={stopPropagationHandler}
-          title={t('history.selectSession')}
+          data-tooltip={t('history.selectSession')}
         >
           <input
             type="checkbox"
@@ -220,14 +220,14 @@ export const HistoryListItem = memo(({
                 <button
                   className="history-title-save-btn"
                   onClick={handleEditSave}
-                  title={t('history.saveTitleButton')}
+                  data-tooltip={t('history.saveTitleButton')}
                 >
                   <span className="codicon codicon-check"></span>
                 </button>
                 <button
                   className="history-title-cancel-btn"
                   onClick={handleEditCancel}
-                  title={t('history.cancelEditButton')}
+                  data-tooltip={t('history.cancelEditButton')}
                 >
                   <span className="codicon codicon-close"></span>
                 </button>
@@ -243,7 +243,7 @@ export const HistoryListItem = memo(({
             <>
               <span
                 className={`history-entrypoint-badge history-entrypoint-${session.entrypoint}`}
-                title={t(`history.entrypointTooltip.${session.entrypoint}`, { defaultValue: session.entrypoint })}
+                data-tooltip={t(`history.entrypointTooltip.${session.entrypoint}`, { defaultValue: session.entrypoint })}
               >
                 <span className={`codicon ${
                   session.entrypoint === 'sdk-cli' ? 'codicon-symbol-namespace' :
@@ -262,7 +262,7 @@ export const HistoryListItem = memo(({
               <span className="history-meta-dot" aria-hidden="true" />
             </>
           )}
-          <span className="history-session-id" title={session.sessionId}>
+          <span className="history-session-id" data-tooltip={session.sessionId}>
             {session.sessionId.slice(0, 8)}
           </span>
           {timeLabel && (
@@ -272,7 +272,7 @@ export const HistoryListItem = memo(({
             </>
           )}
           {session.model && (
-            <span className="history-model-chip" title={session.model}>
+            <span className="history-model-chip" data-tooltip={session.model}>
               {session.model}
             </span>
           )}
@@ -284,7 +284,7 @@ export const HistoryListItem = memo(({
           <button
             className={`history-favorite-btn ${session.isFavorited ? 'favorited' : ''}`}
             onClick={handleFavorite}
-            title={session.isFavorited ? t('history.unfavoriteSession') : t('history.favoriteSession')}
+            data-tooltip={session.isFavorited ? t('history.unfavoriteSession') : t('history.favoriteSession')}
             aria-label={session.isFavorited ? t('history.unfavoriteSession') : t('history.favoriteSession')}
           >
             <span className={session.isFavorited ? 'codicon codicon-star-full' : 'codicon codicon-star-empty'}></span>
@@ -292,7 +292,7 @@ export const HistoryListItem = memo(({
           <button
             className="history-edit-btn"
             onClick={handleEditStart}
-            title={t('history.editTitle')}
+            data-tooltip={t('history.editTitle')}
             aria-label={t('history.editTitle')}
           >
             <span className="codicon codicon-edit"></span>
@@ -300,7 +300,7 @@ export const HistoryListItem = memo(({
           <button
             className={`history-copy-id-btn ${isCopied ? 'copied' : ''} ${isCopyFailed ? 'failed' : ''}`}
             onClick={handleCopy}
-            title={isCopied ? t('history.sessionIdCopied') : isCopyFailed ? t('history.copyFailed') : t('history.copySessionId')}
+            data-tooltip={isCopied ? t('history.sessionIdCopied') : isCopyFailed ? t('history.copyFailed') : t('history.copySessionId')}
             aria-label={t('history.copySessionId')}
           >
             <span className={`codicon ${isCopied ? 'codicon-check' : isCopyFailed ? 'codicon-error' : 'codicon-copy'}`}></span>
@@ -309,7 +309,7 @@ export const HistoryListItem = memo(({
             <button
               className="history-export-btn"
               onClick={handleExport}
-              title={t('history.exportSession')}
+              data-tooltip={t('history.exportSession')}
               aria-label={t('history.exportSession')}
             >
               <span className="codicon codicon-arrow-down"></span>
@@ -318,7 +318,7 @@ export const HistoryListItem = memo(({
           <button
             className="history-delete-btn"
             onClick={handleDelete}
-            title={t('history.deleteSession')}
+            data-tooltip={t('history.deleteSession')}
             aria-label={t('history.deleteSession')}
           >
             <span className="codicon codicon-trash"></span>

@@ -1,3 +1,4 @@
+import { CodiconSvg } from '../CodiconSvg';
 /**
  * ConversationSearch — floating in-page search panel for the chat view.
  *
@@ -216,31 +217,31 @@ export const ConversationSearch = memo(function ConversationSearch({
         type="button"
         className={`cc-search-toggle${searchOptions.matchCase ? ' is-active' : ''}`}
         onClick={toggleMatchCase}
-        title={t('chat.search.matchCase', { defaultValue: 'Match Case (Alt+C)' })}
+        data-tooltip={t('chat.search.matchCase', { defaultValue: 'Match Case (Alt+C)' })}
         aria-label={t('chat.search.matchCase', { defaultValue: 'Match Case' })}
         aria-pressed={searchOptions.matchCase}
       >
-        <span className="codicon codicon-case-sensitive" aria-hidden="true" />
+        <CodiconSvg name="case-sensitive" className="codicon codicon-case-sensitive" aria-hidden="true" />
       </button>
       <button
         type="button"
         className={`cc-search-toggle${searchOptions.wholeWord ? ' is-active' : ''}`}
         onClick={toggleWholeWord}
-        title={t('chat.search.wholeWord', { defaultValue: 'Whole Word (Alt+W)' })}
+        data-tooltip={t('chat.search.wholeWord', { defaultValue: 'Whole Word (Alt+W)' })}
         aria-label={t('chat.search.wholeWord', { defaultValue: 'Whole Word' })}
         aria-pressed={searchOptions.wholeWord}
       >
-        <span className="codicon codicon-whole-word" aria-hidden="true" />
+        <CodiconSvg name="whole-word" className="codicon codicon-whole-word" aria-hidden="true" />
       </button>
       <button
         type="button"
         className={`cc-search-toggle${searchOptions.regex ? ' is-active' : ''}`}
         onClick={toggleRegex}
-        title={t('chat.search.regex', { defaultValue: 'Regex (Alt+R)' })}
+        data-tooltip={t('chat.search.regex', { defaultValue: 'Regex (Alt+R)' })}
         aria-label={t('chat.search.regex', { defaultValue: 'Regex' })}
         aria-pressed={searchOptions.regex}
       >
-        <span className="codicon codicon-regex" aria-hidden="true" />
+        <CodiconSvg name="regex" className="codicon codicon-regex" aria-hidden="true" />
       </button>
       <span className={`cc-search-counter${isRegexInvalid ? ' is-error' : ''}`} aria-live="polite">
         {counterText}
@@ -250,29 +251,29 @@ export const ConversationSearch = memo(function ConversationSearch({
         className="cc-search-btn"
         onClick={previous}
         disabled={!hasResults}
-        title={t('chat.search.previous', { defaultValue: 'Previous match (Shift+Enter)' })}
+        data-tooltip={t('chat.search.previous', { defaultValue: 'Previous match (Shift+Enter)' })}
         aria-label={t('chat.search.previous', { defaultValue: 'Previous match' })}
       >
-        <span className="codicon codicon-arrow-up" />
+        <CodiconSvg name="arrow-up" className="codicon codicon-arrow-up" />
       </button>
       <button
         type="button"
         className="cc-search-btn"
         onClick={next}
         disabled={!hasResults}
-        title={t('chat.search.next', { defaultValue: 'Next match (Enter)' })}
+        data-tooltip={t('chat.search.next', { defaultValue: 'Next match (Enter)' })}
         aria-label={t('chat.search.next', { defaultValue: 'Next match' })}
       >
-        <span className="codicon codicon-arrow-down" />
+        <CodiconSvg name="arrow-down" className="codicon codicon-arrow-down" />
       </button>
       <button
         type="button"
         className="cc-search-btn"
         onClick={handleClose}
-        title={t('chat.search.close', { defaultValue: 'Close (Esc)' })}
+        data-tooltip={t('chat.search.close', { defaultValue: 'Close (Esc)' })}
         aria-label={t('chat.search.close', { defaultValue: 'Close' })}
       >
-        <span className="codicon codicon-close" />
+        <CodiconSvg name="close" className="codicon codicon-close" />
       </button>
       {expandedCount > 0 && (
         <div className="cc-search-hint" role="status">

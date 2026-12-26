@@ -65,8 +65,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
   flex: 0 0 auto;
   font-size: 14px;
   line-height: 1;
@@ -138,6 +138,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
+  line-height: 1.2;
+  align-self: center;
   transition: max-width 0.2s ease, opacity 0.2s ease, margin 0.2s ease;
 }
 
@@ -174,6 +176,14 @@
   padding: 5px;
   white-space: nowrap;
   font-family: inherit;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.selector-dropdown::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .selector-option {
@@ -308,11 +318,11 @@
 }
 
 .selector-refresh-btn.is-success {
-  color: var(--vscode-testing-iconPassed, #49c068);
+  color: var(--color-success);
 }
 
 .selector-refresh-btn.is-error {
-  color: var(--vscode-testing-iconFailed, #f14c4c);
+  color: var(--color-error);
 }
 
 .selector-refresh-icon.spinning {
@@ -334,27 +344,20 @@
   padding: 6px;
 }
 
-/* Slim scrollbar: hidden by default, reveals subtly on hover/scroll without reserving a wide track */
+/* Zero-gutter, zero-arrow scrollbar matching unified CustomSelect design */
 .model-selector-dropdown,
-.model-selector-dropdown > div {
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-}
-
-.model-selector-dropdown:hover,
-.model-selector-dropdown > div:hover {
-  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+.model-selector-dropdown > div,
+.model-selector-list {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 .model-selector-dropdown::-webkit-scrollbar,
-.model-selector-dropdown > div::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
-}
-
-.model-selector-dropdown::-webkit-scrollbar-track,
-.model-selector-dropdown > div::-webkit-scrollbar-track {
-  background: transparent;
+.model-selector-dropdown > div::-webkit-scrollbar,
+.model-selector-list::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .model-selector-dropdown::-webkit-scrollbar-thumb,
@@ -438,6 +441,48 @@
 
 .selector-option-status:hover {
   background: transparent;
+}
+
+.selector-shortcut-hint,
+.reasoning-cycle-hint {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px 8px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--border-primary, rgba(128, 128, 128, 0.22));
+  font-size: 11px;
+  line-height: 1;
+  color: var(--text-tertiary, var(--text-secondary));
+  cursor: default;
+  user-select: none;
+}
+
+.selector-shortcut-hint:hover,
+.reasoning-cycle-hint:hover {
+  background: transparent;
+}
+
+.selector-shortcut-hint-text {
+  margin-left: 2px;
+}
+
+.selector-shortcut-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--text-secondary);
+  background: var(--bg-hover, rgba(255, 255, 255, 0.055));
+  border: 1px solid var(--border-secondary, rgba(128, 128, 128, 0.35));
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.16);
 }
 
 .selector-option .mode-description {

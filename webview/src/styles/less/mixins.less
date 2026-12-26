@@ -17,12 +17,7 @@
  * }
  */
 .flex-gap-horizontal(@spacing) {
-    > * {
-        margin-right: @spacing;
-    }
-    > *:last-child {
-        margin-right: 0;
-    }
+    column-gap: @spacing;
 }
 
 /**
@@ -37,12 +32,7 @@
  * }
  */
 .flex-gap-vertical(@spacing) {
-    > * {
-        margin-bottom: @spacing;
-    }
-    > *:last-child {
-        margin-bottom: 0;
-    }
+    row-gap: @spacing;
 }
 
 // ===== Tooltip Mixins =====
@@ -58,46 +48,5 @@
  * }
  */
 .tooltip-bottom-center(@offset: 32px) {
-    &::after {
-        content: attr(data-tooltip);
-        position: absolute;
-        bottom: -@offset;
-        left: 50%;
-        transform: translateX(-50%);
-        background: var(--bg-elevated);
-        color: var(--text-secondary);
-        padding: 4px 8px;
-        border-radius: 4px;
-        font-size: 12px;
-        white-space: nowrap;
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.2s;
-        z-index: 1000;
-        box-shadow: var(--shadow-md);
-    }
-
-    &:hover::after {
-        opacity: 1;
-    }
-
-    // Tooltip 箭头
-    &::before {
-        content: '';
-        position: absolute;
-        bottom: -8px;
-        left: 50%;
-        transform: translateX(-50%);
-        border-left: 5px solid transparent;
-        border-right: 5px solid transparent;
-        border-bottom: 5px solid var(--bg-elevated);
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.2s;
-        z-index: 1001;
-    }
-
-    &:hover::before {
-        opacity: 1;
-    }
+    /* Handled globally by <GlobalTooltip /> for consistent styling & edge clamping */
 }

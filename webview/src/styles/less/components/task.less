@@ -36,12 +36,18 @@
 }
 
 .task-title-section {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: 0;
     overflow: hidden;
     flex: 1;
     min-width: 0;
+
+    > .tool-card-svg-icon,
+    > .ai-row-icon-slot {
+        margin-right: 8px;
+        flex-shrink: 0;
+    }
 }
 
 .task-icon-wrapper {
@@ -73,6 +79,7 @@
 
 .task-summary-text {
     font-size: 13px;
+    line-height: 1.25;
     color: var(--text-secondary);
     white-space: nowrap;
     /* overflow: hidden; */
@@ -232,6 +239,11 @@
 }
 
 .agent-group-chevron.codicon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     font-size: 12px;
+    line-height: 1;
+    flex-shrink: 0;
     color: var(--text-tertiary);
 }

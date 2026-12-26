@@ -1,3 +1,4 @@
+import { CodiconSvg } from './CodiconSvg';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -62,7 +63,7 @@ const RewindDialog = ({
         <div className="confirm-dialog-body">
           {isLoading ? (
             <div className="rewind-loading">
-              <span className="codicon codicon-loading codicon-modifier-spin rewind-loading-icon" />
+              <CodiconSvg name="loading" spin className="codicon codicon-loading rewind-loading-icon" />
               <span className="rewind-loading-text">{t('rewind.restoring', 'Restoring files...')}</span>
             </div>
           ) : (

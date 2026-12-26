@@ -42,4 +42,26 @@ describe('chatBarTheme', () => {
       expect(document.documentElement.style.getPropertyValue(variable)).toBe('');
     });
   });
+
+  it('derives matching active tab bubble variables for bar presets', () => {
+    applyChatBarThemeColor('#3b3151');
+
+    const rootStyle = document.documentElement.style;
+    expect(rootStyle.getPropertyValue(CHAT_BAR_CSS_VARIABLES.tabActiveBackground)).toBe('#584482');
+    expect(rootStyle.getPropertyValue(CHAT_BAR_CSS_VARIABLES.tabActiveBorder)).toBe('rgba(182, 154, 255, 0.72)');
+    expect(rootStyle.getPropertyValue(CHAT_BAR_CSS_VARIABLES.tabActiveHoverBackground)).toBe('#644e94');
+    expect(rootStyle.getPropertyValue(CHAT_BAR_CSS_VARIABLES.tabActiveHoverBorder)).toBe('rgba(198, 174, 255, 0.86)');
+    expect(rootStyle.getPropertyValue(CHAT_BAR_CSS_VARIABLES.tabActiveIcon)).toBe('#b69aff');
+    expect(rootStyle.getPropertyValue(CHAT_BAR_CSS_VARIABLES.anchorActiveGlow)).toBe('rgba(182, 154, 255, 0.24)');
+  });
+
+  it('derives active tab bubble variables for custom light and dark hex colors', () => {
+    applyChatBarThemeColor('#123456');
+    expect(document.documentElement.style.getPropertyValue(CHAT_BAR_CSS_VARIABLES.tabActiveBackground)).toMatch(/^#[0-9a-f]{6}$/);
+    expect(document.documentElement.style.getPropertyValue(CHAT_BAR_CSS_VARIABLES.tabActiveBorder)).toMatch(/^rgba\(/);
+
+    applyChatBarThemeColor('#e8f0fe');
+    expect(document.documentElement.style.getPropertyValue(CHAT_BAR_CSS_VARIABLES.tabActiveBackground)).toMatch(/^#[0-9a-f]{6}$/);
+    expect(document.documentElement.style.getPropertyValue(CHAT_BAR_CSS_VARIABLES.tabActiveBorder)).toMatch(/^rgba\(/);
+  });
 });

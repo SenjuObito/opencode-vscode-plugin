@@ -76,7 +76,7 @@ export function ServerCard({
       {/* Collapsed single row */}
       <div className="mcp-v2-top" onClick={onToggleExpand}>
         <div className="mcp-v2-row-left">
-          <span className={dotClass} title={getStatusText(server, effectiveStatus, t)} />
+          <span className={dotClass} data-tooltip={getStatusText(server, effectiveStatus, t)} />
           <div className="mcp-v2-meta">
             <div className="mcp-v2-title-row">
               <span className="mcp-v2-name">{server.name || server.id}</span>
@@ -127,7 +127,7 @@ export function ServerCard({
               type="button"
               className="mcp-v2-ghost-btn"
               onClick={onRefresh}
-              title={t('mcp.refreshStatus')}
+              data-tooltip={t('mcp.refreshStatus')}
             >
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21 12a9 9 0 1 1-2.64-6.36" />
@@ -139,7 +139,7 @@ export function ServerCard({
               type="button"
               className="mcp-v2-ghost-btn"
               onClick={onEdit}
-              title={t('chat.editConfig')}
+              data-tooltip={t('chat.editConfig')}
             >
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
@@ -150,7 +150,7 @@ export function ServerCard({
               type="button"
               className="mcp-v2-ghost-btn"
               onClick={onCopy}
-              title={t('chat.copyConfig')}
+              data-tooltip={t('chat.copyConfig')}
             >
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="9" y="9" width="13" height="13" rx="2" />
@@ -164,7 +164,7 @@ export function ServerCard({
             type="button"
             className="mcp-v2-ghost-btn is-danger"
             onClick={onDelete}
-            title={t('chat.deleteServer')}
+            data-tooltip={t('chat.deleteServer')}
           >
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="3 6 5 6 21 6" />

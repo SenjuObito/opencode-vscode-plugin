@@ -1,3 +1,4 @@
+import { CodiconSvg } from '../../CodiconSvg';
 import styles from './style.module.less';
 import { useTranslation } from 'react-i18next';
 import type { CommitAiConfig, CommitAiProvider } from '../../../types/aiFeatureConfig';
@@ -57,7 +58,7 @@ const CommitSection = ({
       {/* Commit AI prompt configuration */}
       <div className={styles.promptSection}>
         <div className={styles.fieldHeader}>
-          <span className="codicon codicon-edit" />
+          <CodiconSvg name="edit" className="codicon codicon-edit" />
           <span className={styles.fieldLabel}>{t('settings.commit.prompt.label')}</span>
         </div>
         <div className={styles.promptInputWrapper}>
@@ -74,13 +75,13 @@ const CommitSection = ({
             disabled={savingCommitPrompt}
           >
             {savingCommitPrompt && (
-              <span className="codicon codicon-loading codicon-modifier-spin" />
+              <CodiconSvg name="loading" spin className="codicon codicon-loading" />
             )}
             {t('common.save')}
           </button>
         </div>
         <small className={styles.formHint}>
-          <span className="codicon codicon-info" />
+          <CodiconSvg name="info" className="codicon codicon-info" />
           <span>{t('settings.commit.prompt.hint')}</span>
         </small>
       </div>
@@ -88,7 +89,7 @@ const CommitSection = ({
       {/* Project-level commit prompt configuration */}
       <div className={styles.promptSection}>
         <div className={styles.fieldHeader}>
-          <span className="codicon codicon-folder" />
+          <CodiconSvg name="folder" className="codicon codicon-folder" />
           <span className={styles.fieldLabel}>{t('settings.commit.projectPrompt.label')}</span>
         </div>
         <div className={styles.promptInputWrapper}>
@@ -105,13 +106,13 @@ const CommitSection = ({
             disabled={savingProjectCommitPrompt}
           >
             {savingProjectCommitPrompt && (
-              <span className="codicon codicon-loading codicon-modifier-spin" />
+              <CodiconSvg name="loading" spin className="codicon codicon-loading" />
             )}
             {t('common.save')}
           </button>
         </div>
         <small className={styles.formHint}>
-          <span className="codicon codicon-info" />
+          <CodiconSvg name="info" className="codicon codicon-info" />
           <span>{t('settings.commit.projectPrompt.hint')}</span>
         </small>
       </div>

@@ -69,7 +69,7 @@ export function McpLogDialog({ logs, onClose, onClear }: McpLogDialogProps) {
           </h3>
           <div className="header-actions">
             {logs.length > 0 && (
-              <button className="clear-btn" onClick={onClear} title={t('mcp.logs.clear')}>
+              <button className="clear-btn" onClick={onClear} data-tooltip={t('mcp.logs.clear')}>
                 <span className="codicon codicon-clear-all"></span>
               </button>
             )}

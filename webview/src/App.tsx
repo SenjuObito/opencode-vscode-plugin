@@ -43,6 +43,8 @@ import type { ClaudeMessage } from './types';
 import type { Attachment, ChatInputBoxHandle } from './components/ChatInputBox/types';
 import type { SessionTabData } from './components/ChatHeader/types';
 import { ToastContainer } from './components/Toast';
+import { GlobalTooltip } from './components/GlobalTooltip';
+import { GlobalFloatingScrollbar } from './components/GlobalFloatingScrollbar';
 import { ChatHeader, SessionRail } from './components/ChatHeader';
 import {
   getUiPreferences,
@@ -1526,6 +1528,8 @@ const App = () => {
           <span>{t('common.dontAskAgain')}</span>
         </label>
       </ConfirmDialog>
+      <GlobalTooltip />
+      <GlobalFloatingScrollbar />
     </>
   );
 };

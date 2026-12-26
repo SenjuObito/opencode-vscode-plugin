@@ -1,3 +1,5 @@
+import { CustomSelect } from '../../CustomSelect';
+import { CodiconSvg } from '../../CodiconSvg';
 import { useState, useRef, useEffect, useMemo } from 'react';
 import styles from './style.module.less';
 import { useTranslation } from 'react-i18next';
@@ -446,7 +448,7 @@ const AppearanceTab = ({
       {/* Card 1: Session layout switcher (Default horizontal tabs vs Vertical collapsible rail) */}
       <div className={styles.themeSection}>
         <div className={styles.fieldHeader}>
-          <span className="codicon codicon-layout-sidebar-left" />
+          <CodiconSvg name="layout-sidebar-left" className="codicon codicon-layout-sidebar-left" />
           <span className={styles.fieldLabel}>{t('settings.basic.sessionLayout.label')}</span>
         </div>
         <div className={styles.fieldHint}>{t('settings.basic.sessionLayout.description')}</div>
@@ -492,25 +494,16 @@ const AppearanceTab = ({
             </span>
           </div>
           <div className={styles.settingRowControl}>
-            <div className={styles.pillSelectWrap}>
-              <span className={styles.pillSelectLabel}>
-                {theme === 'light'
-                  ? t('settings.basic.theme.light')
-                  : theme === 'dark'
-                    ? t('settings.basic.theme.dark')
-                    : t('settings.basic.theme.system')}
-              </span>
-              <select
-                className={styles.pillSelectNative}
-                aria-label={t('settings.basic.theme.label')}
-                value={theme}
-                onChange={(e) => onThemeChange(e.target.value as 'light' | 'dark' | 'system')}
-              >
-                <option value="system">{t('settings.basic.theme.system')}</option>
-                <option value="light">{t('settings.basic.theme.light')}</option>
-                <option value="dark">{t('settings.basic.theme.dark')}</option>
-              </select>
-            </div>
+            <CustomSelect
+              aria-label={t('settings.basic.theme.label')}
+              value={theme}
+              options={[
+                { value: 'system', label: t('settings.basic.theme.system') },
+                { value: 'light', label: t('settings.basic.theme.light') },
+                { value: 'dark', label: t('settings.basic.theme.dark') },
+              ]}
+              onChange={(val) => onThemeChange(val as 'light' | 'dark' | 'system')}
+            />
           </div>
         </div>
 
@@ -520,23 +513,12 @@ const AppearanceTab = ({
             <span className={styles.settingRowLabel}>{t('settings.basic.language.label')}</span>
           </div>
           <div className={styles.settingRowControl}>
-            <div className={styles.pillSelectWrap}>
-              <span className={styles.pillSelectLabel}>
-                {t(languageOptions.find((o) => o.value === languageSelection)?.label || languageOptions[0].label)}
-              </span>
-              <select
-                className={styles.pillSelectNative}
-                aria-label={t('settings.basic.language.label')}
-                value={languageSelection}
-                onChange={handleLanguageChange}
-              >
-                {languageOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {t(option.label)}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <CustomSelect
+              aria-label={t('settings.basic.language.label')}
+              value={languageSelection}
+              options={languageOptions.map((option) => ({ value: option.value, label: t(option.label) }))}
+              onChange={(val) => handleLanguageChange({ target: { value: val } } as React.ChangeEvent<HTMLSelectElement>)}
+            />
           </div>
         </div>
 
@@ -546,24 +528,12 @@ const AppearanceTab = ({
             <span className={styles.settingRowLabel}>{t('settings.basic.fontSize.label')}</span>
           </div>
           <div className={styles.settingRowControl}>
-            <div className={styles.pillSelectWrap}>
-              <span className={styles.pillSelectLabel}>
-                {t(`settings.basic.fontSize.level${fontSizeLevel}`)}
-              </span>
-              <select
-                className={styles.pillSelectNative}
-                aria-label={t('settings.basic.fontSize.label')}
-                value={fontSizeLevel}
-                onChange={(e) => onFontSizeLevelChange(Number(e.target.value))}
-              >
-                <option value={1}>{t('settings.basic.fontSize.level1')}</option>
-                <option value={2}>{t('settings.basic.fontSize.level2')}</option>
-                <option value={3}>{t('settings.basic.fontSize.level3')}</option>
-                <option value={4}>{t('settings.basic.fontSize.level4')}</option>
-                <option value={5}>{t('settings.basic.fontSize.level5')}</option>
-                <option value={6}>{t('settings.basic.fontSize.level6')}</option>
-              </select>
-            </div>
+            <CustomSelect
+              aria-label={t('settings.basic.fontSize.label')}
+              value={fontSizeLevel}
+              options={[1, 2, 3, 4, 5, 6].map((lvl) => ({ value: lvl, label: t(`settings.basic.fontSize.level${lvl}`) }))}
+              onChange={(val) => onFontSizeLevelChange(Number(val))}
+            />
           </div>
         </div>
 
@@ -590,7 +560,7 @@ const AppearanceTab = ({
                   }}
                   role="button"
                   tabIndex={0}
-                  title={preset.label}
+                  data-tooltip={preset.label}
                   aria-label={preset.label}
                 >
                   <div className={styles.colorSwatchInner} style={getSwatchStyle(preset.color)} />
@@ -646,7 +616,7 @@ const AppearanceTab = ({
                   }}
                   role="button"
                   tabIndex={0}
-                  title={preset.label}
+                  data-tooltip={preset.label}
                   aria-label={preset.label}
                 >
                   <div className={styles.colorSwatchInner} style={getSwatchStyle(preset.color)} />
@@ -702,7 +672,7 @@ const AppearanceTab = ({
                   }}
                   role="button"
                   tabIndex={0}
-                  title={preset.label}
+                  data-tooltip={preset.label}
                   aria-label={preset.label}
                 >
                   <div className={styles.colorSwatchInner} style={getSwatchStyle(preset.color)} />
@@ -741,23 +711,12 @@ const AppearanceTab = ({
             <span className={styles.settingRowLabel}>{t('settings.basic.diffTheme.label')}</span>
           </div>
           <div className={styles.settingRowControl}>
-            <div className={styles.pillSelectWrap}>
-              <span className={styles.pillSelectLabel}>
-                {diffThemeOptions.find((o) => o.value === diffTheme)?.label || diffTheme}
-              </span>
-              <select
-                className={styles.pillSelectNative}
-                aria-label={t('settings.basic.diffTheme.label')}
-                value={diffTheme}
-                onChange={(e) => onDiffThemeChange(e.target.value as DiffThemeMode)}
-              >
-                {diffThemeOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <CustomSelect
+              aria-label={t('settings.basic.diffTheme.label')}
+              value={diffTheme}
+              options={diffThemeOptions.map((option) => ({ value: option.value, label: option.label }))}
+              onChange={(val) => onDiffThemeChange(val as DiffThemeMode)}
+            />
           </div>
         </div>
       </div>
@@ -777,45 +736,25 @@ const AppearanceTab = ({
             </label>
           </div>
           <div className={styles.settingRowControl}>
-            <div className={styles.pillSelectWrap}>
-              <span className={styles.pillSelectLabel}>
-                {selectedUiFontOption === 'followEditor'
-                  ? (uiFontConfig?.fontFamily || t('settings.basic.editorFont.followOption', { font: '-' }))
-                  : selectedUiFontOption === 'customFile'
-                    ? (customFontFileName || t('settings.basic.editorFont.customOption'))
-                    : selectedUiFontOption.replace(/^named:/, '')}
-              </span>
-              <select
-                id={UI_FONT_SELECT_ID}
-                aria-label={t('settings.basic.editorFont.label')}
-                className={styles.pillSelectNative}
-                value={selectedUiFontOption}
-                onChange={handleUiFontSelectionChange}
-              >
-                <option value="followEditor">
-                  {t('settings.basic.editorFont.followOption', { font: uiFontConfig?.fontFamily || '-' })}
-                </option>
-                {uiFontConfig?.mode === 'named' && uiFontConfig.fontFamily && !systemFonts.includes(uiFontConfig.fontFamily) && (
-                  <option value={`named:${uiFontConfig.fontFamily}`}>
-                    {uiFontConfig.fontFamily}
-                  </option>
-                )}
-                {systemFonts && systemFonts.length > 0 && (
-                  <optgroup label={t('settings.basic.editorFont.systemFontsGroup')}>
-                    {systemFonts.map((font) => (
-                      <option key={`ui-font-${font}`} value={`named:${font}`}>
-                        {font}
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-                <option value="customFile">
-                  {customFontFileName
+            <CustomSelect
+              id={UI_FONT_SELECT_ID}
+              aria-label={t('settings.basic.editorFont.label')}
+              value={selectedUiFontOption}
+              options={[
+                { value: 'followEditor', label: t('settings.basic.editorFont.followOption', { font: uiFontConfig?.fontFamily || '-' }) },
+                ...(uiFontConfig?.mode === 'named' && uiFontConfig.fontFamily && !systemFonts.includes(uiFontConfig.fontFamily)
+                  ? [{ value: `named:${uiFontConfig.fontFamily}`, label: uiFontConfig.fontFamily }]
+                  : []),
+                ...(systemFonts || []).map((font) => ({ value: `named:${font}`, label: font })),
+                {
+                  value: 'customFile',
+                  label: customFontFileName
                     ? `${t('settings.basic.editorFont.customOption')} / ${customFontFileName}`
-                    : t('settings.basic.editorFont.customOption')}
-                </option>
-              </select>
-            </div>
+                    : t('settings.basic.editorFont.customOption'),
+                },
+              ]}
+              onChange={(val) => handleUiFontSelectionChange({ target: { value: val } } as React.ChangeEvent<HTMLSelectElement>)}
+            />
           </div>
         </div>
 
@@ -835,9 +774,9 @@ const AppearanceTab = ({
                 className={styles.saveBtn}
                 onClick={onBrowseUiFontFile}
                 aria-label={t('settings.basic.editorFont.browse')}
-                title={t('settings.basic.editorFont.browse')}
+                data-tooltip={t('settings.basic.editorFont.browse')}
               >
-                <span className="codicon codicon-folder-opened" />
+                <CodiconSvg name="folder-opened" className="codicon codicon-folder-opened" />
               </button>
               <button
                 type="button"
@@ -860,62 +799,38 @@ const AppearanceTab = ({
             </label>
           </div>
           <div className={styles.settingRowControl}>
-            <div className={styles.pillSelectWrap}>
-              <span className={styles.pillSelectLabel}>
-                {selectedCodeFontOption === 'followEditor'
-                  ? (editorFontConfig?.fontFamily || t('settings.basic.codeFont.followOption', { font: '-' }))
-                  : selectedCodeFontOption === 'customFile'
-                    ? (customCodeFontFileName || t('settings.basic.codeFont.customOption'))
-                    : selectedCodeFontOption.replace(/^named:/, '')}
-              </span>
-              <select
-                id={CODE_FONT_SELECT_ID}
-                aria-label={t('settings.basic.codeFont.label')}
-                className={styles.pillSelectNative}
-                value={selectedCodeFontOption}
-                onChange={(event) => {
-                  const nextSelection = event.target.value;
-                  setSelectedCodeFontOption(nextSelection);
-
-                  if (nextSelection.startsWith('named:')) {
-                    onCodeFontSelectionChange(nextSelection);
-                    return;
-                  }
-
-                  if (nextSelection === 'customFile' && hasSavedCustomCodeFont) {
-                    onCodeFontSelectionChange(nextSelection);
-                    return;
-                  }
-
-                  if (nextSelection === 'followEditor') {
-                    onCodeFontSelectionChange(nextSelection);
-                  }
-                }}
-              >
-                <option value="followEditor">
-                  {t('settings.basic.codeFont.followOption', { font: editorFontConfig?.fontFamily || '-' })}
-                </option>
-                {codeFontConfig?.mode === 'named' && codeFontConfig.fontFamily && !systemFonts.includes(codeFontConfig.fontFamily) && (
-                  <option value={`named:${codeFontConfig.fontFamily}`}>
-                    {codeFontConfig.fontFamily}
-                  </option>
-                )}
-                {systemFonts && systemFonts.length > 0 && (
-                  <optgroup label={t('settings.basic.codeFont.systemFontsGroup')}>
-                    {systemFonts.map((font) => (
-                      <option key={`code-font-${font}`} value={`named:${font}`}>
-                        {font}
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-                <option value="customFile">
-                  {customCodeFontFileName
+            <CustomSelect
+              id={CODE_FONT_SELECT_ID}
+              aria-label={t('settings.basic.codeFont.label')}
+              value={selectedCodeFontOption}
+              options={[
+                { value: 'followEditor', label: t('settings.basic.codeFont.followOption', { font: editorFontConfig?.fontFamily || '-' }) },
+                ...(codeFontConfig?.mode === 'named' && codeFontConfig.fontFamily && !systemFonts.includes(codeFontConfig.fontFamily)
+                  ? [{ value: `named:${codeFontConfig.fontFamily}`, label: codeFontConfig.fontFamily }]
+                  : []),
+                ...(systemFonts || []).map((font) => ({ value: `named:${font}`, label: font })),
+                {
+                  value: 'customFile',
+                  label: customCodeFontFileName
                     ? `${t('settings.basic.codeFont.customOption')} / ${customCodeFontFileName}`
-                    : t('settings.basic.codeFont.customOption')}
-                </option>
-              </select>
-            </div>
+                    : t('settings.basic.codeFont.customOption'),
+                },
+              ]}
+              onChange={(nextSelection) => {
+                setSelectedCodeFontOption(nextSelection);
+                if (nextSelection.startsWith('named:')) {
+                  onCodeFontSelectionChange(nextSelection);
+                  return;
+                }
+                if (nextSelection === 'customFile' && hasSavedCustomCodeFont) {
+                  onCodeFontSelectionChange(nextSelection);
+                  return;
+                }
+                if (nextSelection === 'followEditor') {
+                  onCodeFontSelectionChange(nextSelection);
+                }
+              }}
+            />
           </div>
         </div>
 
@@ -935,9 +850,9 @@ const AppearanceTab = ({
                 className={styles.saveBtn}
                 onClick={onBrowseCodeFontFile}
                 aria-label={t('settings.basic.codeFont.browse')}
-                title={t('settings.basic.codeFont.browse')}
+                data-tooltip={t('settings.basic.codeFont.browse')}
               >
-                <span className="codicon codicon-folder-opened" />
+                <CodiconSvg name="folder-opened" className="codicon codicon-folder-opened" />
               </button>
               <button
                 type="button"

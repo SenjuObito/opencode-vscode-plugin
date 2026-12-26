@@ -365,7 +365,7 @@ function McpProviderPanel({ currentProvider: _currentProvider }: { currentProvid
             type="button"
             className="mcp-v2-info-btn"
             onClick={() => setShowHelpDialog(true)}
-            title={t('mcp.whatIsMcp')}
+            data-tooltip={t('mcp.whatIsMcp')}
             aria-label={t('common.help', { defaultValue: '帮助' })}
           >
             <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
@@ -380,7 +380,7 @@ function McpProviderPanel({ currentProvider: _currentProvider }: { currentProvid
             type="button"
             className="mcp-v2-ghost-btn"
             onClick={() => setShowPresetDialog(true)}
-            title={t('mcp.preset', { defaultValue: '从内置模板快速添加' })}
+            data-tooltip={t('mcp.preset', { defaultValue: '从内置模板快速添加' })}
           >
             <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
               <rect x="3" y="3" width="7" height="7" rx="1" />
@@ -394,7 +394,7 @@ function McpProviderPanel({ currentProvider: _currentProvider }: { currentProvid
             type="button"
             className="mcp-v2-ghost-btn"
             onClick={handleImportFromCopilot}
-            title={t('mcp.import.menuLabel')}
+            data-tooltip={t('mcp.import.menuLabel')}
           >
             <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -407,7 +407,7 @@ function McpProviderPanel({ currentProvider: _currentProvider }: { currentProvid
             type="button"
             className="mcp-v2-ghost-btn"
             onClick={handleAddFromMarket}
-            title={t('mcp.addFromMarket')}
+            data-tooltip={t('mcp.addFromMarket')}
           >
             <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
               <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
@@ -422,7 +422,7 @@ function McpProviderPanel({ currentProvider: _currentProvider }: { currentProvid
             className="mcp-v2-icon-btn"
             onClick={handleRefresh}
             disabled={loading || statusLoading}
-            title={t('mcp.refreshStatus')}
+            data-tooltip={t('mcp.refreshStatus')}
             aria-label={t('common.refresh', { defaultValue: '刷新' })}
           >
             <svg className={loading || statusLoading ? 'mcp-v2-spin' : ''} width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">

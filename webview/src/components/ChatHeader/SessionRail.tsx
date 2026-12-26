@@ -1,3 +1,4 @@
+import { CodiconSvg } from '../CodiconSvg';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { TFunction } from 'i18next';
 import type { SessionTabData } from './types';
@@ -117,25 +118,25 @@ export function SessionRail({
               type="button"
               className="session-rail-icon-btn"
               onClick={onNewSession}
-              title={t('common.newSession', { defaultValue: 'New Chat' })}
+              data-tooltip={t('common.newSession', { defaultValue: 'New Chat' })}
               aria-label={t('common.newSession', { defaultValue: 'New Chat' })}
             >
-              <span className="codicon codicon-plus" />
+              <CodiconSvg name="plus" className="codicon codicon-plus" />
             </button>
             <button
               type="button"
               className="session-rail-icon-btn"
               onClick={onClose}
-              title={t('chat.sessionRail.collapse', { defaultValue: 'Collapse session rail' })}
+              data-tooltip={t('chat.sessionRail.collapse', { defaultValue: 'Collapse session rail' })}
               aria-label={t('chat.sessionRail.collapse', { defaultValue: 'Collapse session rail' })}
             >
-              <span className="codicon codicon-layout-sidebar-left" />
+              <CodiconSvg name="layout-sidebar-left" className="codicon codicon-layout-sidebar-left" />
             </button>
           </div>
         </div>
 
         <div className="session-rail-search">
-          <span className="codicon codicon-search session-rail-search-icon" />
+          <CodiconSvg name="search" className="codicon codicon-search session-rail-search-icon" />
           <input
             type="text"
             value={filter}
@@ -161,14 +162,14 @@ export function SessionRail({
                   key={tab.id}
                   role="tab"
                   aria-selected={active}
-                  title={title}
+                  data-tooltip={title}
                   className={`session-rail-item${active ? ' is-active' : ''}`}
                   onClick={() => { if (!isEditing) handleSelect(tab.id); }}
                   onContextMenu={(e) => handleContextMenu(e, tab)}
                 >
                   <span
                     className={`session-rail-dot${busy ? ' is-busy' : ''}`}
-                    title={busy ? t('chat.sessionRail.running', { defaultValue: 'Running' }) : undefined}
+                    data-tooltip={busy ? t('chat.sessionRail.running', { defaultValue: 'Running' }) : undefined}
                   />
                   {isEditing ? (
                     <input
@@ -197,10 +198,10 @@ export function SessionRail({
                         e.stopPropagation();
                         onCloseTab(tab.id);
                       }}
-                      title={t('chat.closeTab', { defaultValue: 'Close Tab' })}
+                      data-tooltip={t('chat.closeTab', { defaultValue: 'Close Tab' })}
                       aria-label={t('chat.closeTab', { defaultValue: 'Close Tab' })}
                     >
-                      <span className="codicon codicon-close" />
+                      <CodiconSvg name="close" className="codicon codicon-close" />
                     </button>
                   )}
                 </div>

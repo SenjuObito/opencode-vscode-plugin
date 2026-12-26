@@ -340,65 +340,7 @@
     font-size: 15px;
   }
 
-  /*
-   * Custom hover tip below the icon.
-   * Placed under the button so list/panel overflow is less likely to clip it.
-   * Native `title` is kept as a fallback for IDE webviews.
-   */
-  &::after {
-    content: attr(data-tooltip);
-    position: absolute;
-    top: calc(100% + 8px);
-    left: 50%;
-    transform: translateX(-50%);
-    padding: 4px 8px;
-    border-radius: 4px;
-    background: var(--bg-elevated, var(--bg-primary));
-    color: var(--text-secondary);
-    font-size: 12px;
-    line-height: 1.3;
-    white-space: nowrap;
-    box-shadow: var(--shadow-md, 0 2px 8px rgba(0, 0, 0, 0.25));
-    border: 1px solid var(--border-secondary);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.15s ease;
-    z-index: 1000;
-  }
-
-  &::before {
-    content: '';
-    position: absolute;
-    top: calc(100% + 2px);
-    left: 50%;
-    transform: translateX(-50%);
-    border: 5px solid transparent;
-    border-bottom-color: var(--bg-elevated, var(--bg-primary));
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.15s ease;
-    z-index: 1001;
-  }
-
-  &:hover::after,
-  &:hover::before,
-  &:focus-visible::after,
-  &:focus-visible::before {
-    opacity: 1;
-  }
-
-  /* Last action in the row: keep tip from overflowing the right edge */
-  &:last-child::after {
-    left: auto;
-    right: 0;
-    transform: none;
-  }
-
-  &:last-child::before {
-    left: auto;
-    right: 8px;
-    transform: none;
-  }
+  /* Tooltip handled globally by <GlobalTooltip /> via data-tooltip */
 }
 
 .primaryBtn {

@@ -1,3 +1,4 @@
+import { ToolCardIcon } from './ToolCardIcon';
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ToolInput, ToolResultBlock } from '../../types';
@@ -45,11 +46,15 @@ const FILE_LIST_ITEM_STYLE: React.CSSProperties = {
 };
 
 const TOOL_ICON_STYLE: React.CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
   fontSize: '14px',
+  lineHeight: 1,
   color: 'var(--text-secondary)',
   flexShrink: 0,
-  width: '16px',
-  textAlign: 'center',
+  width: '14px',
+  height: '14px',
 };
 
 const PATTERN_STYLE: React.CSSProperties = {
@@ -128,7 +133,7 @@ const parseSearchItem = (item: { name?: string; input?: ToolInput; result?: Tool
 };
 
 const SearchToolGroupBlock = ({ items }: SearchToolGroupBlockProps) => {
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(false);
   const { t } = useTranslation();
   const listRef = useRef<HTMLDivElement>(null);
   const prevItemCountRef = useRef(0);
@@ -181,7 +186,7 @@ const SearchToolGroupBlock = ({ items }: SearchToolGroupBlockProps) => {
         style={headerStyle}
       >
         <div className="task-title-section" style={TITLE_SECTION_STYLE}>
-          <span className="codicon codicon-search tool-title-icon" />
+          <ToolCardIcon kind="search" />
           <span className="tool-title-text" style={TITLE_TEXT_STYLE}>
             {t('tools.searchBatchTitle')}
           </span>
@@ -202,7 +207,7 @@ const SearchToolGroupBlock = ({ items }: SearchToolGroupBlockProps) => {
               key={index}
               className="file-list-item"
               style={FILE_LIST_ITEM_STYLE}
-              title={item.pattern ? `${item.pattern}${item.path ? ` → ${item.path}` : ''}` : item.path}
+              data-tooltip={item.pattern ? `${item.pattern}${item.path ? ` → ${item.path}` : ''}` : item.path}
             >
               {/* Tool type icon */}
               <span

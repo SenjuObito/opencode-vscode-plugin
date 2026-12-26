@@ -77,7 +77,7 @@ const RewindSelectDialog = ({
                 >
                   <div className="rewind-select-item-content">
                     <span className="rewind-select-timestamp">[{sortedMessages.length - index}]</span>
-                    <span className="rewind-select-text" title={item.displayContent}>
+                    <span className="rewind-select-text" data-tooltip={item.displayContent}>
                       {truncateContent(item.displayContent)}
                     </span>
                   </div>

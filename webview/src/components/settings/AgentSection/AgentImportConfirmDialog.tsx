@@ -1,3 +1,4 @@
+import { CodiconSvg } from '../../CodiconSvg';
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -64,7 +65,7 @@ export default function AgentImportConfirmDialog({
         <div className={styles.dialogHeader}>
           <h3>{t('settings.agent.importDialog.title')}</h3>
           <button className={styles.closeBtn} onClick={onCancel}>
-            <span className="codicon codicon-close" />
+            <CodiconSvg name="close" className="codicon codicon-close" />
           </button>
         </div>
 
@@ -176,8 +177,8 @@ export default function AgentImportConfirmDialog({
                       {statusText}
                     </span>
                     {item.conflict && (
-                      <span className={styles.conflictIcon} title={t('settings.agent.importDialog.conflictWarning')}>
-                        <span className="codicon codicon-warning" />
+                      <span className={styles.conflictIcon} data-tooltip={t('settings.agent.importDialog.conflictWarning')}>
+                        <CodiconSvg name="warning" className="codicon codicon-warning" />
                       </span>
                     )}
                   </div>

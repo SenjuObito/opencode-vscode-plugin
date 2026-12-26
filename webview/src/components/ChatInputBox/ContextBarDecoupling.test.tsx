@@ -39,7 +39,7 @@ describe('ContextBar - Decoupled context visibility', () => {
     expect(screen.getByText('MyService.java#L10-20')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /fileContext\.placeholder/i })).toBeNull();
 
-    const closeBtn = screen.getByTitle('Remove file context');
+    const closeBtn = screen.getByLabelText('Remove file context');
     fireEvent.click(closeBtn);
     expect(onClearFile).toHaveBeenCalled();
   });

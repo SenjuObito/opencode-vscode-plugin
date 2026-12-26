@@ -28,7 +28,18 @@
     "seconds": "s",
     "minutes": "m",
     "optional": "Optional",
-    "retry": "Reload"
+    "retry": "Reload",
+    "sessions": "Session tabs",
+    "recommended": "Recommended",
+    "help": "Help",
+    "import": "Import",
+    "refresh": "Refresh",
+    "copy": "Copy",
+    "expand": "Expand",
+    "collapse": "Collapse",
+    "copyFailed": "Copy failed",
+    "running": "Running",
+    "historySession": "History session"
   },
   "chat": {
     "openSourceBanner": "This project is guaranteed to be 100% open source and free (beware of pirated projects)",
@@ -46,6 +57,15 @@
     "tabWaiting": "Action needed",
     "sendFailedNoTab": "Send failed: no tab",
     "sendMessage": "Send message to {{provider}}",
+    "welcomeSubtitle": "Pick a quick starter below, or type your request directly",
+    "welcomeStarterExplain": "Explain code",
+    "welcomeStarterExplainPrompt": "Explain the core logic and call flow of the currently open file.",
+    "welcomeStarterDebug": "Debug issue",
+    "welcomeStarterDebugPrompt": "Help me investigate and fix this issue: ",
+    "welcomeStarterTest": "Write tests",
+    "welcomeStarterTestPrompt": "Add unit tests for the recent changes and run them to verify.",
+    "welcomeStarterReview": "Code review",
+    "welcomeStarterReviewPrompt": "Review the current code for potential issues and improvement suggestions.",
     "createNewSession": "Create New Session",
     "confirmInterrupt": "A conversation is in progress. Creating a new session will interrupt it. Continue?",
     "requestInterrupted": "Request interrupted by user",
@@ -222,7 +242,17 @@
       "expand": "Expand session rail",
       "collapse": "Collapse session rail",
       "running": "Running"
-    }
+    },
+    "planModeEnabled": "Plan mode enabled",
+    "doubleClickResetHeight": "Double-click to reset height",
+    "copyShareLink": "Copy share link",
+    "unshareSession": "Stop sharing",
+    "shareNeedsSession": "Send a message before sharing this session",
+    "shareSession": "Share session",
+    "bridgeUnavailable": "Host bridge is unavailable, please try again",
+    "queuePaused": "Queue paused",
+    "resumeQueue": "Resume",
+    "reasoningTokensSuffix": " (reasoning {{tokens}})"
   },
   "settings": {
     "title": "Settings",
@@ -458,7 +488,9 @@
         "verticalDesc": "Collapsible left session rail in chat view for 1-click switching, auto-drawer on narrow width"
       }
     },
-    "providers": "Provider Management",
+    "providers": {
+      "title": "CLI Management"
+    },
     "providersDesc": "Manage the opencode CLI integration and check its installation status",
     "promptEnhancer": {
       "title": "Prompt Enhancer",
@@ -542,13 +574,19 @@
       "customSectionTitle": "Custom models",
       "editPricing": "Edit pricing"
     },
-    "usage": "Usage Statistics",
+    "usage": {
+      "title": "Token Usage"
+    },
     "usageDesc": "View your Token consumption, cost statistics and usage trend analysis",
-    "mcp": "MCP Servers",
+    "mcp": {
+      "title": "MCP Servers"
+    },
     "mcpDesc": "Configure and manage Model Context Protocol servers",
     "agents": "Agents",
     "agentsDesc": "Manage and configure AI agents",
-    "skills": "Skills",
+    "skills": {
+      "title": "Prompts & Skills"
+    },
     "skillsDesc": "Manage and configure skill modules",
     "other": {
       "title": "Other Settings",
@@ -588,13 +626,16 @@
           "minutesAgo_other": "{{count}} minutes ago",
           "justNow": "just now"
         }
-      }
+      },
+      "loadError": "Failed to load settings"
     },
     "sidebar": {
       "expand": "Expand Sidebar",
       "collapse": "Collapse Sidebar"
     },
-    "community": "Sponsor",
+    "community": {
+      "title": "Support"
+    },
     "communityDesc": "Scan the QR code below to sponsor the author and support ongoing maintenance",
     "versionHistory": "Version History",
     "versionHistoryDesc": "View all version update records",
@@ -753,7 +794,8 @@
         "envKeyInvalid": "Invalid key name (must start with letter/underscore, alphanumeric only)",
         "envKeyProtected": "Cannot set built-in variable: {{key}}",
         "envKeyDuplicate": "Duplicate key: {{key}}",
-        "envValueTooLong": "Value too long (max {{max}} characters)"
+        "envValueTooLong": "Value too long (max {{max}} characters)",
+        "noEnvVars": "No environment variables set"
       }
     },
     "agent": {
@@ -855,7 +897,37 @@
     "contactTitle": "Contact",
     "contactDesc": "Follow or reach out on the platforms below",
     "contactDouyin": "Douyin",
-    "contactXiaohongshu": "Xiaohongshu"
+    "contactXiaohongshu": "Xiaohongshu",
+    "versionHistoryLoadFailed": "Failed to load version history",
+    "openSourceAndVersion": "Open source & version",
+    "prompt": {
+      "dialog": {
+        "nameRequired": "Please enter a prompt name",
+        "addTitle": "Add Prompt",
+        "editTitle": "Edit Prompt",
+        "name": "Name",
+        "namePlaceholder": "Enter prompt name",
+        "content": "Content",
+        "contentPlaceholder": "Enter prompt content",
+        "contentHint": "Reuse this prompt quickly in conversations after saving",
+        "confirmAdd": "Add",
+        "saveChanges": "Save changes"
+      }
+    },
+    "commit": {
+      "title": "Commit Message",
+      "description": "Configure prompt templates used to generate Git commit messages",
+      "prompt": {
+        "label": "Global Prompt",
+        "placeholder": "Enter global prompt for commit message generation",
+        "hint": "Applies to all workspaces"
+      },
+      "projectPrompt": {
+        "label": "Project Prompt",
+        "placeholder": "Enter commit message prompt for this project (optional)",
+        "hint": "Applies only to this workspace and overrides the global prompt"
+      }
+    }
   },
   "history": {
     "title": "History",
@@ -924,7 +996,15 @@
       "secondsAgo": "seconds ago"
     },
     "retry": "Retry",
-    "loadTimeout": "Load history timed out"
+    "loadTimeout": "Load history timed out",
+    "group": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "thisWeek": "This week",
+      "earlier": "Earlier"
+    },
+    "filterAll": "All",
+    "filterFavorite": "Favorites"
   },
   "permission": {
     "dialogTitle": "Permission Request",
@@ -968,7 +1048,10 @@
     "prev": "Previous",
     "next": "Next",
     "unansweredStatus": "Unanswered",
-    "cancelledStatus": "Cancelled"
+    "cancelledStatus": "Cancelled",
+    "cancel": "Cancel",
+    "back": "Back",
+    "shortLabel": "Q&A"
   },
   "planApproval": {
     "title": "Plan Ready for Approval",
@@ -1075,7 +1158,10 @@
   },
   "contextMenu": {
     "copy": "Copy",
-    "quote": "Quote"
+    "quote": "Quote",
+    "cut": "Cut",
+    "paste": "Paste",
+    "newline": "Insert Newline"
   },
   "usage": {
     "checkingLabel": "Checking for tokentracker-cli…",
@@ -1264,7 +1350,11 @@
         "jsonParseError": "JSON parse error: {{message}}"
       }
     },
-    "tools": "Tools",
+    "tools": {
+      "fetchFailed": "Failed to fetch tool list: {{error}}",
+      "emptyConnected": "Tool list is empty. The server is connected but exposes no tools.",
+      "parseFailed": "Failed to parse tool list: {{error}}"
+    },
     "loadTools": "Load Tool List",
     "notConnected": "Not Connected",
     "loadFailed": "Load Failed",
@@ -1278,7 +1368,23 @@
     "noParams": "No Parameters",
     "required": "Required",
     "optional": "Optional",
-    "refreshServer": "Refresh {{name}}"
+    "refreshServer": "Refresh {{name}}",
+    "restartedSuccess": "OpenCode restarted and MCP list refreshed",
+    "connected": "Connected",
+    "preset": "Quick add from built-in presets",
+    "presetShort": "Presets",
+    "pendingRestartHint": "Configuration changed. Restart OpenCode to apply.",
+    "restarting": "Restarting…",
+    "restartOpenCode": "Restart OpenCode",
+    "pendingModified": "Restart required",
+    "pendingAdded": "Pending start",
+    "pendingDeleted": "Pending removal",
+    "reconnect": "Reconnect",
+    "presetDialog": {
+      "title": "Select Preset Server",
+      "description": "Choose a preset MCP server to add quickly. These are officially recommended common tools.",
+      "hint": "Click a preset item to add"
+    }
   },
   "tools": {
     "toolCall": "Tool Call",
@@ -1325,7 +1431,10 @@
     "bashGroupFailed": "failed",
     "promptLabel": "Prompt",
     "updatePlan": "Update Plan",
-    "applyPatch": "Apply Patch"
+    "applyPatch": "Apply Patch",
+    "refreshFileInIdeaSuccess": "File refreshed in editor",
+    "showDiffInIdea": "Show diff in editor",
+    "refreshFileInIdea": "Refresh file in editor"
   },
   "todo": {
     "inProgress": "In Progress {{completed}}/{{total}} tasks",
@@ -1348,7 +1457,8 @@
       "unitMs": "ms",
       "unitS": "s",
       "unitTools": "tools",
-      "unitTokens": "tokens"
+      "unitTokens": "tokens",
+      "filesRead": "{{count}} files read"
     }
   },
   "statusPanel": {
@@ -1520,7 +1630,16 @@
           "link1": "Codex Skills Documentation"
         }
       }
-    }
+    },
+    "pathCopied": "Path copied",
+    "idCopied": "ID copied",
+    "builtin": "Built-in",
+    "runtimeLoaded": "Loaded at runtime",
+    "searchPlaceholderWithPath": "Search name, description, or path…",
+    "readonly": "Read-only",
+    "copyId": "Copy ID",
+    "builtinReadonlyNote": "Built into OpenCode; cannot be modified or deleted",
+    "copyPath": "Copy path"
   },
   "claudeEffort": {
     "title": "Select effort level",
@@ -1647,7 +1766,7 @@
       "tooltip": "Bypass all permission checks",
       "description": "Fully automated, bypassing all permission checks [Use with caution]"
     },
-    "switchHint": "to switch modes"
+    "switchHint": "Switch modes"
   },
   "codexModes": {
     "default": {
@@ -1817,7 +1936,9 @@
     "copyError": "Copy Error Info",
     "copied": "Copied!",
     "reload": "Reload Application",
-    "helpText": "If the problem persists, please copy the error information and submit it as an issue on GitHub, or share it in the community group."
+    "helpText": "If the problem persists, please copy the error information and submit it as an issue on GitHub, or share it in the community group.",
+    "debugHints": "Debug hints",
+    "componentChain": "Component chain"
   },
   "aiBridge": {
     "claudeCodeInterrupted": "OpenCode was interrupted (possibly response timeout or user cancellation):",

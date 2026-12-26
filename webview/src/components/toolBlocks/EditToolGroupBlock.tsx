@@ -1,3 +1,5 @@
+import { CodiconSvg } from '../CodiconSvg';
+import { ToolCardIcon } from './ToolCardIcon';
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ToolInput, ToolResultBlock } from '../../types';
@@ -61,10 +63,11 @@ const DELETED_TEXT_STYLE: React.CSSProperties = { color: 'var(--diff-deleted-acc
 const STATS_SPACER_STYLE: React.CSSProperties = { margin: '0 4px' };
 
 const FILE_ICON_STYLE: React.CSSProperties = {
-  display: 'flex',
+  display: 'inline-flex',
   alignItems: 'center',
-  width: '16px',
-  height: '16px',
+  justifyContent: 'center',
+  width: '14px',
+  height: '14px',
   flexShrink: 0,
 };
 
@@ -236,7 +239,7 @@ const EditFileItem = ({ item, onFileClick, onShowDiff, onRefresh, t }: EditFileI
   return (
     <div className="file-list-item" style={FILE_LIST_ITEM_STYLE}>
       <span
-        style={FILE_ICON_STYLE}
+        className="tool-file-icon" style={FILE_ICON_STYLE}
         dangerouslySetInnerHTML={{ __html: getFileIconSvg(item.fileName) }}
       />
       <span
@@ -266,17 +269,17 @@ const EditFileItem = ({ item, onFileClick, onShowDiff, onRefresh, t }: EditFileI
       <div style={ACTIONS_STYLE}>
         <button
           onClick={(e) => onShowDiff(item, e)}
-          title={t('tools.showDiffInIdea')}
+          data-tooltip={t('tools.showDiffInIdea')}
           className="edit-group-action-btn"
         >
-          <span className="codicon codicon-diff" style={ACTION_ICON_STYLE} />
+          <CodiconSvg name="diff" className="codicon codicon-diff" style={ACTION_ICON_STYLE} />
         </button>
         <button
           onClick={(e) => onRefresh(item.openPath, e)}
-          title={t('tools.refreshFileInIdea')}
+          data-tooltip={t('tools.refreshFileInIdea')}
           className="edit-group-action-btn"
         >
-          <span className="codicon codicon-refresh" style={ACTION_ICON_STYLE} />
+          <CodiconSvg name="refresh" className="codicon codicon-refresh" style={ACTION_ICON_STYLE} />
         </button>
       </div>
 
@@ -289,7 +292,7 @@ const EditFileItem = ({ item, onFileClick, onShowDiff, onRefresh, t }: EditFileI
 };
 
 const EditToolGroupBlock = ({ items }: EditToolGroupBlockProps) => {
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(false);
   const { t } = useTranslation();
   const listRef = useRef<HTMLDivElement>(null);
   const prevItemCountRef = useRef(0);
@@ -373,7 +376,7 @@ const EditToolGroupBlock = ({ items }: EditToolGroupBlockProps) => {
         style={headerStyle}
       >
         <div className="task-title-section" style={TITLE_SECTION_STYLE}>
-          <span className="codicon codicon-edit tool-title-icon" />
+          <ToolCardIcon kind="edit" />
           <span className="tool-title-text" style={TITLE_TEXT_STYLE}>
             {t('tools.editBatchTitle')}
           </span>

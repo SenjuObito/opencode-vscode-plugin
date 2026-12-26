@@ -1093,7 +1093,7 @@ const MarkdownBlock = ({ content = '', isStreaming = false }: MarkdownBlockProps
           <button
             className="image-preview-close"
             onClick={() => setPreviewSrc(null)}
-            title={t('chat.closePreview')}
+            data-tooltip={t('chat.closePreview')}
           >
             ×
           </button>

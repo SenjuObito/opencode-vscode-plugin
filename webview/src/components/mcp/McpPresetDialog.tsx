@@ -131,7 +131,7 @@ export function McpPresetDialog({ onClose, onSelect }: McpPresetDialogProps) {
     <div className="dialog-overlay" onClick={handleOverlayClick}>
       <div className="dialog mcp-preset-dialog">
         <div className="dialog-header">
-          <h3>选择预设服务器</h3>
+          <h3>{t('mcp.presetDialog.title')}</h3>
           <button className="close-btn" onClick={onClose}>
             <span className="codicon codicon-close"></span>
           </button>
@@ -139,7 +139,7 @@ export function McpPresetDialog({ onClose, onSelect }: McpPresetDialogProps) {
 
         <div className="dialog-body">
           <p className="dialog-desc">
-            选择一个预设的 MCP 服务器快速添加。这些是官方推荐的常用工具。
+            {t('mcp.presetDialog.description')}
           </p>
 
           <div className="preset-list">
@@ -177,9 +177,9 @@ export function McpPresetDialog({ onClose, onSelect }: McpPresetDialogProps) {
         <div className="dialog-footer">
           <div className="footer-hint">
             <span className="codicon codicon-info"></span>
-            点击预设项即可添加
+            <span>{t('mcp.presetDialog.hint')}</span>
           </div>
-          <button className="btn btn-secondary" onClick={onClose}>取消</button>
+          <button className="btn btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
         </div>
       </div>
     </div>

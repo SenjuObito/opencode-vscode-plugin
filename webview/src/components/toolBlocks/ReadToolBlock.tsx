@@ -1,3 +1,5 @@
+import { CodiconSvg } from '../CodiconSvg';
+import { ToolCardIcon } from './ToolCardIcon';
 import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ToolInput, ToolResultBlock } from '../../types';
@@ -16,16 +18,19 @@ interface ReadToolBlockProps {
 }
 
 const FILE_LINK_STYLE: React.CSSProperties = {
-  display: 'flex',
+  display: 'inline-flex',
   alignItems: 'center',
+  gap: '4px',
+  marginLeft: '6px',
 };
 
 const FILE_ICON_STYLE: React.CSSProperties = {
-  marginRight: '4px',
-  display: 'flex',
+  display: 'inline-flex',
   alignItems: 'center',
-  width: '16px',
-  height: '16px',
+  justifyContent: 'center',
+  width: '14px',
+  height: '14px',
+  flexShrink: 0,
 };
 
 const LINE_INFO_STYLE: React.CSSProperties = {
@@ -99,7 +104,6 @@ const ReadToolBlock = memo(function ReadToolBlock({ input, result, toolId }: Rea
   const filePath = target?.rawPath;
   const lineInfo = getToolLineInfo(input, target);
   const isDirectory = target?.isDirectory ?? false;
-  const iconClass = isDirectory ? 'codicon-folder' : 'codicon-file-code';
   const actionText = isDirectory ? t('permission.tools.readDirectory') : t('permission.tools.Read');
 
   const fileLinkTooltip = useResolvedFileLinkTooltip(
@@ -148,7 +152,7 @@ const ReadToolBlock = memo(function ReadToolBlock({ input, result, toolId }: Rea
         style={headerStyle}
       >
         <div className="task-title-section">
-          <span className={`codicon ${iconClass} tool-title-icon`} />
+          <ToolCardIcon kind="read" />
 
           <span className="tool-title-text">
             {actionText}
@@ -160,10 +164,11 @@ const ReadToolBlock = memo(function ReadToolBlock({ input, result, toolId }: Rea
             style={FILE_LINK_STYLE}
           >
             <span
+              className="tool-file-icon"
               style={FILE_ICON_STYLE}
               dangerouslySetInnerHTML={{ __html: getFileIconSvg() }}
             />
-            {target?.displayPath || filePath}
+            <span className="tool-file-label">{target?.displayPath || filePath}</span>
           </span>
 
           {lineInfo.start && (
@@ -175,7 +180,7 @@ const ReadToolBlock = memo(function ReadToolBlock({ input, result, toolId }: Rea
           )}
           {resultImages.length > 0 && (
             <span className="tool-title-summary" style={IMAGE_HINT_STYLE}>
-              <span className="codicon codicon-file-media" />
+              <CodiconSvg name="file-media" className="codicon codicon-file-media" />
               {resultImages.length}
             </span>
           )}

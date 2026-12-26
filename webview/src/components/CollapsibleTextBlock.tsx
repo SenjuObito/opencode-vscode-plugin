@@ -151,7 +151,7 @@ export function convertAtFileRefsToLinks(text: string): string {
       href = encodedPath;
     }
 
-    result += `<a class="file-link" data-linkify="file" href="${escapeHtml(href)}" title="${escapeHtml(rawPath)}">${escapeHtml(displayText)}</a>`;
+    result += `<a class="file-link" data-linkify="file" href="${escapeHtml(href)}" data-tooltip="${escapeHtml(rawPath)}">${escapeHtml(displayText)}</a>`;
 
     // Advance past the full match: @ + rawPath + optional #L suffix
     i += 1 + extracted.rawPath.length; // skip '@' + rawPath

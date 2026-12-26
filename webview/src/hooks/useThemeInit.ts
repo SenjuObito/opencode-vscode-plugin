@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { applyChatBarThemeColor, isValidHexColor } from '../utils/chatBarTheme';
+import { applyUserMsgThemeColor } from '../utils/userMsgTheme';
 import { applyFontSizeLevel } from '../utils/fontScale';
 import {
   getUiPreferences,
@@ -25,11 +26,11 @@ function applyAppearance(prefs: UiPreferences, ideTheme: 'light' | 'dark' | null
     document.documentElement.style.removeProperty('--bg-chat');
   }
 
-  if (prefs.userMsgColor && isValidHexColor(prefs.userMsgColor)) {
-    document.documentElement.style.setProperty('--color-message-user-bg', prefs.userMsgColor);
-  } else {
-    document.documentElement.style.removeProperty('--color-message-user-bg');
-  }
+  const effectiveMode =
+    prefs.theme === 'light' || prefs.theme === 'dark'
+      ? prefs.theme
+      : ideTheme ?? undefined;
+  applyUserMsgThemeColor(prefs.userMsgColor, effectiveMode);
 
   applyChatBarThemeColor(prefs.chatBarColor);
 }

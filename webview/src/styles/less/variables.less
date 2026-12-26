@@ -1,6 +1,7 @@
 /* ==================== 主题变量定义 ==================== */
 /* 暗色主题（默认） */
 :root, [data-theme="dark"] {
+    color-scheme: dark;
     /* 背景色（恢复插件原始 VS Code 中性深灰配色） */
     --bg-primary: #1e1e1e;
     --bg-chat: var(--bg-primary);
@@ -100,9 +101,16 @@
 
     /* 消息颜色 */
     --color-message-user-bg: #1b2230;
+    --color-message-user-border: rgba(130, 165, 255, 0.24);
     --color-message-user-text: #eceff4;
     --color-message-user-code-bg: rgba(255, 255, 255, 0.08);
     --color-message-user-code-border: rgba(255, 255, 255, 0.12);
+    --color-session-tab-active-bg: #2f4562;
+    --color-session-tab-active-border: rgba(116, 166, 245, 0.68);
+    --color-session-tab-active-hover-bg: #375072;
+    --color-session-tab-active-hover-border: rgba(134, 180, 250, 0.82);
+    --color-session-tab-active-icon: #74a6f5;
+    --color-message-anchor-active-glow: rgba(59, 130, 246, 0.24);
     --color-message-error-border: #d32f2f;
     --color-message-role-user: #4a90e2;
     --color-message-role-assistant: #d97757;
@@ -227,6 +235,7 @@
 
 /* 亮色主题 */
 [data-theme="light"] {
+    color-scheme: light;
     /* 背景色 */
     --bg-primary: #ffffff;
     --bg-chat: var(--bg-primary);
@@ -325,10 +334,17 @@
     --color-warning-button-hover: #ef6c00;
 
     /* 消息颜色 */
-    --color-message-user-bg: #0078d4;
-    --color-message-user-text: #ffffff;
-    --color-message-user-code-bg: rgba(0, 0, 0, 0.15);
-    --color-message-user-code-border: rgba(255, 255, 255, 0.2);
+    --color-message-user-bg: #edf5fc;
+    --color-message-user-border: rgba(0, 120, 212, 0.26);
+    --color-message-user-text: #1f2328;
+    --color-message-user-code-bg: rgba(0, 0, 0, 0.055);
+    --color-message-user-code-border: rgba(0, 0, 0, 0.1);
+    --color-session-tab-active-bg: #dcebf7;
+    --color-session-tab-active-border: rgba(40, 132, 204, 0.52);
+    --color-session-tab-active-hover-bg: #cee2f3;
+    --color-session-tab-active-hover-border: rgba(32, 120, 194, 0.68);
+    --color-session-tab-active-icon: #2884cc;
+    --color-message-anchor-active-glow: rgba(0, 120, 212, 0.24);
     --color-message-error-border: #c50f1f;
     --color-message-role-user: #0066cc;
     --color-message-role-assistant: #c05010;

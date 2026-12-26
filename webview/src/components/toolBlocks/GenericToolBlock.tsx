@@ -1,3 +1,5 @@
+import { CodiconSvg } from '../CodiconSvg';
+import { ToolCardIcon } from './ToolCardIcon';
 import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ToolInput, ToolResultBlock } from '../../types';
@@ -13,15 +15,18 @@ import { getToolLineInfo, resolveToolTarget, summarizeToolCommand, extractPathsF
 const SUMMARY_FILE_STYLE: React.CSSProperties = {
   display: 'inline-flex',
   alignItems: 'center',
+  gap: '4px',
+  marginLeft: '6px',
   maxWidth: 'fit-content',
 };
 
 const FILE_ICON_STYLE: React.CSSProperties = {
-  marginRight: '4px',
-  display: 'flex',
+  display: 'inline-flex',
   alignItems: 'center',
-  width: '16px',
-  height: '16px',
+  justifyContent: 'center',
+  width: '14px',
+  height: '14px',
+  flexShrink: 0,
 };
 
 const PATCH_FILES_CONTAINER_STYLE: React.CSSProperties = {
@@ -69,8 +74,14 @@ const CODICON_MAP: Record<string, string> = {
   edit: 'codicon-edit',
   write: 'codicon-pencil',
   bash: 'codicon-terminal',
+  execute: 'codicon-terminal',
+  execute_command: 'codicon-terminal',
+  executecommand: 'codicon-terminal',
   grep: 'codicon-search',
-  glob: 'codicon-folder',
+  glob: 'codicon-search',
+  search: 'codicon-search',
+  find: 'codicon-search',
+  search_files: 'codicon-search',
   task: 'codicon-tools',
   webfetch: 'codicon-globe',
   websearch: 'codicon-search',
@@ -121,6 +132,7 @@ const getToolDisplayName = (t: any, name?: string, input?: ToolInput) => {
     'replace_string': 'tools.replaceString',
     'bash': 'tools.runCommand',
     'run_terminal_cmd': 'tools.runCommand',
+    'execute': 'tools.executeCommand',
     'execute_command': 'tools.executeCommand',
     'executecommand': 'tools.executeCommand',
     'shell_command': 'tools.runCommand',
@@ -225,10 +237,11 @@ const PatchFileLink = ({ path }: PatchFileLinkProps) => {
       style={PATCH_FILE_LINK_STYLE}
     >
       <span
+        className="tool-file-icon"
         style={FILE_ICON_STYLE}
         dangerouslySetInnerHTML={{ __html: getFileIcon(ext ?? '', fileName) }}
       />
-      {fileName}
+      <span className="tool-file-label">{fileName}</span>
     </span>
   );
 };
@@ -344,7 +357,15 @@ const GenericToolBlock = memo(function GenericToolBlock({ name, input, result, t
         style={headerStyle}
       >
         <div className="task-title-section">
-          <span className={`codicon ${codicon} tool-title-icon`} />
+          <ToolCardIcon
+            kind={
+              codicon === 'codicon-search' ? 'search'
+                : codicon === 'codicon-eye' || codicon === 'codicon-folder' ? 'read'
+                  : codicon === 'codicon-edit' || codicon === 'codicon-pencil' ? 'edit'
+                    : codicon === 'codicon-terminal' ? 'bash'
+                      : 'tool'
+            }
+          />
 
           <span className="tool-title-text">
             {displayName}
@@ -358,11 +379,12 @@ const GenericToolBlock = memo(function GenericToolBlock({ name, input, result, t
               >
                 {(effectiveIsFile || isDirectoryPath) && (
                    <span
+                      className="tool-file-icon"
                       style={FILE_ICON_STYLE}
                       dangerouslySetInnerHTML={{ __html: getFileIconSvg() }}
                    />
                 )}
-                {summary}
+                <span className="tool-file-label">{summary}</span>
               </span>
             )}
           {patchFiles.length > 0 && (
@@ -384,7 +406,7 @@ const GenericToolBlock = memo(function GenericToolBlock({ name, input, result, t
           )}
           {resultImages.length > 0 && (
             <span className="tool-title-summary" style={IMAGE_HINT_STYLE}>
-              <span className="codicon codicon-file-media" />
+              <CodiconSvg name="file-media" className="codicon codicon-file-media" />
               {resultImages.length}
             </span>
           )}

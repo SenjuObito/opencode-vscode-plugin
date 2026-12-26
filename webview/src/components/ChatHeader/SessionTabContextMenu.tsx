@@ -1,3 +1,4 @@
+import { CodiconSvg } from '../CodiconSvg';
 import React, { useEffect, useRef } from 'react';
 import type { TFunction } from 'i18next';
 import type { SessionTabData } from './types';
@@ -99,7 +100,7 @@ export const SessionTabContextMenu: React.FC<SessionTabContextMenuProps> = ({
           onRename();
         }}
       >
-        <span className="codicon codicon-edit" />
+        <CodiconSvg name="edit" className="codicon codicon-edit" />
         <span>{t('chat.renameSession', { defaultValue: '重命名' })}</span>
       </button>
 
@@ -111,7 +112,7 @@ export const SessionTabContextMenu: React.FC<SessionTabContextMenuProps> = ({
           onFork();
         }}
       >
-        <span className="codicon codicon-git-branch" />
+        <CodiconSvg name="git-branch" className="codicon codicon-git-branch" />
         <span>{t('chat.forkSession', { defaultValue: 'Fork 会话' })}</span>
       </button>
 
@@ -123,7 +124,7 @@ export const SessionTabContextMenu: React.FC<SessionTabContextMenuProps> = ({
           onExport();
         }}
       >
-        <span className="codicon codicon-markdown" />
+        <CodiconSvg name="markdown" className="codicon codicon-markdown" />
         <span>{t('chat.exportMarkdown', { defaultValue: '导出为 Markdown' })}</span>
       </button>
 
@@ -147,7 +148,7 @@ export const SessionTabContextMenu: React.FC<SessionTabContextMenuProps> = ({
                   onCopyShareLink();
                 }}
               >
-                <span className="codicon codicon-copy" />
+                <CodiconSvg name="copy" className="codicon codicon-copy" />
                 <span>{t('chat.copyShareLink', { defaultValue: '复制分享链接' })}</span>
               </button>
               <button
@@ -158,7 +159,7 @@ export const SessionTabContextMenu: React.FC<SessionTabContextMenuProps> = ({
                   onUnshare();
                 }}
               >
-                <span className="codicon codicon-close" />
+                <CodiconSvg name="close" className="codicon codicon-close" />
                 <span>{t('chat.unshareSession', { defaultValue: '关闭分享' })}</span>
               </button>
             </>
@@ -167,13 +168,13 @@ export const SessionTabContextMenu: React.FC<SessionTabContextMenuProps> = ({
               className="context-menu-item"
               role="menuitem"
               disabled={!tab.sessionId}
-              title={!tab.sessionId ? t('chat.shareNeedsSession', { defaultValue: '先发送一条消息，再分享这个会话' }) : undefined}
+              data-tooltip={!tab.sessionId ? t('chat.shareNeedsSession', { defaultValue: '先发送一条消息，再分享这个会话' }) : undefined}
               onClick={() => {
                 onClose();
                 onShare();
               }}
             >
-              <span className="codicon codicon-share" />
+              <CodiconSvg name="share" className="codicon codicon-share" />
               <span>{t('chat.shareSession', { defaultValue: '分享会话' })}</span>
             </button>
           )}
@@ -190,7 +191,7 @@ export const SessionTabContextMenu: React.FC<SessionTabContextMenuProps> = ({
           onCloseTab();
         }}
       >
-        <span className="codicon codicon-close" />
+        <CodiconSvg name="close" className="codicon codicon-close" />
         <span>{t('chat.closeTab', { defaultValue: '关闭标签页' })}</span>
       </button>
 
@@ -203,7 +204,7 @@ export const SessionTabContextMenu: React.FC<SessionTabContextMenuProps> = ({
           onCloseOthers?.();
         }}
       >
-        <span className="codicon codicon-close-all" />
+        <CodiconSvg name="close-all" className="codicon codicon-close-all" />
         <span>{t('chat.closeOtherTabs', { defaultValue: '关闭其他标签页' })}</span>
       </button>
 
@@ -216,7 +217,7 @@ export const SessionTabContextMenu: React.FC<SessionTabContextMenuProps> = ({
           onCloseToRight?.();
         }}
       >
-        <span className="codicon codicon-arrow-right" />
+        <CodiconSvg name="arrow-right" className="codicon codicon-arrow-right" />
         <span>{t('chat.closeTabsToRight', { defaultValue: '关闭右侧标签页' })}</span>
       </button>
 
@@ -229,7 +230,7 @@ export const SessionTabContextMenu: React.FC<SessionTabContextMenuProps> = ({
           onCloseToLeft?.();
         }}
       >
-        <span className="codicon codicon-arrow-left" />
+        <CodiconSvg name="arrow-left" className="codicon codicon-arrow-left" />
         <span>{t('chat.closeTabsToLeft', { defaultValue: '关闭左侧标签页' })}</span>
       </button>
 
@@ -242,7 +243,7 @@ export const SessionTabContextMenu: React.FC<SessionTabContextMenuProps> = ({
           onCloseAll?.();
         }}
       >
-        <span className="codicon codicon-clear-all" />
+        <CodiconSvg name="clear-all" className="codicon codicon-clear-all" />
         <span>{t('chat.closeAllTabs', { defaultValue: '关闭所有标签页' })}</span>
       </button>
     </div>

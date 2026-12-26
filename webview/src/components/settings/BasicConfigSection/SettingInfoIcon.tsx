@@ -1,3 +1,4 @@
+import { CodiconSvg } from '../../CodiconSvg';
 import styles from './style.module.less';
 
 interface SettingInfoIconProps {
@@ -14,7 +15,7 @@ export function SettingInfoIcon({ text }: SettingInfoIconProps) {
       role="img"
       aria-label={text}
     >
-      <span className="codicon codicon-info" aria-hidden="true" />
+      <CodiconSvg name="info" className="codicon codicon-info" aria-hidden="true" />
     </span>
   );
 }

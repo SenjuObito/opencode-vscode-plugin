@@ -7,7 +7,7 @@ interface WaitingIndicatorProps {
   startTime?: number;
 }
 
-export const WaitingIndicator = ({ size = 18, startTime }: WaitingIndicatorProps) => {
+export const WaitingIndicator = ({ size: _size = 18, startTime }: WaitingIndicatorProps) => {
   const { t } = useTranslation();
   const [dotCount, setDotCount] = useState(1);
   const [elapsedSeconds, setElapsedSeconds] = useState(() => {
@@ -44,25 +44,24 @@ export const WaitingIndicator = ({ size = 18, startTime }: WaitingIndicatorProps
 
   const dots = '.'.repeat(dotCount);
 
-  const spinnerStyle: React.CSSProperties = { width: size, height: size };
-
-  // Format elapsed time: show "X seconds" under 60s, "X min Y sec" above 60s
-  const formatElapsedTime = (seconds: number): string => {
-    if (seconds < 60) {
-      return `${seconds} ${t('common.seconds')}`;
-    }
-    const minutes = Math.floor(seconds / 60);
-    const remainingSeconds = seconds % 60;
-    return `${t('chat.minutesAndSeconds', { minutes, seconds: remainingSeconds })}`;
+  const formatCompactElapsed = (seconds: number): string => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${String(secs).padStart(2, '0')}`;
   };
 
+  const fullElapsedTitle = t('chat.elapsedTime', {
+    time: elapsedSeconds < 60
+      ? `${elapsedSeconds} ${t('common.seconds')}`
+      : t('chat.minutesAndSeconds', { minutes: Math.floor(elapsedSeconds / 60), seconds: elapsedSeconds % 60 }),
+  });
+
   return (
-    <div className="waiting-indicator">
-      <span className="waiting-spinner" style={spinnerStyle} />
+    <div className="waiting-indicator" role="status" aria-live="polite" data-tooltip={fullElapsedTitle}>
       <span className="waiting-text">
-	        {t('chat.generatingResponse')}<span className="waiting-dots">{dots}</span>
-	        <span className="waiting-seconds">（{t('chat.elapsedTime', { time: formatElapsedTime(elapsedSeconds) })}）</span>
+        {t('chat.generatingResponse')}<span className="waiting-dots">{dots}</span>
       </span>
+      <span className="waiting-elapsed">{formatCompactElapsed(elapsedSeconds)}</span>
     </div>
   );
 };

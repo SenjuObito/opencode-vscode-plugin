@@ -105,9 +105,9 @@ const STATUS_I18N_KEY: Record<QuestionSummaryStatus, string> = {
 };
 
 const STATUS_FALLBACK: Record<QuestionSummaryStatus, string> = {
-  answered: '已回答',
-  cancelled: '已取消',
-  unanswered: '未回答',
+  answered: 'Answered',
+  cancelled: 'Cancelled',
+  unanswered: 'Unanswered',
 };
 
 /**

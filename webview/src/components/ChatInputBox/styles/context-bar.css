@@ -113,73 +113,30 @@
   max-width: 240px;
 }
 
-/* Tooltip styles - for ContextBar item (CSS implementation) */
+/* Tooltip for ContextBar items is handled globally by <GlobalTooltip /> */
 .context-item.has-tooltip {
   position: relative;
-}
-
-.context-item.has-tooltip:hover::after {
-  content: attr(data-tooltip);
-  position: absolute;
-  bottom: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  margin-bottom: 4px;
-
-  background: var(--dropdown-bg);
-  color: var(--text-primary);
-  border: 1px solid var(--dropdown-border);
-  border-radius: 6px;
-  padding: 6px 12px;
-  font-size: 12px;
-  line-height: 1.4;
-  white-space: pre-wrap;
-  word-break: break-all;
-  max-width: 300px;
-  width: max-content;
-
-  z-index: 1000;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-  pointer-events: none;
-  opacity: 0;
-  animation: tooltip-fade-in 0.2s forwards;
-}
-
-.context-item.has-tooltip:hover::before {
-  content: '';
-  position: absolute;
-  bottom: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  margin-bottom: -2px;
-  border: 6px solid transparent;
-  border-top-color: var(--dropdown-border);
-  z-index: 1000;
-  opacity: 0;
-  animation: tooltip-fade-in 0.2s forwards;
 }
 
 /* Tooltip Popup (JS implementation, used to break out of overflow constraints in InputBox) */
 .tooltip-popup {
   position: fixed;
   /* Remove translateY from transform, use margin-top for fine-tuning instead to avoid animation conflicts */
-  transform: translateX(-50%);
-  
-  background: var(--dropdown-bg);
-  color: var(--text-primary);
-  border: 1px solid var(--dropdown-border);
-  border-radius: 6px;
-  padding: 6px 12px;
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  border: none;
+  border-radius: 4px;
+  padding: 4px 8px;
   font-size: 12px;
   line-height: 1.4;
   white-space: pre-wrap;
-  word-break: break-all;
+  word-break: break-word;
   max-width: 300px;
   width: max-content;
   
   /* Ensure z-index is high enough */
   z-index: 99999;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--shadow-md);
   pointer-events: none;
   
   /* Use CSS variable to control horizontal offset, defaults to -50% (centered) */

@@ -1,3 +1,4 @@
+import { CodiconSvg } from './CodiconSvg';
 /**
  * StatusNoticeBar
  *
@@ -397,7 +398,7 @@ const NoticeBar = ({
       <button
         type="button"
         className="status-notice-action"
-        title={action.tooltip}
+        data-tooltip={action.tooltip}
         onClick={action.onClick}
       >
         {action.label}
@@ -407,10 +408,10 @@ const NoticeBar = ({
       type="button"
       className="status-notice-dismiss"
       aria-label={dismissLabel}
-      title={dismissLabel}
+      data-tooltip={dismissLabel}
       onClick={onDismiss}
     >
-      <span className="codicon codicon-close" />
+      <CodiconSvg name="close" className="codicon codicon-close" />
     </button>
   </div>
 );

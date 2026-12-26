@@ -1,0 +1,42 @@
+/* Unified global tooltip — exact visual match to header button `.tooltip-bottom-center` (mixins.less) */
+.global-tooltip {
+    position: fixed;
+    z-index: 10000;
+    pointer-events: none;
+    background: var(--bg-elevated);
+    color: var(--text-secondary);
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: calc(var(--ui-font-sm, 12px) * var(--font-scale, 1));
+    line-height: 1.4;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-width: 300px;
+    box-shadow: var(--shadow-md);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+
+    &.is-visible {
+        opacity: 1;
+    }
+
+    &::before {
+        content: '';
+        position: absolute;
+        left: var(--tooltip-arrow-left, 50%);
+        transform: translateX(-50%);
+        border-left: 5px solid transparent;
+        border-right: 5px solid transparent;
+        pointer-events: none;
+    }
+
+    &.global-tooltip--bottom::before {
+        top: -5px;
+        border-bottom: 5px solid var(--bg-elevated);
+    }
+
+    &.global-tooltip--top::before {
+        bottom: -5px;
+        border-top: 5px solid var(--bg-elevated);
+    }
+}

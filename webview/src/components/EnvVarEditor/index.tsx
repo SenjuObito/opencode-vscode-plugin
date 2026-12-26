@@ -1,3 +1,4 @@
+import { CodiconSvg } from '../CodiconSvg';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { EnvVarEntry } from '../../types/provider';
@@ -159,9 +160,9 @@ export default function EnvVarEditor({ entries, onChange, disabled }: EnvVarEdit
                   className={styles.deleteBtn}
                   onClick={() => handleDelete(index)}
                   disabled={disabled}
-                  title={t('common.delete')}
+                  data-tooltip={t('common.delete')}
                 >
-                  <span className="codicon codicon-trash" />
+                  <CodiconSvg name="trash" className="codicon codicon-trash" />
                 </button>
               </div>
             );
@@ -179,7 +180,7 @@ export default function EnvVarEditor({ entries, onChange, disabled }: EnvVarEdit
         onClick={handleAdd}
         disabled={disabled}
       >
-        <span className="codicon codicon-add" />
+        <CodiconSvg name="add" className="codicon codicon-add" />
         {t('settings.codexProvider.dialog.addEnvVar')}
       </button>
     </div>

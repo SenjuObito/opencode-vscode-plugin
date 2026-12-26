@@ -34,9 +34,10 @@ describe('RevertPlaceholderBar', () => {
     );
 
     expect(screen.getByText('3 messages undone')).toBeTruthy();
-    expect(screen.getByTitle('chat.redoTooltip')).toBeTruthy();
+    const redoBtn = document.querySelector('[data-tooltip="chat.redoTooltip"]')!;
+    expect(redoBtn).toBeTruthy();
 
-    fireEvent.click(screen.getByTitle('chat.redoTooltip'));
+    fireEvent.click(redoBtn);
     expect(onRestore).toHaveBeenCalledTimes(1);
   });
 

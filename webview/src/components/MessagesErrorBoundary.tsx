@@ -1,3 +1,4 @@
+import { CodiconSvg } from './CodiconSvg';
 import React, { Component, type ReactNode } from 'react';
 import type { TFunction } from 'i18next';
 
@@ -52,8 +53,8 @@ export class MessagesErrorBoundary extends Component<MessagesErrorBoundaryProps,
 
       return (
         <div className="messages-render-error-container" style={{ padding: '24px 16px', textAlign: 'center' }}>
-          <div style={{ color: 'var(--vscode-errorForeground, #f48771)', marginBottom: '12px' }}>
-            <span className="codicon codicon-warning" style={{ marginRight: '8px', verticalAlign: 'middle' }} />
+          <div style={{ color: 'var(--color-error)', marginBottom: '12px' }}>
+            <CodiconSvg name="warning" className="codicon codicon-warning" style={{ marginRight: '8px', verticalAlign: 'middle' }} />
             <span>{errorMsg}</span>
           </div>
           <button

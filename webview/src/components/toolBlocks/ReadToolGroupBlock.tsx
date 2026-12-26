@@ -1,3 +1,4 @@
+import { ToolCardIcon } from './ToolCardIcon';
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ToolInput, ToolResultBlock } from '../../types';
@@ -44,10 +45,11 @@ const TITLE_SUMMARY_STYLE: React.CSSProperties = {
 
 const FILE_ICON_STYLE: React.CSSProperties = {
   marginRight: '8px',
-  display: 'flex',
+  display: 'inline-flex',
   alignItems: 'center',
-  width: '16px',
-  height: '16px',
+  justifyContent: 'center',
+  width: '14px',
+  height: '14px',
   flexShrink: 0,
 };
 
@@ -150,7 +152,7 @@ const FileListItem = ({ item, onFileClick }: FileListItemProps) => {
       {...fileLinkTooltip}
     >
       <span
-        style={FILE_ICON_STYLE}
+        className="tool-file-icon" style={FILE_ICON_STYLE}
         dangerouslySetInnerHTML={{ __html: getFileIconSvg(item.cleanFileName, item.isDirectory) }}
       />
       <span style={FILE_NAME_STYLE}>
@@ -171,7 +173,7 @@ const FileListItem = ({ item, onFileClick }: FileListItemProps) => {
 
 const ReadToolGroupBlock = ({ items }: ReadToolGroupBlockProps) => {
   // Default to expanded
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(false);
   const { t } = useTranslation();
   const listRef = useRef<HTMLDivElement>(null);
   const prevItemCountRef = useRef(0);
@@ -232,7 +234,7 @@ const ReadToolGroupBlock = ({ items }: ReadToolGroupBlockProps) => {
         style={headerStyle}
       >
         <div className="task-title-section" style={TITLE_SECTION_STYLE}>
-          <span className="codicon codicon-file-code tool-title-icon" />
+          <ToolCardIcon kind="read" />
           <span className="tool-title-text" style={TITLE_TEXT_STYLE}>
             {t('permission.tools.ReadBatch')}
           </span>

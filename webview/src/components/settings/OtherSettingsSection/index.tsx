@@ -1,3 +1,4 @@
+import { CodiconSvg } from '../../CodiconSvg';
 import { useState, useEffect, useCallback, Component, type ReactNode } from 'react';
 import styles from './style.module.less';
 import { useTranslation } from 'react-i18next';
@@ -43,7 +44,7 @@ class OtherSettingsErrorBoundary extends Component<
     if (this.state.hasError) {
       return (
         <div className={styles.errorFallback}>
-          <span className="codicon codicon-warning" />
+          <CodiconSvg name="warning" className="codicon codicon-warning" />
           <span>{this.props.fallbackMessage}</span>
         </div>
       );
@@ -224,7 +225,7 @@ const OtherSettingsSection = ({
               className={`${styles.v2PillBtn} ${styles.v2AmberPill}`}
               onClick={handleClearLowImportance}
               disabled={lowImportanceCount === 0}
-              title={t('settings.other.historyCompletion.clearLowHint')}
+              data-tooltip={t('settings.other.historyCompletion.clearLowHint')}
             >
               <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                 <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
@@ -239,7 +240,7 @@ const OtherSettingsSection = ({
                 type="button"
                 className={`${styles.v2PillBtn} ${styles.v2DangerPill}`}
                 onClick={handleClearAll}
-                title={t('settings.other.historyCompletion.clearAll')}
+                data-tooltip={t('settings.other.historyCompletion.clearAll')}
               >
                 <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                   <polyline points="3 6 5 6 21 6" />
@@ -282,17 +283,17 @@ const OtherSettingsSection = ({
                 >
                   <span
                     className={`${styles.v2ImpBadge} ${impClass}`}
-                    title={`${t('settings.other.historyCompletion.importance')} ${item.importance}`}
+                    data-tooltip={`${t('settings.other.historyCompletion.importance')} ${item.importance}`}
                   >
                     {item.importance}
                   </span>
-                  <span className={styles.v2RowText} title={item.text}>
+                  <span className={styles.v2RowText} data-tooltip={item.text}>
                     {item.text}
                   </span>
                   {item.timestamp && (
                     <span
                       className={styles.v2RowTime}
-                      title={new Date(item.timestamp).toLocaleString()}
+                      data-tooltip={new Date(item.timestamp).toLocaleString()}
                     >
                       {formatRelativeTime(item.timestamp, t)}
                     </span>
@@ -302,7 +303,7 @@ const OtherSettingsSection = ({
                       type="button"
                       className={styles.v2IconBtn}
                       onClick={() => handleOpenEditEditor(item)}
-                      title={t('settings.other.historyCompletion.edit')}
+                      data-tooltip={t('settings.other.historyCompletion.edit')}
                     >
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
@@ -312,7 +313,7 @@ const OtherSettingsSection = ({
                       type="button"
                       className={`${styles.v2IconBtn} ${styles.v2DangerIconBtn}`}
                       onClick={() => handleDeleteItem(item)}
-                      title={t('settings.other.historyCompletion.delete')}
+                      data-tooltip={t('settings.other.historyCompletion.delete')}
                     >
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                         <polyline points="3 6 5 6 21 6" />

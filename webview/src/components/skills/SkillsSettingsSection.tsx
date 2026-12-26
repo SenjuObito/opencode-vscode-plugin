@@ -355,7 +355,7 @@ export function SkillsSettingsSection({ currentProvider: _currentProvider }: Ski
             type="button"
             className="skills-v2-info-btn"
             onClick={() => setShowHelpDialog(true)}
-            title={t('skills.whatIsSkills')}
+            data-tooltip={t('skills.whatIsSkills')}
             aria-label={t('skills.whatIsSkills')}
           >
             <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
@@ -372,7 +372,7 @@ export function SkillsSettingsSection({ currentProvider: _currentProvider }: Ski
               type="button"
               className="skills-v2-ghost-btn"
               onClick={() => setShowDropdown(!showDropdown)}
-              title={t('skills.importSkill')}
+              data-tooltip={t('skills.importSkill')}
             >
               <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -400,7 +400,7 @@ export function SkillsSettingsSection({ currentProvider: _currentProvider }: Ski
             className="skills-v2-icon-btn"
             onClick={handleRefresh}
             disabled={loading}
-            title={t('chat.refresh')}
+            data-tooltip={t('chat.refresh')}
             aria-label={t('chat.refresh')}
           >
             <svg className={loading ? 'skills-v2-spin' : ''} width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
@@ -488,7 +488,7 @@ export function SkillsSettingsSection({ currentProvider: _currentProvider }: Ski
                           {scopeLabelMap[skill.scope] || skill.scope}
                         </span>
                       </div>
-                      <div className="skills-v2-desc" title={skill.description || skill.path}>
+                      <div className="skills-v2-desc" data-tooltip={skill.description || skill.path}>
                         {skill.description || skill.path}
                       </div>
                     </div>
@@ -503,7 +503,7 @@ export function SkillsSettingsSection({ currentProvider: _currentProvider }: Ski
                       <label
                         className={`toggle-switch ${isToggling ? 'is-loading' : ''}`}
                         onClick={(e) => e.stopPropagation()}
-                        title={skill.enabled ? t('chat.clickToDisable') : t('chat.clickToEnable')}
+                        data-tooltip={skill.enabled ? t('chat.clickToDisable') : t('chat.clickToEnable')}
                       >
                         <input
                           type="checkbox"
@@ -532,7 +532,7 @@ export function SkillsSettingsSection({ currentProvider: _currentProvider }: Ski
 
                 {isExpanded && (
                   <div className="skills-v2-actions is-stacked" onClick={(e) => e.stopPropagation()}>
-                    <div className="skills-v2-path" title={skill.path}>{skill.path}</div>
+                    <div className="skills-v2-path" data-tooltip={skill.path}>{skill.path}</div>
                     <div className="skills-v2-actions-bar">
                       {isReadonly ? (
                         <>

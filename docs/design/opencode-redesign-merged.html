@@ -136,6 +136,26 @@
     .bubble-actions button:hover { background: var(--hover); color: var(--text); }
     .bubble-actions button.is-undo:hover { color: var(--amber); background: var(--amber-soft); }
 
+    /* Quiet per-turn duration & token footer integrated directly below assistant replies */
+    .turn-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      font-size: 11px;
+      line-height: 1;
+      color: var(--text-3);
+      opacity: 0.82;
+      transition: opacity 150ms ease, color 150ms ease;
+    }
+    .turn-meta:hover {
+      opacity: 1;
+      color: var(--text-2);
+    }
+    .turn-meta .turn-meta-sep {
+      opacity: 0.4;
+    }
+
     .ghost-btn { color: var(--text-2); transition: background-color 130ms ease, color 130ms ease; }
     .ghost-btn:hover { background: var(--hover); color: var(--text); }
 
@@ -498,8 +518,14 @@
                 </div>
 
                 <!-- Assistant Reply 1 -->
-                <div class="text-[13.5px] leading-[1.72]" style="color: var(--text-2);">
-                  目前面板外层边框偏重且和输入框割裂。建议收敛为紧贴输入框的轻量状态胶囊条，明细抽屉按需向上展开，保留受控 `activeTab` 状态契约不变。
+                <div>
+                  <div class="text-[13.5px] leading-[1.72]" style="color: var(--text-2);">
+                    目前面板外层边框偏重且和输入框割裂。建议收敛为紧贴输入框的轻量状态胶囊条，明细抽屉按需向上展开，保留受控 `activeTab` 状态契约不变。
+                  </div>
+                  <div class="turn-meta" title="本次耗时 0:14">
+                    <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="opacity: 0.8;"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+                    <span class="mono">0:14</span>
+                  </div>
                 </div>
 
                 <!-- User Turn 2 -->
@@ -570,8 +596,20 @@
                   </div>
                 </div>
 
-                <div class="text-[13.5px] leading-[1.72] pb-8" style="color: var(--text-2);">
-                  已补齐！看消息区域最右侧的三根定位线（悬停显示消息摘要、点击平滑跳转）。点击顶部齿轮进入「设置 · 外观」，在 <strong style="color: var(--text);">会话管理</strong> 中可以实时切换「默认 / 竖版」两种布局。
+                <div class="pb-8">
+                  <div class="text-[13.5px] leading-[1.72]" style="color: var(--text-2);">
+                    已补齐！看消息区域最右侧的三根定位线（悬停显示消息摘要、点击平滑跳转）。点击顶部齿轮进入「设置 · 外观」，在 <strong style="color: var(--text);">会话管理</strong> 中可以实时切换「默认 / 竖版」两种布局。
+                  </div>
+                  <div class="turn-meta" title="本轮合计 — 输入 4.2k · 缓存写入 0 · 缓存读取 8.2k · 输出 1.1k（思考 420）">
+                    <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="opacity: 0.8;"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+                    <span class="mono">0:51</span>
+                    <span class="turn-meta-sep">·</span>
+                    <span class="mono">12.4k ↑ (66%)</span>
+                    <span class="turn-meta-sep">·</span>
+                    <span class="mono">1.1k ↓</span>
+                    <span class="turn-meta-sep">·</span>
+                    <span class="mono">$0.018</span>
+                  </div>
                 </div>
 
               </div>

@@ -165,15 +165,15 @@
 }
 
 .skill-dialog {
-    background: var(--vscode-editor-background, var(--bg-primary));
-    border: 1px solid var(--vscode-panel-border, var(--border-primary));
+    background: var(--bg-primary);
+    border: 1px solid var(--border-primary);
     border-radius: 8px;
     width: 90%;
     max-width: 560px;
     max-height: 85vh;
     display: flex;
     flex-direction: column;
-    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
+    box-shadow: var(--shadow-lg);
     animation: slideUp 0.3s ease-out;
 }
 
@@ -182,14 +182,14 @@
     justify-content: space-between;
     align-items: center;
     padding: 16px 20px;
-    border-bottom: 1px solid var(--vscode-panel-border, var(--border-primary));
+    border-bottom: 1px solid var(--border-primary);
 }
 
 .skill-dialog .dialog-header h3 {
     margin: 0;
     font-size: 16px;
     font-weight: 600;
-    color: var(--vscode-foreground, var(--text-primary));
+    color: var(--text-primary);
 }
 
 .skill-dialog .close-btn {
@@ -222,7 +222,7 @@
     justify-content: flex-end;
     gap: 12px;
     padding: 16px 20px;
-    border-top: 1px solid var(--vscode-panel-border, var(--border-primary));
+    border-top: 1px solid var(--border-primary);
 }
 
 /* 表单样式 */

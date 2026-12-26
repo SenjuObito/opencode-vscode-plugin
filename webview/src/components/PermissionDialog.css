@@ -426,22 +426,99 @@
   }
 }
 
-/* Redesigned PermissionDialog polish (keeps collapse, countdown, and keyboard nav) */
+/* Unified Dialog Shell — visually identical to AskUserQuestionDialog */
 .permission-dialog-v3 {
-  border-color: rgba(245, 165, 36, 0.42) !important;
+  background: var(--bg-elevated) !important;
+  border: 1px solid var(--border-secondary) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--shadow-lg) !important;
+  padding: 0 !important;
+  gap: 0 !important;
   overflow: hidden;
 }
 
-.permission-dialog-v3 .permission-command-block,
-.permission-dialog-v3 pre {
-  border-radius: 9px !important;
+.permission-dialog-v3-header-row {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-primary);
+  background: transparent;
+}
+
+.permission-dialog-v3-title {
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1.4;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.permission-dialog-collapse-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid var(--border-secondary);
+  background: transparent;
+  color: var(--text-tertiary);
+}
+
+.permission-dialog-v3-subtitle {
+  display: inline-flex;
+  align-self: flex-start;
+  margin: 14px 16px 8px !important;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--bg-hover);
+  font-size: 12px !important;
+  color: var(--text-secondary) !important;
+}
+
+.permission-dialog-v3-command-box {
+  margin: 0 16px 14px !important;
+  border-radius: 12px !important;
   border: 1px solid var(--border-primary) !important;
-  background: rgba(0, 0, 0, 0.25) !important;
+  background: var(--bg-primary) !important;
+  overflow: hidden;
+}
+
+.permission-dialog-v3-command-header {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-primary);
+}
+
+.permission-dialog-v3-command-content {
+  padding: 10px 12px;
+  font-size: 12px;
+}
+
+.permission-dialog-v3-options {
+  padding: 0 16px 16px;
+  gap: 8px;
+}
+
+.permission-dialog-v3-option {
+  border-radius: 8px !important;
+  padding: 6px 12px !important;
+  font-size: 12px !important;
+  font-weight: 500;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
 
 .permission-dialog-v3 .permission-countdown,
-.permission-dialog-v3 [class*="countdown"] {
+.permission-dialog-v3 .countdown-timer {
   border-radius: 999px !important;
-  padding: 2px 8px !important;
+  padding: 2px 10px !important;
+  font-size: 12px !important;
+  background: var(--bg-hover) !important;
+  border: 1px solid var(--border-primary) !important;
+  color: var(--text-secondary) !important;
   font-variant-numeric: tabular-nums;
+}
+
+.permission-dialog-v3 .countdown-timer.warning {
+  color: var(--text-warning) !important;
+  background: rgba(245, 165, 36, 0.1) !important;
+  border-color: rgba(245, 165, 36, 0.35) !important;
+}
+
+.permission-dialog-v3-resize-handle::after {
+  opacity: 0.45;
 }

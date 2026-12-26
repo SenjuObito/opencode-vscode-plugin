@@ -1,3 +1,4 @@
+import { CodiconSvg } from './CodiconSvg';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AgentConfig } from '../types/agent';
@@ -117,7 +118,7 @@ export default function AgentDialog({
             </div>
             {nameError && (
               <p className="form-error">
-                <span className="codicon codicon-error" />
+                <CodiconSvg name="error" className="codicon codicon-error" />
                 {nameError}
               </p>
             )}
@@ -146,11 +147,11 @@ export default function AgentDialog({
         <div className="dialog-footer">
           <div className="footer-actions" style={FOOTER_ACTIONS_STYLE}>
             <button className="btn btn-secondary" onClick={onClose}>
-              <span className="codicon codicon-close" />
+              <CodiconSvg name="close" className="codicon codicon-close" />
               {t('common.cancel')}
             </button>
             <button className="btn btn-primary" onClick={handleSave}>
-              <span className="codicon codicon-save" />
+              <CodiconSvg name="save" className="codicon codicon-save" />
               {isAdding ? t('settings.agent.dialog.confirmAdd') : t('settings.agent.dialog.saveChanges')}
             </button>
           </div>

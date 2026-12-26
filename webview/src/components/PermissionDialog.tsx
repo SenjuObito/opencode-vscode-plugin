@@ -1,3 +1,4 @@
+import { CodiconSvg } from './CodiconSvg';
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import MarkdownBlock from './MarkdownBlock';
 import {useDialogResize} from '../hooks/useDialogResize';
@@ -196,7 +197,7 @@ const PermissionDialog: React.FC<PermissionDialogProps> = ({
         <div
           className="permission-dialog-minimized"
           onClick={() => setIsMinimized(false)}
-          title={t('chat.expand', '展开')}
+          data-tooltip={t('chat.expand', '展开')}
           role="button"
           tabIndex={0}
           onKeyDown={(e) => {
@@ -207,21 +208,21 @@ const PermissionDialog: React.FC<PermissionDialogProps> = ({
           }}
         >
           <div className="minimized-header">
-            <span className="codicon codicon-shield minimized-icon" />
+            <CodiconSvg name="shield" className="codicon codicon-shield minimized-icon" />
             <span className="minimized-title">{getToolTitle(request.toolName)}</span>
           </div>
           <div className="minimized-actions" onClick={(e) => e.stopPropagation()}>
             <span className={`countdown-timer ${isTimeWarning ? 'warning' : ''}`}>
-              <span className="codicon codicon-clock" />
+              <CodiconSvg name="clock" className="codicon codicon-clock" />
               <span className="countdown-time">{formatCountdown(remainingSeconds)}</span>
             </span>
             <button
               className="permission-dialog-expand-btn"
               onClick={() => setIsMinimized(false)}
-              title={t('chat.expand', '展开')}
+              data-tooltip={t('chat.expand', '展开')}
               aria-label={t('chat.expand', '展开')}
             >
-              <span className="codicon codicon-chevron-up" />
+              <CodiconSvg name="chevron-up" className="codicon codicon-chevron-up" />
             </button>
           </div>
         </div>
@@ -242,22 +243,22 @@ const PermissionDialog: React.FC<PermissionDialogProps> = ({
           className="permission-dialog-v3-resize-handle"
           onPointerDown={handleResizeStart}
           onDoubleClick={resetDialogHeight}
-          title={t('chat.doubleClickResetHeight', '双击恢复自适应高度')}
+          data-tooltip={t('chat.doubleClickResetHeight', '双击恢复自适应高度')}
         />
         <div className="permission-dialog-v3-header-row">
           <h3 className="permission-dialog-v3-title">{getToolTitle(request.toolName)}</h3>
           <div className="permission-dialog-v3-header-actions">
             <span className={`countdown-timer ${isTimeWarning ? 'warning' : ''}`}>
-              <span className="codicon codicon-clock" />
+              <CodiconSvg name="clock" className="codicon codicon-clock" />
               <span className="countdown-time">{formatCountdown(remainingSeconds)}</span>
             </span>
             <button
               className="permission-dialog-collapse-btn"
               onClick={() => setIsMinimized(true)}
-              title={t('chat.collapse', '最小化')}
+              data-tooltip={t('chat.collapse', '最小化')}
               aria-label={t('chat.collapse', '最小化')}
             >
-              <span className="codicon codicon-chevron-down" />
+              <CodiconSvg name="chevron-down" className="codicon codicon-chevron-down" />
             </button>
           </div>
         </div>
@@ -271,7 +272,7 @@ const PermissionDialog: React.FC<PermissionDialogProps> = ({
             <button
               className="command-toggle"
               onClick={() => setShowCommand(!showCommand)}
-              title={showCommand ? t('chat.collapse', '收起') : t('chat.expand', '展开')}
+              data-tooltip={showCommand ? t('chat.collapse', '收起') : t('chat.expand', '展开')}
             >
               <span className={`codicon codicon-chevron-${showCommand ? 'up' : 'down'}`} />
             </button>

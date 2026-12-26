@@ -1,3 +1,4 @@
+import { CodiconSvg } from '../CodiconSvg';
 import type { TFunction } from 'i18next';
 import type { Attachment, QueuedMessage, TabQueueErrorView } from './types.js';
 import type { ClaudeMessage } from '../../types';
@@ -124,7 +125,7 @@ export function ChatInputBoxHeader({
                 onRetryDaemonStatus();
               }}
             >
-              <span className="codicon codicon-refresh" />
+              <CodiconSvg name="refresh" className="codicon codicon-refresh" />
               <span>{t('chat.retryDaemonStatus')}</span>
             </button>
           )}
@@ -134,7 +135,7 @@ export function ChatInputBoxHeader({
       {/* Session loading bar */}
       {historyLoading && (
         <div className="session-loading-bar">
-          <span className="codicon codicon-loading codicon-modifier-spin" />
+          <CodiconSvg name="loading" spin className="codicon codicon-loading" />
           <span className="session-loading-text">{t('statusPanel.loadingSession')}</span>
         </div>
       )}

@@ -1,3 +1,4 @@
+import { CodiconSvg } from '../../CodiconSvg';
 import styles from './style.module.less';
 import { useTranslation } from 'react-i18next';
 
@@ -11,8 +12,8 @@ const SettingsHeader = ({ onClose, sectionTitle }: SettingsHeaderProps) => {
 
   return (
     <div className={styles.header}>
-      <button className={styles.backBtn} onClick={onClose} title={t('common.back')}>
-        <span className="codicon codicon-chevron-left" />
+      <button className={styles.backBtn} onClick={onClose} data-tooltip={t('common.back')}>
+        <CodiconSvg name="chevron-left" className="codicon codicon-chevron-left" />
         <span>{t('common.back')}</span>
       </button>
       <h2 className={styles.title}>

@@ -1,3 +1,4 @@
+import { CodiconSvg } from './CodiconSvg';
 import { memo, useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, forwardRef, useImperativeHandle, Fragment } from 'react';
 import type { TFunction } from 'i18next';
 import type { ClaudeMessage, ClaudeContentBlock, ToolResultBlock } from '../types';
@@ -538,7 +539,7 @@ export const MessageList = memo(forwardRef<MessageListRevealHandle, MessageListP
         >
           {earlierBusy ? (
             <span className="collapsed-messages-loading-wrapper">
-              <span className="codicon codicon-loading codicon-modifier-spin" />
+              <CodiconSvg name="loading" spin className="codicon codicon-loading" />
               <span>{t('chat.loadingEarlierTurns')}</span>
             </span>
           ) : remainingEarlierTurns > 0 ? (

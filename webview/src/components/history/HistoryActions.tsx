@@ -35,7 +35,7 @@ export const HistoryActions = memo(({
           className="history-toolbar-btn"
           onClick={onToggleSelectAllVisible}
           disabled={visibleCount === 0}
-          title={allVisibleSelected ? t('history.clearSelection') : t('history.selectAll')}
+          data-tooltip={allVisibleSelected ? t('history.clearSelection') : t('history.selectAll')}
           aria-label={allVisibleSelected ? t('history.clearSelection') : t('history.selectAll')}
         >
           <span className={`codicon ${allVisibleSelected ? 'codicon-clear-all' : 'codicon-check-all'}`}></span>
@@ -45,7 +45,7 @@ export const HistoryActions = memo(({
           className="history-toolbar-btn history-toolbar-danger"
           onClick={onStartDeleteSelected}
           disabled={selectedCount === 0}
-          title={t('history.deleteSelected')}
+          data-tooltip={t('history.deleteSelected')}
           aria-label={t('history.deleteSelected')}
         >
           <span className="codicon codicon-trash"></span>
@@ -54,7 +54,7 @@ export const HistoryActions = memo(({
         <button
           className="history-toolbar-btn"
           onClick={onExitSelectionMode}
-          title={t('history.exitSelectMode')}
+          data-tooltip={t('history.exitSelectMode')}
           aria-label={t('history.exitSelectMode')}
         >
           <span className="codicon codicon-close"></span>
@@ -68,7 +68,7 @@ export const HistoryActions = memo(({
       <button
         className="history-toolbar-btn"
         onClick={onEnterSelectionMode}
-        title={t('history.selectMode')}
+        data-tooltip={t('history.selectMode')}
         aria-label={t('history.selectMode')}
       >
         <span>{t('history.selectMode')}</span>
@@ -77,7 +77,7 @@ export const HistoryActions = memo(({
         className={`history-deep-search-btn ${isDeepSearching ? 'searching' : ''}`}
         onClick={onDeepSearch}
         disabled={isDeepSearching}
-        title={t('history.deepSearchTooltip')}
+        data-tooltip={t('history.deepSearchTooltip')}
         aria-label={t('history.deepSearchTooltip')}
       >
         <span className={`codicon ${isDeepSearching ? 'codicon-sync codicon-modifier-spin' : 'codicon-refresh'}`}></span>

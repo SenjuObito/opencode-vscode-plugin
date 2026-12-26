@@ -492,7 +492,9 @@
             white-space: nowrap;
             flex: 1;
             min-width: 0;
-            line-height: inherit;
+            font-size: var(--ui-font-sm);
+            line-height: 1.4;
+            padding: 1px 0;
             transition: color 0.15s ease;
         }
 
@@ -536,15 +538,15 @@
         }
     }
 
-    /* Active 状态：柔和低饱和蓝灰底色 + 1.5px 柔蓝描边 */
+    /* Active 状态：默认柔和低饱和蓝灰底色 + 1.5px 柔蓝描边，随标题栏与状态栏配色联动 */
     &.active .session-tab-inner {
-        background: rgba(82, 148, 255, 0.11);
-        color: var(--text-secondary);
-        border: 1.5px solid rgba(110, 155, 255, 0.32);
+        background: var(--color-session-tab-active-bg, rgba(82, 148, 255, 0.11));
+        color: var(--color-chat-bars-text, var(--text-secondary));
+        border: 1.5px solid var(--color-session-tab-active-border, rgba(110, 155, 255, 0.32));
         font-weight: 500;
 
         .session-tab-icon {
-            color: var(--accent-secondary);
+            color: var(--color-session-tab-active-icon, var(--accent-secondary));
         }
 
         .session-tab-close-btn {
@@ -586,8 +588,8 @@
         }
 
         &.active .session-tab-inner {
-            background: rgba(82, 148, 255, 0.15);
-            border-color: rgba(110, 155, 255, 0.45);
+            background: var(--color-session-tab-active-hover-bg, rgba(82, 148, 255, 0.15));
+            border-color: var(--color-session-tab-active-hover-border, rgba(110, 155, 255, 0.45));
             box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
         }
     }
@@ -733,6 +735,14 @@
     max-width: calc(100vw - 16px);
     max-height: 360px;
     overflow-y: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+        width: 0;
+        height: 0;
+    }
     overflow-x: hidden;
     background: var(--color-chat-bars-bg, var(--bg-secondary));
     border: 1px solid var(--border-secondary);

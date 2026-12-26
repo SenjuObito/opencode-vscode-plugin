@@ -1,0 +1,153 @@
+.cc-custom-select-trigger {
+  min-width: 136px;
+  height: 32px;
+  padding: 0 10px 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-secondary);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: inherit;
+  font-size: var(--ui-font-sm, 12px);
+  line-height: 1.4;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+
+  &:hover:not(:disabled) {
+    background: var(--bg-hover);
+    border-color: var(--border-hover, var(--border-secondary));
+  }
+
+  &.is-open,
+  &:focus-visible {
+    outline: none;
+    border-color: var(--accent-primary, #5294ff);
+    box-shadow: 0 0 0 2px rgba(82, 148, 255, 0.16);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.cc-custom-select-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.cc-custom-select-chevron {
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+  transition: transform 150ms ease;
+
+  &.is-open {
+    transform: rotate(180deg);
+  }
+}
+
+.cc-custom-select-menu-wrap {
+  position: fixed;
+  z-index: 10001;
+  border-radius: 12px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-secondary);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  overflow: hidden;
+  box-sizing: border-box;
+  transition: opacity 120ms ease;
+}
+
+.cc-custom-select-menu {
+  padding: 5px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  box-sizing: border-box;
+
+  &::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+}
+
+.cc-custom-select-scrollbar {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  right: 3px;
+  width: 4px;
+  z-index: 50;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+
+.cc-custom-select-scrollbar.is-visible {
+  opacity: 1;
+}
+
+.cc-custom-select-scrollbar-thumb {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.52);
+}
+
+[data-theme="light"] .cc-custom-select-menu-wrap {
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(15, 23, 42, 0.06);
+}
+
+.cc-custom-select-option {
+  width: 100%;
+  min-height: 30px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: inherit;
+  font-size: var(--ui-font-sm, 12px);
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+
+  &:hover:not(:disabled) {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+  }
+
+  &.is-selected {
+    background: rgba(82, 148, 255, 0.14);
+    color: var(--accent-primary, #5294ff);
+    font-weight: 500;
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+.cc-custom-select-option-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cc-custom-select-check {
+  flex-shrink: 0;
+}

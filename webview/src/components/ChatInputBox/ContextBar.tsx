@@ -138,20 +138,30 @@ export const ContextBar: React.FC<ContextBarProps> = memo(({
             <span dir="ltr">{displayText}</span>
           </span>
           <span
-            className="codicon codicon-close context-close"
+            className="context-close"
             onClick={onClearFile}
-            title="Remove file context"
-          />
+            data-tooltip="Remove file context"
+            aria-label="Remove file context"
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </span>
         </div>
       ) : !autoOpenFileEnabled && (
         <div className="context-file-placeholder-wrapper" ref={popoverRef}>
           <button
             className="context-file-placeholder"
             onClick={handlePlaceholderClick}
-            title={t('fileContext.placeholder')}
+            data-tooltip={t('fileContext.placeholder')}
+            aria-label={t('fileContext.placeholder')}
             type="button"
           >
-            <span className="codicon codicon-file" />
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+            </svg>
             <span className="placeholder-text">{t('fileContext.placeholder')}</span>
           </button>
 
@@ -185,7 +195,8 @@ export const ContextBar: React.FC<ContextBarProps> = memo(({
             className="context-token-indicator"
             onClick={onCompactClick}
             style={{ cursor: 'pointer' }}
-            title={t('chat.compactTooltip')}
+            data-tooltip={t('chat.compactTooltip')}
+            aria-label={t('chat.compactTooltip')}
           >
             <TokenIndicator
               percentage={percentage}

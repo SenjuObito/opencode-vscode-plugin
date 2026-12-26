@@ -189,7 +189,7 @@ export function McpImportDialog({ existingIds = [], onClose, onImport }: McpImpo
         <div className="dialog-footer mcp-import-footer">
           <div className="footer-hint">
             <span className="codicon codicon-shield"></span>
-            {t('mcp.import.footerHint')}
+            <span>{t('mcp.import.footerHint')}</span>
           </div>
           <div className="footer-actions">
             <button className="btn btn-secondary" onClick={onClose}>{t('mcp.cancel')}</button>

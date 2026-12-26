@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface ConfirmDialogProps {
   isOpen: boolean;
@@ -21,12 +22,15 @@ const ConfirmDialog = ({
   isOpen,
   title,
   message,
-  confirmText = '确定',
-  cancelText = '取消',
+  confirmText,
+  cancelText,
   onConfirm,
   onCancel,
   children,
 }: ConfirmDialogProps) => {
+  const { t } = useTranslation();
+  const resolvedConfirmText = confirmText ?? t('common.confirm');
+  const resolvedCancelText = cancelText ?? t('common.cancel');
   useEffect(() => {
     if (isOpen) {
       const handleEscape = (e: KeyboardEvent) => {
@@ -55,10 +59,10 @@ const ConfirmDialog = ({
         </div>
         <div className="confirm-dialog-footer">
           <button className="confirm-dialog-button cancel-button" onClick={onCancel}>
-            {cancelText}
+            {resolvedCancelText}
           </button>
           <button className="confirm-dialog-button confirm-button" onClick={onConfirm} autoFocus>
-            {confirmText}
+            {resolvedConfirmText}
           </button>
         </div>
       </div>

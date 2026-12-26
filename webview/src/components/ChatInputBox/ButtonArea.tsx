@@ -232,10 +232,12 @@ export const ButtonArea = ({
           type="button"
           className="attach-button"
           onClick={handleAttachClick}
-          title={t('chat.addAttachment', { defaultValue: 'Add attachment' })}
+          data-tooltip={t('chat.addAttachment', { defaultValue: 'Add attachment' })}
           aria-label={t('chat.addAttachment', { defaultValue: 'Add attachment' })}
         >
-          <span className="codicon codicon-attach" />
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+          </svg>
         </button>
 
         {/* Send/Stop button */}
@@ -243,18 +245,25 @@ export const ButtonArea = ({
           <button
             className="submit-button stop-button"
             onClick={handleStopClick}
-            title={t('chat.stopGeneration')}
+            data-tooltip={t('chat.stopGeneration')}
+            aria-label={t('chat.stopGeneration')}
           >
-            <span className="codicon codicon-debug-stop" />
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <rect x="4" y="4" width="16" height="16" rx="3" />
+            </svg>
           </button>
         ) : (
           <button
             className="submit-button"
             onClick={handleSubmitClick}
             disabled={disabled || !hasInputContent}
-            title={t('chat.sendMessageEnter')}
+            data-tooltip={t('chat.sendMessageEnter')}
+            aria-label={t('chat.sendMessageEnter')}
           >
-            <span className="codicon codicon-send" />
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <line x1="22" y1="2" x2="11" y2="13" />
+              <polygon points="22 2 15 22 11 13 2 9 22 2" />
+            </svg>
           </button>
         )}
       </div>
