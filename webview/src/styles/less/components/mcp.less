@@ -985,6 +985,7 @@
 }
 
 /* 预设列表弹窗样式 */
+.dialog.mcp-preset-dialog,
 .mcp-preset-dialog .dialog {
     max-width: 600px;
     max-height: 80vh;
@@ -1101,29 +1102,33 @@
 }
 
 /* 确认对话框样式 */
+.dialog.mcp-confirm-dialog,
 .mcp-confirm-dialog .dialog {
+    width: min(400px, calc(100vw - 32px));
     max-width: 400px;
 }
 
 .confirm-content {
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     align-items: center;
-    gap: 16px;
-    text-align: center;
-    padding: 12px 0;
+    gap: 12px;
+    text-align: left;
+    padding: 8px 0;
 }
 
 .confirm-icon.codicon {
-    font-size: 48px;
+    font-size: 22px;
     color: var(--color-warning);
+    flex-shrink: 0;
+    line-height: 1;
 }
 
 .confirm-message {
     margin: 0;
-    font-size: 14px;
+    font-size: 13.5px;
     color: var(--text-primary);
-    line-height: 1.6;
+    line-height: 1.55;
 }
 
 .btn-danger {
@@ -1136,6 +1141,7 @@
 }
 
 /* 帮助弹窗样式 */
+.dialog.mcp-help-dialog,
 .mcp-help-dialog .dialog {
     max-width: 600px;
 }

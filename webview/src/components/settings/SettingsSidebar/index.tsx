@@ -11,13 +11,13 @@ interface SidebarItem {
 
 const sidebarItems: SidebarItem[] = [
   { key: 'basic', icon: 'codicon-settings-gear', labelKey: 'settings.basic.title' },
-  { key: 'providers', icon: 'codicon-terminal', labelKey: 'settings.providers' },
-  { key: 'usage', icon: 'codicon-graph', labelKey: 'settings.usage' },
-  { key: 'mcp', icon: 'codicon-server', labelKey: 'settings.mcp' },
+  { key: 'providers', icon: 'codicon-terminal', labelKey: 'settings.providers.title' },
+  { key: 'usage', icon: 'codicon-graph', labelKey: 'settings.usage.title' },
+  { key: 'mcp', icon: 'codicon-server', labelKey: 'settings.mcp.title' },
   // { key: 'agents', icon: 'codicon-robot', labelKey: 'settings.agents' },
-  { key: 'skills', icon: 'codicon-book', labelKey: 'settings.skills' },
+  { key: 'skills', icon: 'codicon-book', labelKey: 'settings.skills.title' },
   { key: 'other', icon: 'codicon-ellipsis', labelKey: 'settings.other.title' },
-  { key: 'community', icon: 'codicon-heart', labelKey: 'settings.community' },
+  { key: 'community', icon: 'codicon-heart', labelKey: 'settings.community.title' },
 ];
 
 interface SettingsSidebarProps {

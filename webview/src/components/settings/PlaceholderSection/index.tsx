@@ -12,7 +12,7 @@ const PlaceholderSection = ({ type, currentProvider }: PlaceholderSectionProps) 
 
   const sectionConfig = {
     mcp: {
-      title: t('settings.mcp'),
+      title: t('settings.mcp.title'),
       desc: t('settings.mcpDesc'),
       icon: 'codicon-server',
       message: null, // MCP has its own dedicated component
@@ -24,7 +24,7 @@ const PlaceholderSection = ({ type, currentProvider }: PlaceholderSectionProps) 
       message: t('settings.agentsComingSoon'),
     },
     skills: {
-      title: t('settings.skills'),
+      title: t('settings.skills.title'),
       desc: t('settings.skillsDesc'),
       icon: 'codicon-book',
       message: t('settings.skillsComingSoon'),

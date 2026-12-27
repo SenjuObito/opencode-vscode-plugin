@@ -429,9 +429,9 @@
 /* Unified Dialog Shell — visually identical to AskUserQuestionDialog */
 .permission-dialog-v3 {
   background: var(--bg-elevated) !important;
-  border: 1px solid var(--border-secondary) !important;
+  border: 1px solid var(--border-secondary);
   border-radius: 16px !important;
-  box-shadow: var(--shadow-lg) !important;
+  box-shadow: var(--shadow-lg);
   padding: 0 !important;
   gap: 0 !important;
   overflow: hidden;
@@ -521,4 +521,10 @@
 
 .permission-dialog-v3-resize-handle::after {
   opacity: 0.45;
+}
+
+/* Restore <=30s warning pulse over unified shell */
+.permission-dialog-v3.time-warning {
+  border-color: var(--text-warning);
+  animation: permission-warning-pulse 1.4s ease-in-out infinite;
 }

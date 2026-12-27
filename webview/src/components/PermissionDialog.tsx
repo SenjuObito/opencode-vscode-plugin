@@ -267,7 +267,7 @@ const PermissionDialog: React.FC<PermissionDialogProps> = ({
         <div className="permission-dialog-v3-command-box">
           <div className="permission-dialog-v3-command-header">
             <span className="command-path">
-              <span className="command-arrow">→</span> ~ {workingDirectory}
+              <span className="command-arrow">→</span> {workingDirectory.startsWith('~') ? workingDirectory : `~ ${workingDirectory}`}
             </span>
             <button
               className="command-toggle"

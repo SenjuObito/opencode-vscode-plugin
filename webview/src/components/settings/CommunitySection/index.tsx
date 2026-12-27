@@ -78,7 +78,7 @@ const CommunitySection = ({ addToast }: CommunitySectionProps) => {
       <div className={styles.v2Card}>
         <div className={styles.v2CardSection}>
           <div className={styles.v2SectionHead}>
-            <span className={styles.v2SectionLabel}>{t('settings.community')}</span>
+            <span className={styles.v2SectionLabel}>{t('settings.community.title')}</span>
             <SettingInfoIcon text={t('settings.communityDesc')} />
           </div>
           <div className={styles.v2QrGrid3}>

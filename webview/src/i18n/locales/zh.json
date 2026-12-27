@@ -1358,7 +1358,8 @@
     "tools": {
       "fetchFailed": "获取工具列表失败: {{error}}",
       "emptyConnected": "工具列表为空，服务器已连接但没有可用工具",
-      "parseFailed": "解析工具列表失败: {{error}}"
+      "parseFailed": "解析工具列表失败: {{error}}",
+      "title": "工具"
     },
     "loadTools": "加载工具列表",
     "notConnected": "未连接",

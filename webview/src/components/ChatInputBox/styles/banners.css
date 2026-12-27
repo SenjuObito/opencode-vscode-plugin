@@ -136,6 +136,7 @@
   flex-direction: column;
   gap: 4px;
   padding: 8px 12px;
+  border-radius: 12.5px 12.5px 0 0;
   border-bottom: 1px solid var(--input-border);
   background: var(--context-bar-bg);
   max-height: 120px;

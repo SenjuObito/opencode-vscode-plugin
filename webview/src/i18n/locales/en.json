@@ -1353,7 +1353,8 @@
     "tools": {
       "fetchFailed": "Failed to fetch tool list: {{error}}",
       "emptyConnected": "Tool list is empty. The server is connected but exposes no tools.",
-      "parseFailed": "Failed to parse tool list: {{error}}"
+      "parseFailed": "Failed to parse tool list: {{error}}",
+      "title": "Tools"
     },
     "loadTools": "Load Tool List",
     "notConnected": "Not Connected",
