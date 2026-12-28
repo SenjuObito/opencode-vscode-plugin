@@ -1435,11 +1435,11 @@
 
     .message-duration-inner {
         display: inline-flex;
-        align-items: center;
+        align-items: baseline;
         flex-wrap: wrap;
         gap: 6px;
         font-size: 11px;
-        line-height: 1;
+        line-height: var(--ui-line-row, 20px);
         color: var(--text-tertiary);
         opacity: 0.82;
         transition: opacity 150ms ease, color 150ms ease;
@@ -1452,13 +1452,16 @@
 
     .message-duration-time {
         display: inline-flex;
-        align-items: center;
+        align-items: baseline;
         gap: 5px;
     }
 
     .message-duration-flag {
         display: block;
         flex-shrink: 0;
+        align-self: baseline;
+        /* 12px SVG 底边对齐文字基线后，向下平移使图标圆心对齐数字视觉中心（约 0.35em） */
+        transform: translateY(calc(6px - 0.35em));
         opacity: 0.8;
     }
 
