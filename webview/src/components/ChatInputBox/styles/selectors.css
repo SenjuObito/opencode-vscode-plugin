@@ -138,7 +138,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
-  line-height: 1.2;
+  line-height: 1.4;
   align-self: center;
   transition: max-width 0.2s ease, opacity 0.2s ease, margin 0.2s ease;
 }

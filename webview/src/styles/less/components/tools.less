@@ -401,7 +401,7 @@
 }
 
 .bash-timeline-line.last {
-    height: 10px;
+    height: 16px;
 }
 
 /* 时间线节点 */
@@ -413,7 +413,7 @@
     flex-shrink: 0;
     position: relative;
     z-index: 1;
-    margin-top: 12px;
+    margin-top: 13.5px;
 }
 
 .bash-timeline-node.pending {
@@ -453,12 +453,15 @@
     display: flex;
     align-items: center;
     gap: 8px;
+    min-height: 24px;
+    line-height: 24px;
 }
 
 .bash-timeline-description {
     flex: 1;
     min-width: 0;
     font-size: 12px;
+    line-height: 24px;
     color: var(--text-primary);
     white-space: nowrap;
     overflow: hidden;

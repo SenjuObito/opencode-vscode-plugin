@@ -108,51 +108,26 @@
     flex-shrink: 0;
 }
 
-/* Progressive enhancement: trim font half-leading across Windows (YaHei), macOS (PingFang), and Linux (Noto Sans) */
-@supports (text-box-trim: trim-both) and (text-box-edge: cap alphabetic) {
-    .tool-title-text,
-    .tool-title-summary,
-    .tool-file-label,
-    .task-summary-text,
-    .bash-tool-title,
-    .bash-tool-description,
-    .thinking-title,
-    .qas-label,
-    .qas-preview,
-    .qas-status,
-    .selector-button-text,
-    .message-duration-value,
-    .waiting-text,
-    .status-panel-tab-label,
-    .permission-dialog-v3-title,
-    .ask-user-question-dialog-title,
-    .ui-center-row > span {
-        text-box: trim-both cap alphabetic;
-    }
-}
-
-/* Chromium 114–132 (including VS Code 1.85): explicit line-height eliminates font-dependent `normal` drift */
-@supports not (text-box-trim: trim-both) {
-    .tool-title-text,
-    .tool-title-summary,
-    .tool-file-label,
-    .task-summary-text,
-    .bash-tool-title,
-    .bash-tool-description,
-    .thinking-title,
-    .qas-label,
-    .qas-preview,
-    .qas-status,
-    .selector-button-text,
-    .message-duration-value,
-    .waiting-text,
-    .status-panel-tab-label,
-    .permission-dialog-v3-title,
-    .ask-user-question-dialog-title,
-    .ui-center-row > span {
-        line-height: 1.25;
-        vertical-align: middle;
-    }
+/* Unified explicit line-height preserves full glyph ascent/descent across Windows (YaHei),
+   macOS (PingFang), and Linux (Noto Sans) without clipping CJK strokes or Latin descenders. */
+.tool-title-text,
+.tool-title-summary,
+.tool-file-label,
+.task-summary-text,
+.bash-tool-title,
+.bash-tool-description,
+.thinking-title,
+.qas-label,
+.qas-preview,
+.qas-status,
+.selector-button-text,
+.message-duration-value,
+.status-panel-tab-label,
+.permission-dialog-v3-title,
+.ask-user-question-dialog-title,
+.ui-center-row > span {
+    line-height: 1.4;
+    vertical-align: middle;
 }
 
 .tool-card-svg-icon,
@@ -171,5 +146,5 @@
 
 .tool-file-label {
     display: inline-block;
-    line-height: 1.25;
+    line-height: 1.4;
 }
