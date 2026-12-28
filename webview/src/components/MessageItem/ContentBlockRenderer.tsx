@@ -489,8 +489,8 @@ export function ContentBlockRenderer({
           <span className="ai-row-icon-slot">
             <svg
               className="thinking-spark-icon ai-row-icon"
-              width="13.5"
-              height="13.5"
+              width="14"
+              height="14"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -502,8 +502,8 @@ export function ContentBlockRenderer({
             </svg>
             <svg
               className={`ai-row-chev ${isThinkingExpanded ? 'is-open' : ''}`}
-              width="12.5"
-              height="12.5"
+              width="12"
+              height="12"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"

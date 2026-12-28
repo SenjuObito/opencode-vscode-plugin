@@ -193,8 +193,8 @@ const BashToolGroupBlock = ({ items, deniedToolIds }: BashToolGroupBlockProps) =
             <ToolCardIcon kind="bash" className="ai-row-icon" />
             <svg
               className={`ai-row-chev ${expanded ? 'is-open' : ''}`}
-              width="12.5"
-              height="12.5"
+              width="12"
+              height="12"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"

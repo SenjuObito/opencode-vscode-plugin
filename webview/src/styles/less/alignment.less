@@ -108,8 +108,9 @@
     flex-shrink: 0;
 }
 
-/* Unified explicit line-height preserves full glyph ascent/descent across Windows (YaHei),
-   macOS (PingFang), and Linux (Noto Sans) without clipping CJK strokes or Latin descenders. */
+/* Unified integer line-height (20px) keeps single-line rows on the pixel grid across
+   repeated cards (eliminating subpixel snapping drift between icons and labels) and
+   preserves full glyph ascent/descent without clipping CJK strokes or Latin descenders. */
 .tool-title-text,
 .tool-title-summary,
 .tool-file-label,
@@ -123,9 +124,13 @@
 .selector-button-text,
 .message-duration-value,
 .status-panel-tab-label,
-.permission-dialog-v3-title,
-.ask-user-question-dialog-title,
 .ui-center-row > span {
+    line-height: 20px;
+    vertical-align: middle;
+}
+
+.permission-dialog-v3-title,
+.ask-user-question-dialog-title {
     line-height: 1.4;
     vertical-align: middle;
 }
@@ -146,5 +151,5 @@
 
 .tool-file-label {
     display: inline-block;
-    line-height: 1.4;
+    line-height: 20px;
 }
