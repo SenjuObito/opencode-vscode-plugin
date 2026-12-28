@@ -70,23 +70,31 @@
 
 <table>
   <tr>
-    <td width="33%" align="center" valign="top">
-      <img src="media/home.png" alt="New Session — Empty State" width="240" />
+    <td width="50%" align="center" valign="top">
+      <img src="media/home.png" alt="New Session — Empty State" width="320" />
       <br />
       <sub><b>New Session</b></sub><br />
       <sub>Clean empty state with quick input</sub>
     </td>
-    <td width="33%" align="center" valign="top">
-      <img src="media/home_1.png" alt="Session Tabs and Message Actions" width="240" />
+    <td width="50%" align="center" valign="top">
+      <img src="media/home_1.png" alt="Multi-Tab Sessions and Streaming Chat" width="320" />
       <br />
       <sub><b>Multi-Tab Sessions</b></sub><br />
-      <sub>Rename, fork, export and bulk close</sub>
+      <sub>Thinking chains, batch commands and diff stats</sub>
     </td>
-    <td width="33%" align="center" valign="top">
-      <img src="media/home_2.png" alt="Interactive Question Panel" width="240" />
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="media/home_2.png" alt="Session Sidebar" width="320" />
       <br />
-      <sub><b>Interactive Questions</b></sub><br />
-      <sub>Multi-step questions and option choices</sub>
+      <sub><b>Session Sidebar</b></sub><br />
+      <sub>Search, switch and organize parallel chats</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="media/home_3.png" alt="Light Mode Chat" width="320" />
+      <br />
+      <sub><b>Light Mode</b></sub><br />
+      <sub>Adaptive theme with Markdown and tool cards</sub>
     </td>
   </tr>
 </table>

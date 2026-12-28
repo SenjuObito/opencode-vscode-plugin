@@ -70,23 +70,31 @@
 
 <table>
   <tr>
-    <td width="33%" align="center" valign="top">
-      <img src="media/home.png" alt="新会话空状态" width="240" />
+    <td width="50%" align="center" valign="top">
+      <img src="media/home.png" alt="新会话空状态" width="320" />
       <br />
       <sub><b>新会话</b></sub><br />
       <sub>清爽的空状态与快捷输入</sub>
     </td>
-    <td width="33%" align="center" valign="top">
-      <img src="media/home_1.png" alt="多标签会话与标签操作" width="240" />
+    <td width="50%" align="center" valign="top">
+      <img src="media/home_1.png" alt="多标签会话与流式对话" width="320" />
       <br />
       <sub><b>多标签会话</b></sub><br />
-      <sub>重命名、Fork、导出与批量关闭</sub>
+      <sub>思考链、批量命令与变更统计</sub>
     </td>
-    <td width="33%" align="center" valign="top">
-      <img src="media/home_2.png" alt="交互式问答面板" width="240" />
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="media/home_2.png" alt="会话侧边栏" width="320" />
       <br />
-      <sub><b>交互式问答</b></sub><br />
-      <sub>多步骤问答与选项选择</sub>
+      <sub><b>会话侧边栏</b></sub><br />
+      <sub>快速筛选、切换与管理并行会话</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="media/home_3.png" alt="浅色模式对话" width="320" />
+      <br />
+      <sub><b>浅色模式</b></sub><br />
+      <sub>自适应主题与工具调用卡片</sub>
     </td>
   </tr>
 </table>
