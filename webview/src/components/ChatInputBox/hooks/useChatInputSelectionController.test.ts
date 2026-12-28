@@ -81,7 +81,7 @@ describe('useChatInputSelectionController', () => {
       result.current.focusInput();
     });
 
-    expect(onClearContext).toHaveBeenCalled();
+    expect(onClearContext).not.toHaveBeenCalled();
     expect(onAutoOpenFileEnabledChange).toHaveBeenNthCalledWith(1, false);
     expect(onAutoOpenFileEnabledChange).toHaveBeenNthCalledWith(2, true);
     expect(focusSpy).toHaveBeenCalled();

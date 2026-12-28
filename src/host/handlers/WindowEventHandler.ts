@@ -200,6 +200,9 @@ export class WindowEventHandler extends BaseMessageHandler {
 			return;
 		}
 		this.context.setTabAutoOpenFileEnabled(tabId, parsed.enabled);
+		if (parsed.enabled) {
+			this.context.pushEditorContext();
+		}
 	}
 
 	private payloadString(content: string, key: string): string | null {

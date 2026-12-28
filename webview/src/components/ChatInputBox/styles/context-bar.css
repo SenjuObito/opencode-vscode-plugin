@@ -109,6 +109,7 @@
   border-radius: 7px;
   padding: 2px 9px;
   font-size: 12px;
+  line-height: 16px;
   color: var(--text-secondary, var(--text-primary));
   max-width: 240px;
 }
@@ -168,6 +169,7 @@
 
 .context-text {
   margin: 0 4px;
+  line-height: 16px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -175,11 +177,22 @@
   text-align: left;
 }
 
-.context-close.codicon {
+.context-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  line-height: 1;
   cursor: pointer;
   opacity: 0.7;
   font-size: 14px;
   margin-left: 4px;
+}
+
+.context-close svg {
+  display: block;
 }
 
 .context-close:hover {
