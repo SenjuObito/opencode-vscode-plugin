@@ -66,3 +66,40 @@ export function getLogicalOffsetTop(node: HTMLElement, container: HTMLElement): 
   const { zoom, gBCRisZoomed } = getZoomState(appEl, appRect);
   return gBCRisZoomed ? rawDelta / zoom : rawDelta;
 }
+
+/**
+ * Return `el`'s bounding rect in `document.body` viewport CSS pixels.
+ *
+ * Components rendered via `createPortal(..., document.body)` with
+ * `position: fixed` sit outside `#app` (unzoomed viewport coordinates).
+ * On older Chromium/JCEF builds where `getBoundingClientRect()` returns
+ * unzoomed layout coordinates for elements inside `#app`, multiply by `#app`'s
+ * CSS zoom so the overlay lines up with the rendered element.
+ */
+export function getElementViewportRect(el: HTMLElement): {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+  width: number;
+  height: number;
+} {
+  const rect = el.getBoundingClientRect();
+  const appEl = document.getElementById('app');
+  if (!appEl || !appEl.contains(el)) {
+    return rect;
+  }
+  const appRect = appEl.getBoundingClientRect();
+  const { zoom, gBCRisZoomed } = getZoomState(appEl, appRect);
+  if (zoom === 1 || gBCRisZoomed) {
+    return rect;
+  }
+  return {
+    left: rect.left * zoom,
+    top: rect.top * zoom,
+    right: rect.right * zoom,
+    bottom: rect.bottom * zoom,
+    width: rect.width * zoom,
+    height: rect.height * zoom,
+  };
+}

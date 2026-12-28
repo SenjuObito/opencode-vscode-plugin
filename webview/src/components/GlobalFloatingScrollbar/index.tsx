@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { getElementViewportRect } from '../../utils/viewport';
 import './style.css';
 
 interface AxisThumb {
@@ -23,7 +24,7 @@ const MIN_THUMB = 24;
 const HIDE_DELAY_MS = 700;
 
 function computeAxisThumbs(el: HTMLElement): { vertical: AxisThumb | null; horizontal: AxisThumb | null } {
-  const rect = el.getBoundingClientRect();
+  const rect = getElementViewportRect(el);
   if (rect.width <= 0 || rect.height <= 0) {
     return { vertical: null, horizontal: null };
   }

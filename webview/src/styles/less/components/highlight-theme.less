@@ -1,0 +1,14 @@
+/* Theme-aware highlight.js palettes (replaces static dark-only import in MarkdownBlock.tsx).
+ * Code block backgrounds are owned by --color-code-block-bg on <pre>; override .hljs background below. */
+:root,
+[data-theme="dark"] {
+    @import (less) "../../../../node_modules/highlight.js/styles/github-dark.css";
+}
+
+[data-theme="light"] {
+    @import (less) "../../../../node_modules/highlight.js/styles/github.css";
+}
+
+.markdown-content .hljs {
+    background: transparent;
+}
