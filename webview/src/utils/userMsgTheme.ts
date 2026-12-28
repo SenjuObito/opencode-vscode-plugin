@@ -6,6 +6,8 @@ export const USER_MSG_CSS_VARIABLES = {
   text: '--color-message-user-text',
   codeBg: '--color-message-user-code-bg',
   codeBorder: '--color-message-user-code-border',
+  anchorActive: '--color-message-anchor-active',
+  anchorActiveGlow: '--color-message-anchor-active-glow',
 } as const;
 
 type ThemeMode = 'light' | 'dark';
@@ -16,6 +18,8 @@ interface UserMsgTokens {
   text: string;
   codeBg: string;
   codeBorder: string;
+  anchorActive: string;
+  anchorActiveGlow: string;
 }
 
 const DARK_TEXT = '#eceff4';
@@ -29,15 +33,15 @@ const LIGHT_CODE_BG = 'rgba(0, 0, 0, 0.055)';
 const LIGHT_CODE_BORDER = 'rgba(0, 0, 0, 0.10)';
 
 // Exact curated tokens matching the dark-mode default blue tinted card aesthetic
-const DARK_USER_MSG_PRESETS: Record<string, { bg: string; border: string }> = {
-  '#005fb8': { bg: '#1b2230', border: 'rgba(130, 165, 255, 0.24)' }, // Default Blue
-  '#1a7f37': { bg: '#192720', border: 'rgba(74, 210, 128, 0.26)' },  // Green
-  '#6e40c9': { bg: '#231d32', border: 'rgba(167, 139, 250, 0.28)' }, // Purple
-  '#9a6700': { bg: '#292319', border: 'rgba(245, 185, 72, 0.26)' },  // Amber
-  '#cf222e': { bg: '#2b1c1f', border: 'rgba(248, 113, 125, 0.26)' }, // Red
-  '#0e6b8a': { bg: '#18252a', border: 'rgba(72, 196, 224, 0.26)' },  // Teal
-  '#6b4c9a': { bg: '#241e2e', border: 'rgba(196, 148, 250, 0.28)' }, // Violet
-  '#4a5568': { bg: '#24262b', border: 'rgba(160, 174, 192, 0.28)' }, // Gray
+const DARK_USER_MSG_PRESETS: Record<string, { bg: string; border: string; anchor: string }> = {
+  '#005fb8': { bg: '#1b2230', border: 'rgba(130, 165, 255, 0.24)', anchor: '#82a5ff' }, // Default Blue
+  '#1a7f37': { bg: '#192720', border: 'rgba(74, 210, 128, 0.26)', anchor: '#4ad280' },  // Green
+  '#6e40c9': { bg: '#231d32', border: 'rgba(167, 139, 250, 0.28)', anchor: '#a78bfa' }, // Purple
+  '#9a6700': { bg: '#292319', border: 'rgba(245, 185, 72, 0.26)', anchor: '#f5b948' },  // Amber
+  '#cf222e': { bg: '#2b1c1f', border: 'rgba(248, 113, 125, 0.26)', anchor: '#f8717d' }, // Red
+  '#0e6b8a': { bg: '#18252a', border: 'rgba(72, 196, 224, 0.26)', anchor: '#48c4e0' },  // Teal
+  '#6b4c9a': { bg: '#241e2e', border: 'rgba(196, 148, 250, 0.28)', anchor: '#c494fa' }, // Violet
+  '#4a5568': { bg: '#24262b', border: 'rgba(160, 174, 192, 0.28)', anchor: '#a0aec0' }, // Gray
 };
 
 // Exact curated tokens for light-mode soft pastel tinted card + matching border + dark text
@@ -67,6 +71,8 @@ export function deriveUserMsgTokens(color: string, mode: ThemeMode): UserMsgToke
         text: LIGHT_TEXT,
         codeBg: LIGHT_CODE_BG,
         codeBorder: LIGHT_CODE_BORDER,
+        anchorActive: normalized,
+        anchorActiveGlow: rgbaFromHex(normalized, 0.24),
       };
     }
     return {
@@ -75,6 +81,8 @@ export function deriveUserMsgTokens(color: string, mode: ThemeMode): UserMsgToke
       text: LIGHT_TEXT,
       codeBg: LIGHT_CODE_BG,
       codeBorder: LIGHT_CODE_BORDER,
+      anchorActive: normalized,
+      anchorActiveGlow: rgbaFromHex(normalized, 0.24),
     };
   }
 
@@ -86,6 +94,8 @@ export function deriveUserMsgTokens(color: string, mode: ThemeMode): UserMsgToke
       text: DARK_TEXT,
       codeBg: DARK_CODE_BG,
       codeBorder: DARK_CODE_BORDER,
+      anchorActive: preset.anchor,
+      anchorActiveGlow: rgbaFromHex(preset.anchor, 0.24),
     };
   }
 
@@ -96,6 +106,8 @@ export function deriveUserMsgTokens(color: string, mode: ThemeMode): UserMsgToke
     text: DARK_TEXT,
     codeBg: DARK_CODE_BG,
     codeBorder: DARK_CODE_BORDER,
+    anchorActive: liftedBorder,
+    anchorActiveGlow: rgbaFromHex(liftedBorder, 0.24),
   };
 }
 
@@ -119,4 +131,6 @@ export function applyUserMsgThemeColor(
   root.style.setProperty(USER_MSG_CSS_VARIABLES.text, tokens.text);
   root.style.setProperty(USER_MSG_CSS_VARIABLES.codeBg, tokens.codeBg);
   root.style.setProperty(USER_MSG_CSS_VARIABLES.codeBorder, tokens.codeBorder);
+  root.style.setProperty(USER_MSG_CSS_VARIABLES.anchorActive, tokens.anchorActive);
+  root.style.setProperty(USER_MSG_CSS_VARIABLES.anchorActiveGlow, tokens.anchorActiveGlow);
 }

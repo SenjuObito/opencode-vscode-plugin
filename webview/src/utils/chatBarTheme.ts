@@ -12,7 +12,6 @@ export const CHAT_BAR_CSS_VARIABLES = {
   tabActiveHoverBackground: '--color-session-tab-active-hover-bg',
   tabActiveHoverBorder: '--color-session-tab-active-hover-border',
   tabActiveIcon: '--color-session-tab-active-icon',
-  anchorActiveGlow: '--color-message-anchor-active-glow',
 } as const;
 
 const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
@@ -256,5 +255,4 @@ export function applyChatBarThemeColor(color: string, root: HTMLElement = docume
   root.style.setProperty(CHAT_BAR_CSS_VARIABLES.tabActiveHoverBackground, tabTokens.hoverBg);
   root.style.setProperty(CHAT_BAR_CSS_VARIABLES.tabActiveHoverBorder, tabTokens.hoverBorder);
   root.style.setProperty(CHAT_BAR_CSS_VARIABLES.tabActiveIcon, tabTokens.icon);
-  root.style.setProperty(CHAT_BAR_CSS_VARIABLES.anchorActiveGlow, rgbaFromHex(tabTokens.icon, 0.24));
 }

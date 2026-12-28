@@ -52,7 +52,6 @@ describe('chatBarTheme', () => {
     expect(rootStyle.getPropertyValue(CHAT_BAR_CSS_VARIABLES.tabActiveHoverBackground)).toBe('#644e94');
     expect(rootStyle.getPropertyValue(CHAT_BAR_CSS_VARIABLES.tabActiveHoverBorder)).toBe('rgba(198, 174, 255, 0.86)');
     expect(rootStyle.getPropertyValue(CHAT_BAR_CSS_VARIABLES.tabActiveIcon)).toBe('#b69aff');
-    expect(rootStyle.getPropertyValue(CHAT_BAR_CSS_VARIABLES.anchorActiveGlow)).toBe('rgba(182, 154, 255, 0.24)');
   });
 
   it('derives active tab bubble variables for custom light and dark hex colors', () => {

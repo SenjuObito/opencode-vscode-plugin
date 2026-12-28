@@ -47,6 +47,8 @@ describe('userMsgTheme', () => {
     expect(rootStyle.getPropertyValue(USER_MSG_CSS_VARIABLES.bg)).toBe('#edf7f0');
     expect(rootStyle.getPropertyValue(USER_MSG_CSS_VARIABLES.border)).toBe('rgba(26, 127, 55, 0.26)');
     expect(rootStyle.getPropertyValue(USER_MSG_CSS_VARIABLES.text)).toBe('#1f2328');
+    expect(rootStyle.getPropertyValue(USER_MSG_CSS_VARIABLES.anchorActive)).toBe('#1a7f37');
+    expect(rootStyle.getPropertyValue(USER_MSG_CSS_VARIABLES.anchorActiveGlow)).toBe('rgba(26, 127, 55, 0.24)');
   });
 
   it('removes every override when cleared or invalid', () => {
