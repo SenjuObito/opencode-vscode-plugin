@@ -14,8 +14,8 @@
 /* Ensure the first visible child element (usually ContextBar or AttachmentList) has rounded corners */
 /* ResizeHandles are absolutely positioned :first-child, so select the next visible element after them */
 .chat-input-box > .resize-handle + * {
-  border-top-left-radius: 8px;
-  border-top-right-radius: 8px;
+  border-top-left-radius: 12.5px;
+  border-top-right-radius: 12.5px;
 }
 
 .context-tools {
