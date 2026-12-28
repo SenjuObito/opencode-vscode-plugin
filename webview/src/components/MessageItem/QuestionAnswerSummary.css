@@ -3,9 +3,10 @@
 .question-answer-summary {
   background: var(--bg-secondary);
   border: 1px solid var(--border-primary);
-  border-radius: 10px;
-  padding: 5px 12px;
-  margin: 6px 0;
+  border-radius: 7px;
+  padding: 0;
+  margin: 3px 0;
+  overflow: hidden;
   transition: border-color 0.14s ease, background-color 0.14s ease;
 }
 
@@ -15,10 +16,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 5px 6px;
-  margin: 0 -6px;
+  padding: 3px 10px;
+  margin: 0;
   border: none;
-  border-radius: 7px;
+  border-radius: 0;
   background: transparent;
   cursor: pointer;
   font-family: inherit;
