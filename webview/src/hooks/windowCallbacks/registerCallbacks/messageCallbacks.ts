@@ -305,19 +305,19 @@ export function registerMessageCallbacks(
       turnStartTime !== undefined && turnStartTime !== null && turnStartTime !== ''
         ? Number(turnStartTime)
         : null;
+    const hasValidStartTime =
+      parsedStartTime !== null && Number.isFinite(parsedStartTime) && parsedStartTime > 0;
 
-    setLoading((prevLoading) => {
-      if (isLoading) {
-        if (parsedStartTime !== null && Number.isFinite(parsedStartTime) && parsedStartTime > 0) {
-          setLoadingStartTime(parsedStartTime);
-        } else if (!prevLoading) {
-          setLoadingStartTime(Date.now());
-        }
+    setLoading(isLoading);
+    if (isLoading) {
+      if (hasValidStartTime) {
+        setLoadingStartTime(parsedStartTime);
       } else {
-        setLoadingStartTime(null);
+        setLoadingStartTime((prev) => prev ?? Date.now());
       }
-      return isLoading;
-    });
+    } else {
+      setLoadingStartTime(null);
+    }
   };
 
   window.showThinkingStatus = (value) => setIsThinking(isTruthy(value));

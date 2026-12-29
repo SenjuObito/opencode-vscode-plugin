@@ -147,6 +147,7 @@ export class OpenCodeSession {
 			eventSink: options.eventSink,
 			model: () => this.state.getModel(),
 			windowBaseIndex: () => this.state.getWindowBaseIndex(),
+			turnStartTime: () => this.state.getActiveTurnStartTime(),
 			streamEndCallback: () => this.onTurnEnded(),
 			permissionHandler: (request) => this.permissionHandler?.(request),
 			permissionClosedHandler: (kind, content) => this.permissionClosedHandler?.(kind, content),

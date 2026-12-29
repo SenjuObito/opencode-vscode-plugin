@@ -40,6 +40,8 @@ export interface SessionCallbackAdapterOptions {
 	model: () => string | null;
 	/** 宿主消息窗口基址（全局序号，见 SessionState 窗口化），随快照下发给 webview。 */
 	windowBaseIndex?: () => number;
+	/** 当前活跃 Turn 的权威起始时间戳（毫秒），随 session.loading 下发。 */
+	turnStartTime?: () => number | null;
 }
 
 export class SessionCallbackAdapter implements SessionCallback {
@@ -53,6 +55,7 @@ export class SessionCallbackAdapter implements SessionCallback {
 	private readonly thinkingDeltaThrottler: StreamDeltaThrottler;
 	private readonly model: () => string | null;
 	private readonly windowBaseIndex: () => number;
+	private readonly turnStartTime: () => number | null;
 	private active = true;
 	private streamEndSignalSent = false;
 	private streamEndFallbackTimer: NodeJS.Timeout | null = null;
@@ -102,6 +105,7 @@ export class SessionCallbackAdapter implements SessionCallback {
 		this.streamEndCallback = options.streamEndCallback;
 		this.model = options.model;
 		this.windowBaseIndex = options.windowBaseIndex ?? (() => 0);
+		this.turnStartTime = options.turnStartTime ?? (() => null);
 		this.streamCoalescer = new StreamMessageCoalescer(
 			{
 				callUpdateMessages: (fn, args) => this.jsTarget.callJavaScript(fn, ...args),
@@ -193,6 +197,25 @@ export class SessionCallbackAdapter implements SessionCallback {
 		this.streamCoalescer.enqueue(window.confirmed, this.windowBaseIndex(), window.live);
 	}
 
+	private resolveTurnStartTime(loading: boolean): number | null {
+		if (!loading) {
+			return null;
+		}
+		const ts = this.turnStartTime();
+		return typeof ts === 'number' && Number.isFinite(ts) && ts > 0 ? ts : null;
+	}
+
+	private emitLoading(loading: boolean): void {
+		const turnStartTime = this.resolveTurnStartTime(loading);
+		this.emit('session.loading', { loading, turnStartTime }, () => {
+			if (turnStartTime !== null) {
+				this.jsTarget.callJavaScript('showLoading', String(loading), String(turnStartTime));
+			} else {
+				this.jsTarget.callJavaScript('showLoading', String(loading));
+			}
+		});
+	}
+
 	onStateChange(busy: boolean, loading: boolean, error: string | null): void {
 		if (this.isInactive()) {
 			return;
@@ -201,9 +224,7 @@ export class SessionCallbackAdapter implements SessionCallback {
 		if (!loading && this.streamCoalescer.isStreamActive()) {
 			return;
 		}
-		this.emit('session.loading', { loading }, () => {
-			this.jsTarget.callJavaScript('showLoading', String(loading));
-		});
+		this.emitLoading(loading);
 		if (error) {
 			this.emit('turn.error', { error }, () => {
 				this.jsTarget.callJavaScript('updateStatus', `Error: ${error}`);
@@ -328,9 +349,7 @@ export class SessionCallbackAdapter implements SessionCallback {
 		this.thinkingDeltaThrottler.reset();
 		this.streamCoalescer.onStreamStart();
 		this.activeTurnId = ++this.turnCounter;
-		this.emit('session.loading', { loading: true }, () => {
-			this.jsTarget.callJavaScript('showLoading', 'true');
-		});
+		this.emitLoading(true);
 		this.emit('turn.started', {}, () => {
 			this.jsTarget.callJavaScript('onStreamStart');
 		});
@@ -383,9 +402,7 @@ export class SessionCallbackAdapter implements SessionCallback {
 		this.emit('turn.ended', { sequence }, () => {
 			this.jsTarget.callJavaScript('onStreamEnd', String(sequence));
 		}, { seq: sequence });
-		this.emit('session.loading', { loading: false }, () => {
-			this.jsTarget.callJavaScript('showLoading', 'false');
-		});
+		this.emitLoading(false);
 		this.emit('turn.settled', { terminal: JSON.stringify({ turnId }) }, () => {
 			this.jsTarget.callJavaScript('onTurnEnd', JSON.stringify({ turnId }));
 		});

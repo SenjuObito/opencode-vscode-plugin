@@ -7,16 +7,20 @@ interface WaitingIndicatorProps {
   startTime?: number;
 }
 
+function computeElapsedSeconds(startTime: number): number {
+  return Math.max(0, Math.floor((Date.now() - startTime) / 1000));
+}
+
 export const WaitingIndicator = ({ size: _size = 18, startTime }: WaitingIndicatorProps) => {
   const { t } = useTranslation();
   const [dotCount, setDotCount] = useState(1);
-  const [elapsedSeconds, setElapsedSeconds] = useState(() => {
-    // If a start time is provided, calculate the elapsed seconds
-    if (startTime) {
-      return Math.floor((Date.now() - startTime) / 1000);
-    }
-    return 0;
-  });
+  const validStartTime =
+    typeof startTime === 'number' && Number.isFinite(startTime) && startTime > 0
+      ? startTime
+      : null;
+  const [elapsedSeconds, setElapsedSeconds] = useState<number | null>(() => (
+    validStartTime !== null ? computeElapsedSeconds(validStartTime) : null
+  ));
 
   // Ellipsis animation
   useEffect(() => {
@@ -26,21 +30,21 @@ export const WaitingIndicator = ({ size: _size = 18, startTime }: WaitingIndicat
     return () => clearInterval(timer);
   }, []);
 
-  // Timer: track elapsed seconds for the current thinking round
+  // Timer: derive elapsed seconds strictly from the authoritative start timestamp.
   useEffect(() => {
+    if (validStartTime === null) {
+      setElapsedSeconds(null);
+      return;
+    }
+    setElapsedSeconds(computeElapsedSeconds(validStartTime));
     const timer = setInterval(() => {
-      if (startTime) {
-        // Calculate from the externally provided start time to avoid reset on view switches
-        setElapsedSeconds(Math.floor((Date.now() - startTime) / 1000));
-      } else {
-        setElapsedSeconds(prev => prev + 1);
-      }
+      setElapsedSeconds(computeElapsedSeconds(validStartTime));
     }, 1000);
 
     return () => {
       clearInterval(timer);
     };
-  }, [startTime]);
+  }, [validStartTime]);
 
   const dots = '.'.repeat(dotCount);
 
@@ -50,18 +54,22 @@ export const WaitingIndicator = ({ size: _size = 18, startTime }: WaitingIndicat
     return `${mins}:${String(secs).padStart(2, '0')}`;
   };
 
-  const fullElapsedTitle = t('chat.elapsedTime', {
-    time: elapsedSeconds < 60
-      ? `${elapsedSeconds} ${t('common.seconds')}`
-      : t('chat.minutesAndSeconds', { minutes: Math.floor(elapsedSeconds / 60), seconds: elapsedSeconds % 60 }),
-  });
+  const fullElapsedTitle = elapsedSeconds !== null
+    ? t('chat.elapsedTime', {
+      time: elapsedSeconds < 60
+        ? `${elapsedSeconds} ${t('common.seconds')}`
+        : t('chat.minutesAndSeconds', { minutes: Math.floor(elapsedSeconds / 60), seconds: elapsedSeconds % 60 }),
+    })
+    : undefined;
 
   return (
     <div className="waiting-indicator" role="status" aria-live="polite" data-tooltip={fullElapsedTitle}>
       <span className="waiting-text">
         {t('chat.generatingResponse')}<span className="waiting-dots">{dots}</span>
       </span>
-      <span className="waiting-elapsed">{formatCompactElapsed(elapsedSeconds)}</span>
+      {elapsedSeconds !== null && (
+        <span className="waiting-elapsed">{formatCompactElapsed(elapsedSeconds)}</span>
+      )}
     </div>
   );
 };

@@ -578,10 +578,17 @@ export function registerStreamingCallbacks(options: UseWindowCallbacksOptions): 
       if (!isActiveTabEvent(env)) return;
       window.onStreamingHeartbeat?.();
     },
-    'turn.started': (_payload: unknown, env?: HostEventEnvelope) => {
+    'turn.started': (payload: unknown, env?: HostEventEnvelope) => {
+      const data = payloadOf(payload);
+      const turnStartTime = typeof data.turnStartTime === 'number' && Number.isFinite(data.turnStartTime) && data.turnStartTime > 0
+        ? data.turnStartTime
+        : undefined;
       if (updateBackgroundTab(env, (tab) => {
         tab.streamingActive = true;
         tab.loading = true;
+        if (turnStartTime !== undefined) {
+          tab.turnStartedAt = turnStartTime;
+        }
       })) return;
       window.onStreamStart?.();
     },
@@ -592,6 +599,7 @@ export function registerStreamingCallbacks(options: UseWindowCallbacksOptions): 
         tab.streamingActive = false;
         tab.loading = false;
         tab.isThinking = false;
+        tab.turnStartedAt = null;
       })) return;
       // legacy `onStreamEnd` 只接受序号。此前把 reason 也塞进这个位置
       // （`JSON.stringify({reason})`），`parseSequence` 解析失败后收尾会走
@@ -626,6 +634,7 @@ export function registerStreamingCallbacks(options: UseWindowCallbacksOptions): 
         tab.streamingActive = false;
         tab.loading = false;
         tab.isThinking = false;
+        tab.turnStartedAt = null;
       })) return;
       clearStallWatchdog();
       setStreamingActive(false);
@@ -637,8 +646,19 @@ export function registerStreamingCallbacks(options: UseWindowCallbacksOptions): 
     'session.loading': (payload: unknown, env?: HostEventEnvelope) => {
       const data = payloadOf(payload);
       const loading = data.loading === true;
-      const turnStartTime = typeof data.turnStartTime === 'number' ? data.turnStartTime : undefined;
-      if (updateBackgroundTab(env, (tab) => { tab.loading = loading; })) return;
+      const turnStartTime = typeof data.turnStartTime === 'number' && Number.isFinite(data.turnStartTime) && data.turnStartTime > 0
+        ? data.turnStartTime
+        : undefined;
+      if (updateBackgroundTab(env, (tab) => {
+        tab.loading = loading;
+        if (loading) {
+          if (turnStartTime !== undefined) {
+            tab.turnStartedAt = turnStartTime;
+          }
+        } else {
+          tab.turnStartedAt = null;
+        }
+      })) return;
       window.showLoading?.(String(loading), turnStartTime);
     },
     'thinking.status': (payload: unknown, env?: HostEventEnvelope) => {
