@@ -12,7 +12,8 @@ import ContextUsageDialog from './ContextUsageDialog';
 import PermissionDialog from './PermissionDialog';
 import AskUserQuestionDialog from './AskUserQuestionDialog';
 import { DEFAULT_PERMISSION_DIALOG_TIMEOUT_SECONDS } from '../utils/permissionDialogTimeout';
-import { CHANGELOG_DATA } from '../version/changelog';
+import { useEffect } from 'react';
+import { requestReleases, useReleases } from '../version/releasesStore';
 import { getUnseenAnnouncements } from '../version/announcements';
 
 /**
@@ -29,6 +30,7 @@ const AddModelDialogWrapper = ({
   // opencode-only: custom models always live under a single storage key. The
   // previous Codex branch (CODEX_CUSTOM_MODELS + context window toggle) is gone.
   const { models, updateModels } = usePluginModels(STORAGE_KEYS.CLAUDE_CUSTOM_MODELS);
+
   return (
     <CustomModelDialog
       isOpen={isOpen}
@@ -109,6 +111,15 @@ export const AppDialogs = ({
   const promptDialogOpen = promptsVisible
     && (permissionDialogOpen || askUserQuestionDialogOpen || planApprovalDialogOpen);
 
+  const releases = useReleases();
+  const changelogOpen = showChangelogDialog && !promptDialogOpen;
+
+  useEffect(() => {
+    if (changelogOpen) {
+      requestReleases();
+    }
+  }, [changelogOpen]);
+
   return (
     <>
       <ConfirmDialog
@@ -153,9 +164,11 @@ export const AppDialogs = ({
         onClose={() => setAddModelDialogOpen(false)}
       />
       <ChangelogDialog
-        isOpen={showChangelogDialog && !promptDialogOpen}
+        isOpen={changelogOpen}
         onClose={closeChangelogDialog}
-        entries={CHANGELOG_DATA}
+        entries={releases.entries}
+        loading={releases.loading && releases.entries.length === 0}
+        error={releases.source === 'fallback' ? releases.error : undefined}
         announcements={unseenAnnouncements}
         onOpenSupportPage={openSupportPage}
       />

@@ -40,6 +40,8 @@ export interface UiPreferences {
 	detailedOutputEnabled: boolean;
 	/** 会话管理布局：'default'（顶部横向标签栏）| 'vertical'（左侧可折叠会话栏）。 */
 	sessionLayout: 'default' | 'vertical';
+	/** 启动插件或新建会话时的默认模式（opencode primary agent id，如 'build'、'plan' 或自定义）。 */
+	defaultMode: string;
 }
 
 export const DEFAULT_UI_PREFERENCES: UiPreferences = {
@@ -54,9 +56,18 @@ export const DEFAULT_UI_PREFERENCES: UiPreferences = {
 	skipCompactConfirm: false,
 	detailedOutputEnabled: false,
 	sessionLayout: 'default',
+	defaultMode: 'build',
 };
 
+export interface ProjectStatsCache {
+	downloads?: number;
+	installs?: number;
+	stars?: number;
+	fetchedAt: number;
+}
+
 const UI_PREFERENCES_KEY = 'uiPreferences';
+const PROJECT_STATS_CACHE_KEY = 'projectStatsCache';
 
 /**
  * opencode 二进制路径的权威存储键。
@@ -337,6 +348,10 @@ export class SettingsService {
 		const sessionLayout = raw.sessionLayout === 'vertical' || raw.sessionLayout === 'default'
 			? raw.sessionLayout
 			: DEFAULT_UI_PREFERENCES.sessionLayout;
+		const rawDefaultMode = typeof raw.defaultMode === 'string' ? raw.defaultMode.trim() : '';
+		const defaultMode = rawDefaultMode && rawDefaultMode !== 'default'
+			? rawDefaultMode
+			: DEFAULT_UI_PREFERENCES.defaultMode;
 		return {
 			theme,
 			fontSizeLevel,
@@ -349,6 +364,7 @@ export class SettingsService {
 			skipCompactConfirm: bool(raw.skipCompactConfirm, DEFAULT_UI_PREFERENCES.skipCompactConfirm),
 			detailedOutputEnabled: bool(raw.detailedOutputEnabled, DEFAULT_UI_PREFERENCES.detailedOutputEnabled),
 			sessionLayout,
+			defaultMode,
 		};
 	}
 
@@ -362,6 +378,31 @@ export class SettingsService {
 		const next = SettingsService.sanitize({ ...this.getUiPreferences(), ...patch });
 		this.store.setGlobal(UI_PREFERENCES_KEY, next);
 		return next;
+	}
+
+	// ── 项目统计缓存（市场下载量 / GitHub Star，全局）──────────────────
+
+	getProjectStatsCache(): ProjectStatsCache | null {
+		const raw = this.store.getGlobal(PROJECT_STATS_CACHE_KEY);
+		if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+			return null;
+		}
+		const obj = raw as Record<string, unknown>;
+		if (typeof obj.fetchedAt !== 'number' || !Number.isFinite(obj.fetchedAt)) {
+			return null;
+		}
+		const num = (v: unknown): number | undefined =>
+			typeof v === 'number' && Number.isFinite(v) ? v : undefined;
+		return {
+			...(num(obj.downloads) !== undefined ? { downloads: num(obj.downloads) } : {}),
+			...(num(obj.installs) !== undefined ? { installs: num(obj.installs) } : {}),
+			...(num(obj.stars) !== undefined ? { stars: num(obj.stars) } : {}),
+			fetchedAt: obj.fetchedAt,
+		};
+	}
+
+	setProjectStatsCache(cache: ProjectStatsCache): void {
+		this.store.setGlobal(PROJECT_STATS_CACHE_KEY, cache);
 	}
 
 	// ── 模型置顶（全局）─────────────────────────────────────────────────

@@ -21,6 +21,7 @@ import { convertSdkMessages, extractSubagentTranscript } from '../session/SdkMes
 import { truncateRawForTransport } from '../util/MessageJsonConverter';
 import { ListMessagesCollector } from '../util/ListMessagesCollector';
 import { logError, logWarn } from '../util/DiagnosticLogger';
+import { PluginFileLogger } from '../util/PluginFileLogger';
 import type { OpenCodeSession } from '../session/OpenCodeSession';
 import {
 	getSessions,
@@ -100,11 +101,11 @@ export class HistoryHandler extends BaseMessageHandler {
 	 * 绑定到目标 tab 的会话由 `SessionManager` 的多 tab 解析器负责，
 	 * 这里只做「加载并回放」。
 	 */
-	loadSessionById(sessionId: string): void {
+	loadSessionById(sessionId: string, options?: { restoreSessionState?: boolean }): void {
 		if (!sessionId) {
 			return;
 		}
-		this.handleLoadSession(JSON.stringify({ sessionId }));
+		this.handleLoadSession(JSON.stringify({ sessionId }), options);
 	}
 
 	/**
@@ -435,7 +436,7 @@ export class HistoryHandler extends BaseMessageHandler {
 		});
 	}
 
-	private handleLoadSession(content: string): void {
+	private handleLoadSession(content: string, options?: { restoreSessionState?: boolean }): void {
 		let sessionId = (content ?? '').trim();
 		try {
 			const json = JSON.parse(sessionId) as Record<string, unknown>;
@@ -456,14 +457,17 @@ export class HistoryHandler extends BaseMessageHandler {
 
 		if (sessionManager) {
 			const activeSession = sessionManager.getActiveSession();
-			if (activeSession.state.getSessionId() === sessionId) {
-				// 同会话软刷新
+			const isSameActive = activeSession.state.getSessionId() === sessionId;
+			const shouldRestoreState = options?.restoreSessionState ?? !isSameActive;
+			if (isSameActive) {
+				// 同会话路径：若调用方显式声明 restoreSessionState=true（例如 session.load
+				// 刚把新 Tab 绑定到目标历史会话），必须从 opencode 拉取权威会话状态。
 				if (!daemon || activeSession.state.isBusy()) {
 					this.completeSessionLoad(sessionId);
 					return;
 				}
 				this.callJavaScript('setSessionId', sessionId);
-				void this.fetchAndRestoreMessages(daemon, activeSession, sessionId, false);
+				void this.fetchAndRestoreMessages(daemon, activeSession, sessionId, shouldRestoreState);
 				return;
 			}
 
@@ -478,7 +482,7 @@ export class HistoryHandler extends BaseMessageHandler {
 				return;
 			}
 
-			void this.fetchAndRestoreMessages(daemon, session, sessionId, true);
+			void this.fetchAndRestoreMessages(daemon, session, sessionId, shouldRestoreState);
 			return;
 		}
 
@@ -834,8 +838,12 @@ export class HistoryHandler extends BaseMessageHandler {
 							restored.model = modelStr;
 						}
 						const agent = typeof info?.agent === 'string' ? info.agent.trim() : '';
-						if (agent === 'plan' || agent === 'build') {
-							const mode = agent === 'plan' ? 'plan' : 'default';
+						PluginFileLogger.info(
+							'HistoryHandler',
+							`getSessionInfo sessionId=${sessionId} agent=${agent || '<empty>'}`,
+						);
+						if (agent.length > 0) {
+							const mode = agent === 'default' ? 'build' : agent;
 							session.state.setPermissionMode(mode);
 							restored.permissionMode = mode;
 						}

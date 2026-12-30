@@ -49,7 +49,7 @@ export interface ChatWindowOptions {
 	/** 服务端分配了会话 id、且已绑定到 tab 时回调（历史索引 / 标题等）。 */
 	onSessionBound?: (tabId: string, sessionId: string) => void;
 	/** 把历史会话加载进 tab（`session.load`）：由 ChatInstance 接到 HistoryHandler。 */
-	loadSession?: (sessionId: string) => void;
+	loadSession?: (sessionId: string, options?: { restoreSessionState?: boolean }) => void;
 	/**
 	 * 把该会话更早的一页历史前插到它所属的 tab（`session.loadEarlier`）。
 	 * 由 ChatInstance 接到 HistoryHandler；缺省时命令被忽略（无分页能力）。
@@ -129,6 +129,13 @@ export class ChatWindow {
 				? options.settings.getPrimaryWorkspaceRoot()
 				: null;
 			return projectPath ? options.settings.getAutoOpenFileEnabled(projectPath) : false;
+		});
+		this.registry.setDefaultModeSeed(() => {
+			const prefs = typeof options.settings?.getUiPreferences === 'function'
+				? options.settings.getUiPreferences()
+				: null;
+			const mode = typeof prefs?.defaultMode === 'string' ? prefs.defaultMode.trim() : '';
+			return mode && mode !== 'default' ? mode : 'build';
 		});
 		this.promptRegistry = new PromptRegistry();
 		this.viewRegistry = new ViewRegistry((newHostId) => {
@@ -274,9 +281,10 @@ export class ChatWindow {
 					payload: {
 						tabId: tabId.value,
 						title: record.getTitle(),
-						// 宿主是 tab 开关的唯一真源：新建 tab 的初值随事件下发，
+						// 宿主是 tab 开关与默认模式的唯一真源：新建 tab 的初值随事件下发，
 						// 前端不再自行猜测（否则两边可能读到不同的全局设置）。
 						autoOpenFileEnabled: record.getSettings().isAutoOpenFileEnabled(),
+						permissionMode: record.getSettings().getPermissionMode(),
 					},
 				}),
 			);
@@ -687,7 +695,9 @@ export class ChatWindow {
 				return;
 			}
 			if (this.options.loadSession) {
-				this.options.loadSession(sessionId);
+				// 显式声明这是历史会话加载：即使上方已先绑定 sessionId，也要从
+				// opencode 拉取该会话的权威状态（agent / model / variant）。
+				this.options.loadSession(sessionId, { restoreSessionState: true });
 			} else {
 				// No loader: nothing will ever report the transcript as loaded,
 				// so the tab must not stay parked in LOADING_HISTORY.
@@ -871,6 +881,10 @@ export class ChatWindow {
 		const record = this.registry.findBySession(sessionId);
 		if (!record || record.isClosed()) {
 			return;
+		}
+		const restoredMode = record.getSession()?.state.getPermissionMode();
+		if (restoredMode && restoredMode.trim().length > 0) {
+			record.getSettings().setPermissionMode(restoredMode);
 		}
 		this.registry.markBound(record.getTabId());
 		// Anything queued while the transcript was still loading may go now.

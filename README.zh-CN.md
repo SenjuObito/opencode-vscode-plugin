@@ -217,7 +217,7 @@ cd webview && pnpm run build && cd ..
 
 ## 💖 赞助支持
 
-如果 OpenCode Buddy 为你节省了时间，欢迎请作者喝杯咖啡 —— 本项目的开发由 Gemini Pro 套餐与 DeepSeek API（约 120 元人民币）支撑，赞助可以帮助覆盖这部分成本。
+如果 OpenCode Buddy 为你节省了时间，欢迎请作者喝杯咖啡。
 
 | 微信支付 | 支付宝 | PayPal |
 |:---:|:---:|:---:|

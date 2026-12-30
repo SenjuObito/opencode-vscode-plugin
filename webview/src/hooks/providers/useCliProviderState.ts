@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { PermissionMode } from '../../components/ChatInputBox/types';
+import { resolveDefaultMode } from '../../components/ChatInputBox/providers/agentProvider';
 
 /**
  * Shared local model + permission state for headless CLI providers
@@ -7,7 +8,9 @@ import type { PermissionMode } from '../../components/ChatInputBox/types';
  */
 export function useCliProviderState(defaultModelId: string) {
   const [selectedModel, setSelectedModel] = useState(defaultModelId);
-  const [permissionMode, setPermissionMode] = useState<PermissionMode>('default');
+  const [permissionMode, setPermissionMode] = useState<PermissionMode>(
+    () => resolveDefaultMode(),
+  );
 
   return {
     selectedModel,

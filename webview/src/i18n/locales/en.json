@@ -405,6 +405,12 @@
         "disabled": "Disabled",
         "hint": "When enabled, task completion and question system notifications are shown only while VS Code is unfocused."
       },
+      "defaultMode": {
+        "label": "Default Mode",
+        "build": "Build",
+        "plan": "Plan",
+        "hint": "Mode used by default when the plugin starts or a new session is created. Build can edit and run commands; Plan focuses on analysis and planning without modifying files."
+      },
       "sendShortcut": {
         "label": "Send Shortcut",
         "enter": "Enter to Send",
@@ -1977,8 +1983,23 @@
     "attachment": "Attachment"
   },
   "changelog": {
-    "announcements": "Announcements",
+    "announcements": "Notice",
+    "announcementSubtitle": "If this plugin has saved you time",
+    "tabChangelog": "Changelog",
     "title": "What's New",
+    "supportTitle": "Support OpenCode Buddy",
+    "supportSubtitle": "Every bit of support truly matters",
+    "supportTip": "Scan to support anytime — also available in Settings → Support.",
+    "payWechat": "WeChat Pay",
+    "payAlipay": "Alipay",
+    "backToAnnouncement": "Back to notice",
+    "downloadsLabel": "Downloads",
+    "starsLabel": "GitHub Stars",
+    "starRate": "Star rate {{rate}}",
+    "starThanks": "Thank you for every Star",
+    "starButton": "Star on GitHub",
+    "starOpened": "Opened GitHub repo",
+    "starFeedback": "Opened the GitHub repository in your browser. Thank you!",
     "close": "Got it",
     "page": "{{current}} / {{total}}",
     "loading": "Loading release notes…",

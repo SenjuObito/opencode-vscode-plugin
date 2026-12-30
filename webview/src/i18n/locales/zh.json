@@ -405,6 +405,12 @@
         "disabled": "已关闭",
         "hint": "开启后，仅在 VS Code 窗口未聚焦时显示任务完成和提问系统通知。"
       },
+      "defaultMode": {
+        "label": "默认模式",
+        "build": "Build",
+        "plan": "Plan",
+        "hint": "插件启动或新建会话时默认使用的模式。Build 可直接编辑与执行命令；Plan 仅分析与规划，不直接修改文件。"
+      },
       "sendShortcut": {
         "label": "发送快捷键",
         "enter": "Enter 发送",
@@ -1983,7 +1989,22 @@
   },
   "changelog": {
     "announcements": "公告",
+    "announcementSubtitle": "如果这个插件为你节省了时间",
+    "tabChangelog": "更新日志",
     "title": "版本更新",
+    "supportTitle": "支持 OpenCode Buddy",
+    "supportSubtitle": "感谢每一份心意，金额不限",
+    "supportTip": "扫码即可赞赏，也可以随时在「设置 → 赞赏支持」找到这里。",
+    "payWechat": "微信支付",
+    "payAlipay": "支付宝",
+    "backToAnnouncement": "返回公告",
+    "downloadsLabel": "累计下载",
+    "starsLabel": "GitHub Star",
+    "starRate": "Star 转化率 {{rate}}",
+    "starThanks": "感谢每一位点亮 Star 的朋友",
+    "starButton": "去 GitHub 点个 Star",
+    "starOpened": "已打开 GitHub 仓库",
+    "starFeedback": "已在系统浏览器打开 GitHub 仓库，非常感谢你的支持！",
     "close": "知道了",
     "page": "{{current}} / {{total}}",
     "loading": "正在加载更新日志…",

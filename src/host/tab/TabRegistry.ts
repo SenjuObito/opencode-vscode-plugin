@@ -29,6 +29,13 @@ export class TabRegistry {
 	 * 影响已有 tab，是否携带上下文只由 tab 自己决定。
 	 */
 	private autoOpenFileDefault: (() => boolean) | null = null;
+	/**
+	 * 新 tab 的默认模式初值（'build' | 'plan'）。
+	 *
+	 * 只在 {@link create} 时读一次并写进 `TabSettings`；之后全局设置的变化不会
+	 * 影响已有 tab。
+	 */
+	private defaultModeSeed: (() => string) | null = null;
 
 	setEventSink(sink: TabEventSink): void {
 		this.eventSink = sink || (() => {});
@@ -36,6 +43,10 @@ export class TabRegistry {
 
 	setAutoOpenFileDefault(seed: (() => boolean) | null): void {
 		this.autoOpenFileDefault = seed;
+	}
+
+	setDefaultModeSeed(seed: (() => string) | null): void {
+		this.defaultModeSeed = seed;
 	}
 
 	create(tabId: TabId, cwd: string = ''): TabRecord {
@@ -53,6 +64,12 @@ export class TabRegistry {
 		record.getSettings().setAutoOpenFileEnabled(
 			this.autoOpenFileDefault ? this.autoOpenFileDefault() : false,
 		);
+		if (this.defaultModeSeed) {
+			const seededMode = this.defaultModeSeed();
+			if (seededMode && seededMode.trim().length > 0) {
+				record.getSettings().setPermissionMode(seededMode);
+			}
+		}
 		this.tabs.set(tabId.value, record);
 		this.tabOrder.push(tabId);
 

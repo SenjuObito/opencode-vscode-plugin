@@ -88,7 +88,7 @@ function splitBilingualBody(body: string): { en: string; zh: string } {
   };
 }
 
-function parseReleases(data: unknown): ChangelogEntry[] {
+export function parseReleases(data: unknown): ChangelogEntry[] {
   const list = Array.isArray(data) ? data : [];
   const entries: ChangelogEntry[] = [];
   for (const release of list) {

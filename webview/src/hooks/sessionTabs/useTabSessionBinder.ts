@@ -6,6 +6,7 @@ import type { TabDraftStore } from '../../store/tabDraftStore';
 import type { PermissionMode, ReasoningEffort } from '../../components/ChatInputBox/types';
 import { resolveSessionModel } from '../../components/ChatInputBox/modelSelectUtils';
 import { sendHostCommand, sendTabCommand, cardDebugLog } from '../../utils/bridge';
+import { resolveDefaultMode } from '../../components/ChatInputBox/providers/agentProvider';
 import { observeHostEpoch, resetHostDispatcherEpochs } from '../../utils/hostDispatcher';
 import { hostEventHandler, registerHostEvents, unregisterHostEvents } from '../../utils/hostEventRegistry';
 import { getViewId, setPromptHostViewId } from '../../utils/viewIdentity';
@@ -305,7 +306,7 @@ export function useTabSessionBinder(options: UseTabSessionBinderOptions) {
           loading,
           streamingActive,
           autoOpenFileEnabled,
-          permissionMode: 'default',
+          permissionMode: resolveDefaultMode(),
           reasoningEffort: 'default',
           filteredFileChanges: [],
           contextInfo: null,
@@ -561,23 +562,38 @@ export function useTabSessionBinder(options: UseTabSessionBinderOptions) {
   // authority for which tab is active and in what order, so a view that is not
   // the initiator follows without writing back (no echo loop).
   useEffect(() => {
-    const onCreated = (payload: { tabId?: string; title?: string; autoOpenFileEnabled?: boolean }) => {
+    const onCreated = (payload: {
+      tabId?: string;
+      title?: string;
+      autoOpenFileEnabled?: boolean;
+      permissionMode?: string;
+    }) => {
       const tabId = payload?.tabId;
       if (!tabId) {
         return;
       }
-      // 宿主随事件下发该 tab 的开关快照；本地乐观创建的 tab 也要按它校正，
-      // 这样 tab 内开关始终以宿主记录为准。
+      // 宿主随事件下发该 tab 的开关与默认模式快照；本地乐观创建的 tab 也要按它校正，
+      // 这样 tab 内开关与模式始终以宿主记录为准。
       const hostAutoOpen = typeof payload.autoOpenFileEnabled === 'boolean'
         ? payload.autoOpenFileEnabled
         : undefined;
+      const hostPermissionMode = typeof payload.permissionMode === 'string' && payload.permissionMode.trim().length > 0
+        ? payload.permissionMode.trim()
+        : undefined;
       if (tabsRef.current.some((tab) => tab.id === tabId)) {
-        if (hostAutoOpen === undefined) {
+        if (hostAutoOpen === undefined && hostPermissionMode === undefined) {
           return;
         }
-        const corrected = tabsRef.current.map((tab) =>
-          tab.id === tabId ? { ...tab, autoOpenFileEnabled: hostAutoOpen } : tab,
-        );
+        const corrected = tabsRef.current.map((tab) => {
+          if (tab.id !== tabId) return tab;
+          // 已绑定 sessionId 的 Tab（如历史会话）不得被新建 Tab 的默认模式覆盖。
+          const shouldApplyHostMode = hostPermissionMode !== undefined && tab.sessionId === null;
+          return {
+            ...tab,
+            ...(hostAutoOpen !== undefined ? { autoOpenFileEnabled: hostAutoOpen } : {}),
+            ...(shouldApplyHostMode ? { permissionMode: hostPermissionMode } : {}),
+          };
+        });
         tabsRef.current = corrected;
         setTabs(corrected);
         return;
@@ -590,7 +606,7 @@ export function useTabSessionBinder(options: UseTabSessionBinderOptions) {
         isShared: false,
         loading: false,
         streamingActive: false,
-        permissionMode: 'default',
+        permissionMode: hostPermissionMode ?? resolveDefaultMode(),
         reasoningEffort: 'default',
         filteredFileChanges: [],
         contextInfo: null,
@@ -641,7 +657,7 @@ export function useTabSessionBinder(options: UseTabSessionBinderOptions) {
           isShared: false,
           loading: false,
           streamingActive: false,
-          permissionMode: 'default',
+          permissionMode: resolveDefaultMode(),
           reasoningEffort: 'default',
           filteredFileChanges: [],
           contextInfo: null,
@@ -873,8 +889,10 @@ export function useTabSessionBinder(options: UseTabSessionBinderOptions) {
       if (resolvedModel) {
         setSelectedModel?.(resolvedModel, { silent: true });
       }
-      setPermissionMode?.(resolvedMode);
-      syncPermissionModeTo(activeTabIdRef.current, sessionId, resolvedMode);
+      if (historyMode) {
+        setPermissionMode?.(historyMode as PermissionMode);
+        syncPermissionModeTo(activeTabIdRef.current, sessionId, historyMode as PermissionMode);
+      }
       setReasoningEffort?.(resolvedEffort);
 
       setLoadingStartTime?.(null);

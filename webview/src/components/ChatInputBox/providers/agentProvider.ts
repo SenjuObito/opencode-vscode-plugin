@@ -9,6 +9,7 @@ import {
   waitForFirstAgents,
   type AgentInfo,
 } from '../../../store/agentStore';
+import { getUiPreferences } from '../../../utils/uiPreferences';
 
 // ============================================================================
 // Type Definitions
@@ -61,6 +62,26 @@ export function getPrimaryAgentsSync(query = '', includeFallback = true): AgentI
     a.name.toLowerCase().includes(q) ||
     (a.description?.toLowerCase().includes(q) ?? false)
   );
+}
+
+/**
+ * Resolve the effective default mode from user preferences against the
+ * host-pushed primary agent catalogue.
+ *
+ * <p>When the catalogue has loaded and contains primary agents, a configured
+ * mode that no longer exists (deleted in opencode) falls back to `'build'`.
+ * Before the first host response arrives, the configured value is kept so we
+ * never flicker or overwrite a valid custom mode.</p>
+ */
+export function resolveDefaultMode(configured?: string | null): string {
+  const raw = (configured ?? getUiPreferences().defaultMode ?? '').trim();
+  const candidate = !raw || raw === 'default' ? 'build' : raw;
+  const snapshot = getAgentSnapshot();
+  const primaries = selectPrimaryAgents(snapshot.agents);
+  if (snapshot.loaded && primaries.length > 0) {
+    return primaries.some(agent => agent.id === candidate) ? candidate : 'build';
+  }
+  return candidate;
 }
 
 /**

@@ -88,50 +88,70 @@ const STAR_LABEL: AnnouncementText = {
  */
 export const ANNOUNCEMENTS: AnnouncementEntry[] = [
   {
-    id: 'support-2026-12',
+    id: 'support-2026-12-v2',
     title: {
-      zh: '如果这个项目帮到了你',
-      'zh-TW': '如果這個專案幫到了你',
-      en: 'If this project has helped you',
-      ja: 'このプロジェクトが役に立ったなら',
-      ko: '이 프로젝트가 도움이 되었다면',
-      fr: 'Si ce projet vous a aidé',
-      es: 'Si este proyecto te ha ayudado',
-      'pt-BR': 'Se este projeto te ajudou',
-      ru: 'Если этот проект вам помог',
-      hi: 'अगर इस प्रोजेक्ट से आपको मदद मिली है',
+      zh: '一点心里话：如果它帮到了你',
+      'zh-TW': '一點心裡話：如果它幫到了你',
+      en: 'A quick note: if this plugin has helped you',
+      ja: 'ひとこと：このプラグインが役に立ったなら',
+      ko: '잠시만요: 이 플러그인이 도움이 되었다면',
+      fr: 'Un petit mot : si ce plugin vous a aidé',
+      es: 'Una nota breve: si este plugin te ha ayudado',
+      'pt-BR': 'Um recado rápido: se este plugin te ajudou',
+      ru: 'Короткая заметка: если плагин вам помог',
+      hi: 'एक छोटी सी बात: अगर इस प्लगइन से मदद मिली हो',
     },
     content: {
-      zh: `同为开发者，深知开发不易，用爱发电，如果你觉得这个插件帮到了你，欢迎赞赏一杯奶茶，金额不限；如果暂时不方便，去 GitHub 点一个 Star 对我也同样珍贵。
+      zh: `目前收到的打赏只有寥寥几位，**开发与持续维护的成本还远没有覆盖**。
 
-谢谢每一位使用者，赞赏者，也谢谢每一位愿意留下 Star 的同行。`,
-      'zh-TW': `同為開發者，深知開發不易，用愛發電，如果你覺得這個外掛幫到了你，歡迎贊助一杯奶茶，金額不限；如果暫時不方便，去 GitHub 點一個 Star 對我也同樣珍貴。
+作为个人开发者，我一直在业余时间推进更新和修复。如果 OpenCode Buddy 确实为你省下了时间：方便的话欢迎**赞赏一杯奶茶**（金额不限）；如果暂时不方便，也至少请到 GitHub 仓库点一个免费的 **Star**。
 
-謝謝每一位使用者、贊助者，也謝謝每一位願意留下 Star 的同行。`,
-      en: `We are all developers and know how hard it is to build something. This project is made out of love, not for profit. If it has helped you, you are welcome to buy me a bubble tea — any amount helps. If that is not convenient right now, a Star on GitHub means just as much to me.
+感谢每一位正在使用、反馈问题、赞赏或点亮 Star 的朋友。`,
+      'zh-TW': `目前收到的贊助只有寥寥幾位，**開發與持續維護的成本還遠沒有覆蓋**。
 
-Thank you to every user and every supporter, and to everyone who leaves a Star.`,
-      ja: `私たちはみんな開発者で、作ることの大変さを知っています。このプロジェクトはお金のためではなく、好きだから続けているものです。もし役に立ったなら、ミルクティー一杯のご支援をいただけると嬉しいです。金額は問いません。今は難しいという方も、GitHub で Star を付けていただくだけで、私にとって同じくらい嬉しいです。
+作為個人開發者，我一直在業餘時間推進更新和修復。如果 OpenCode Buddy 確實為你省下了時間：方便的話歡迎**贊助一杯奶茶**（金額不限）；如果暫時不方便，也至少請到 GitHub 倉庫點一個免費的 **Star**。
 
-使ってくださる皆さん、ご支援くださる皆さん、そして Star を残してくださる皆さんに感謝します。`,
-      ko: `우리는 모두 개발자이고, 무언가를 만드는 일이 얼마나 어려운지 압니다. 이 프로젝트는 돈이 아니라 좋아서 만드는 것입니다. 도움이 되었다면 버블티 한 잔 값의 후원을 부탁드립니다. 금액은 상관없습니다. 지금은 어렵다면 GitHub에서 Star를 눌러주시는 것만으로도 저에게는 똑같이 소중합니다.
+感謝每一位正在使用、回報問題、贊助或點亮 Star 的朋友。`,
+      en: `Only a handful of users have sponsored so far — **far from covering the ongoing development and maintenance costs**.
 
-사용해 주시는 모든 분, 후원해 주시는 모든 분, 그리고 Star를 남겨 주시는 모든 분께 감사드립니다.`,
-      fr: `Nous sommes tous des développeurs et nous savons combien il est difficile de construire quelque chose. Ce projet est fait par passion, pas pour l'argent. S'il vous a aidé, vous pouvez m'offrir un bubble tea, quel qu'en soit le montant. Si ce n'est pas possible pour le moment, une Star sur GitHub compte tout autant pour moi.
+As an indie developer, I keep updating and fixing things in my spare time. If OpenCode Buddy has saved you time, please consider **buying me a bubble tea** (any amount helps); if not, leaving a **free Star on GitHub** means just as much.
 
-Merci à toutes les personnes qui l'utilisent, qui le soutiennent, et à toutes celles et ceux qui laissent une Star.`,
-      es: `Todos somos desarrolladores y sabemos lo difícil que es construir algo. Este proyecto está hecho por amor, no por dinero. Si te ha ayudado, puedes invitarme a un bubble tea, con cualquier importe. Si ahora no es posible, una Star en GitHub vale lo mismo para mí.
+Thank you to everyone who uses the plugin, reports issues, sponsors, or leaves a Star.`,
+      ja: `これまでにいただいたご支援はごくわずかで、**開発・維持にかかるコストにはまだ遠く届いていません**。
 
-Gracias a todas las personas que lo usan, que lo apoyan, y a quienes dejan una Star.`,
-      'pt-BR': `Todos nós somos desenvolvedores e sabemos como é difícil construir algo. Este projeto é feito por amor, não por dinheiro. Se ele te ajudou, você pode me pagar um bubble tea, com qualquer valor. Se agora não for possível, uma Star no GitHub vale o mesmo para mim.
+個人開発者として空いた時間に更新と修正を続けています。もし OpenCode Buddy が時間の節約に役立っているなら、金額を問わず**ミルクティー一杯のご支援**をいただけると嬉しいです。今は難しい方も、GitHub での無料の **Star** をぜひお願いします。
 
-Obrigado a todas as pessoas que o usam, que o apoiam, e a quem deixa uma Star.`,
-      ru: `Мы все разработчики и знаем, как непросто что-то создавать. Этот проект делается по любви, а не ради денег. Если он вам помог, вы можете угостить меня бабл-ти — сумма не важна. Если сейчас это невозможно, звезда на GitHub для меня значит не меньше.
+ご利用、フィードバック、ご支援、そして Star をくださるすべての皆様に感謝します。`,
+      ko: `지금까지 후원해 주신 분은 극소수로, **지속적인 개발 및 유지보수 비용을 아직 크게 밑돌고 있습니다**.
 
-Спасибо всем, кто пользуется проектом, кто его поддерживает, и всем, кто оставляет звезду.`,
-      hi: `हम सब डेवलपर्स हैं और जानते हैं कि कुछ बनाना कितना मुश्किल होता है। यह प्रोजेक्ट पैसे के लिए नहीं, बल्कि पसंद से बनाया जा रहा है। अगर इससे आपको मदद मिली है, तो आप मुझे एक बबल टी के लिए सहयोग कर सकते हैं — राशि कोई भी हो। अगर अभी संभव न हो, तो GitHub पर एक Star मेरे लिए उतना ही मायने रखता है।
+개인 개발자로서 남는 시간에 꾸준히 업데이트와 버그 수정을 이어가고 있습니다. OpenCode Buddy가 시간을 절약해 주었다면 **버블티 한 잔 값의 후원**(금액 무관)을 부탁드립니다. 지금은 어렵다면 GitHub에서 무료 **Star**라도 눌러주시면 큰 힘이 됩니다.
 
-इसका इस्तेमाल करने वाले हर व्यक्ति, सहयोग करने वाले हर व्यक्ति, और Star छोड़ने वाले हर व्यक्ति को धन्यवाद।`,
+사용해 주시고, 피드백과 후원, Star를 남겨 주시는 모든 분께 감사드립니다.`,
+      fr: `Seules quelques personnes ont soutenu le projet jusqu'ici — **loin de couvrir les coûts de développement et de maintenance**.
+
+En tant que développeur indépendant, je maintiens ce plugin sur mon temps libre. Si OpenCode Buddy vous a fait gagner du temps, vous pouvez **m'offrir un bubble tea** (quel que soit le montant). Sinon, une **Star gratuite sur GitHub** compte tout autant.
+
+Merci à toutes celles et ceux qui l'utilisent, signalent des bugs, soutiennent le projet ou laissent une Star.`,
+      es: `Solo unas pocas personas han apoyado el proyecto hasta ahora — **lejos de cubrir los costos de desarrollo y mantenimiento**.
+
+Como desarrollador independiente, lo mantengo en mi tiempo libre. Si OpenCode Buddy te ha ahorrado tiempo, puedes **invitarme a un bubble tea** (cualquier importe ayuda). Si ahora no es posible, una **Star gratuita en GitHub** vale muchísimo.
+
+Gracias a quienes lo usan, reportan problemas, apoyan o dejan una Star.`,
+      'pt-BR': `Apenas algumas pessoas apoiaram o projeto até agora — **longe de cobrir os custos de desenvolvimento e manutenção**.
+
+Como desenvolvedor independente, mantenho o plugin no meu tempo livre. Se o OpenCode Buddy te economizou tempo, considere **me pagar um bubble tea** (qualquer valor ajuda). Se não puder agora, uma **Star gratuita no GitHub** também ajuda muito.
+
+Obrigado a todos que usam, reportam problemas, apoiam ou deixam uma Star.`,
+      ru: `Пока проект поддержали лишь единицы — этого **далеко не достаточно, чтобы покрыть расходы на разработку и поддержку**.
+
+Я развиваю плагин в свободное время. Если OpenCode Buddy экономит вам время, вы можете **угостить меня бабл-ти** (сумма не важна). Если сейчас это неудобно, бесплатная **звезда на GitHub** тоже очень поможет.
+
+Спасибо всем, кто пользуется плагином, сообщает об ошибках, поддерживает и ставит звёзды.`,
+      hi: `अब तक केवल कुछ ही लोगों ने सहयोग किया है — यह **विकास और रखरखाव की लागत को कवर करने से अभी बहुत दूर है**।
+
+एक स्वतंत्र डेवलपर के रूप में मैं अपने खाली समय में इसे लगातार अपडेट कर रहा हूँ। यदि OpenCode Buddy ने आपका समय बचाया है, तो **एक बबल टी का सहयोग** (राशि कोई भी हो) करें; यदि अभी संभव न हो, तो GitHub पर एक निःशुल्क **Star** अवश्य दें।
+
+उपयोग करने, फीडबैक देने, सहयोग करने और Star देने वाले सभी साथियों को धन्यवाद।`,
     },
     actions: [
       { kind: 'support', label: SUPPORT_LABEL },

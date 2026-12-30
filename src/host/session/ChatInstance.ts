@@ -32,10 +32,8 @@ export function seedSessionFromPersistedSelection(settings: SettingsService, ses
 	if (initialModel) {
 		session.state.setModel(initialModel);
 	}
-	const lastMode = settings.getLastPermissionMode();
-	if (lastMode) {
-		session.state.setPermissionMode(lastMode);
-	}
+	const defaultMode = settings.getUiPreferences().defaultMode;
+	session.state.setPermissionMode(defaultMode);
 	const lastEffort = settings.getLastReasoningEffort();
 	if (lastEffort) {
 		session.state.setReasoningEffort(lastEffort);
@@ -62,6 +60,8 @@ import { McpMarketplaceHandler } from '../handlers/McpMarketplaceHandler';
 import { PermissionHandler } from '../handlers/PermissionHandler';
 import { TokenTrackerHandler } from '../handlers/TokenTrackerHandler';
 import { ExportHandler } from '../handlers/ExportHandler';
+import { ReleasesHandler } from '../handlers/ReleasesHandler';
+import { ProjectStatsHandler } from '../handlers/ProjectStatsHandler';
 import type { EditorContextTracker } from '../context/EditorContextTracker';
 
 export interface ChatInstanceDeps {
@@ -95,7 +95,7 @@ export interface ChatInstance {
 		eventSink?: TabEventSink,
 	): OpenCodeSession;
 	/** 把某个历史会话加载进活跃 tab（v2 `session.load`）。 */
-	loadSessionById(sessionId: string): void;
+	loadSessionById(sessionId: string, options?: { restoreSessionState?: boolean }): void;
 	/** 把某个会话更早的一页历史前插到它所属的 tab（v2 `session.loadEarlier`）。 */
 	loadEarlierMessages(sessionId: string): void;
 	/** 重新向 daemon 枚举 agent 目录并推送（v2 `agents.list`）。 */
@@ -168,6 +168,10 @@ export function createChatInstance(deps: ChatInstanceDeps): ChatInstance {
 	dispatcher.registerHandler(new UndoFileHandler(context));
 	dispatcher.registerHandler(permissionHandler);
 	dispatcher.registerHandler(new TokenTrackerHandler(context));
+	const releasesHandler = new ReleasesHandler(context);
+	const projectStatsHandler = new ProjectStatsHandler(context);
+	dispatcher.registerHandler(releasesHandler);
+	dispatcher.registerHandler(projectStatsHandler);
 
 	if (deps.editorContextTracker) {
 		const tracker = deps.editorContextTracker;
@@ -175,6 +179,10 @@ export function createChatInstance(deps: ChatInstanceDeps): ChatInstance {
 		context.setEditorContextPusher(() => tracker.updateNow());
 	}
 	context.setFontConfigPusher(() => fontConfigHandler.pushInitialConfig());
+	context.setProjectStatsPrefetcher(() => {
+		projectStatsHandler.prefetch();
+		releasesHandler.prefetch();
+	});
 
 	const notificationService = new NotificationService(context);
 	const sessionManager = new SessionManager({
@@ -216,7 +224,7 @@ export function createChatInstance(deps: ChatInstanceDeps): ChatInstance {
 				autoOpenFileEnabledResolver,
 				eventSink,
 			}),
-		loadSessionById: (sessionId) => historyHandler.loadSessionById(sessionId),
+		loadSessionById: (sessionId, options) => historyHandler.loadSessionById(sessionId, options),
 		loadEarlierMessages: (sessionId) => historyHandler.loadEarlierById(sessionId),
 		refreshAgents: () => agentHandler.refresh(),
 		attachPromptRegistry: (registry, resolveTabId) => {

@@ -217,7 +217,7 @@ Contributions are what make the open source community such an amazing place to l
 
 ## 💖 Support the Project
 
-If OpenCode Buddy saves you time, you can buy the author a coffee — a Gemini Pro plan and DeepSeek API usage (about 120 CNY) funded this project, and sponsorship helps cover that cost.
+If OpenCode Buddy saves you time, you can buy the author a coffee.
 
 | WeChat Pay | Alipay | PayPal |
 |:---:|:---:|:---:|

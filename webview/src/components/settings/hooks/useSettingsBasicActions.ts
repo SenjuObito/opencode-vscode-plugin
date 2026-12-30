@@ -19,9 +19,11 @@ import {
   getUiPreferences,
   updateUiPreferences,
   UI_PREFERENCES_CHANGED_EVENT,
+  type DefaultAgentMode,
   type UiPreferences,
   type UiPreferencesChangedDetail,
 } from '../../../utils/uiPreferences';
+import { selectPrimaryAgents, useAgents } from '../../../store/agentStore';
 import { playNotificationSound } from '../../../utils/notificationSound';
 
 const sendToJava = (message: string) => {
@@ -59,6 +61,8 @@ export interface UseSettingsBasicActionsReturn {
   uiFontConfig: UiFontConfig | undefined;
   codeFontConfig: CodeFontConfig | undefined;
   systemFonts: string[];
+  /** Default mode applied on startup and new session. */
+  defaultMode: DefaultAgentMode;
   /** Send shortcut state (prefers prop over local state) */
   sendShortcut: 'enter' | 'cmdEnter';
   localSendShortcut: 'enter' | 'cmdEnter';
@@ -92,6 +96,7 @@ export interface UseSettingsBasicActionsReturn {
   handleSaveCodeFontCustomPath: (path: string) => void;
   handleBrowseCodeFontFile: () => void;
   handleSendShortcutChange: (shortcut: 'enter' | 'cmdEnter') => void;
+  handleDefaultModeChange: (mode: DefaultAgentMode) => void;
   handleAutoOpenFileEnabledChange: (enabled: boolean) => void;
   handleSoundNotificationEnabledChange: (enabled: boolean) => void;
   handleSoundOnlyWhenUnfocusedChange: (enabled: boolean) => void;
@@ -177,6 +182,24 @@ export function useSettingsBasicActions({
     sendToJava('get_system_font_list:');
   }, []);
 
+  // Default mode configuration — 宿主 globalState 持久化（localStorage 仅作镜像）
+  const [defaultMode, setDefaultMode] = useState<DefaultAgentMode>(
+    () => getUiPreferences().defaultMode,
+  );
+  const agentState = useAgents();
+
+  // 如果用户设置的默认模式已被 opencode 删除，自动回退为 build 并写回设置。
+  useEffect(() => {
+    if (!agentState.loaded) return;
+    const primaries = selectPrimaryAgents(agentState.agents);
+    if (primaries.length === 0) return;
+    const candidate = (defaultMode || '').trim() || 'build';
+    if (!primaries.some((agent) => agent.id === candidate)) {
+      setDefaultMode('build');
+      updateUiPreferences({ defaultMode: 'build' });
+    }
+  }, [agentState.loaded, agentState.agents, defaultMode]);
+
   // Send shortcut configuration - prefer props, fallback to local state
   const [localSendShortcut, setLocalSendShortcut] = useState<'enter' | 'cmdEnter'>('enter');
   const sendShortcut = sendShortcutProp ?? localSendShortcut;
@@ -237,6 +260,7 @@ export function useSettingsBasicActions({
       const detail = (event as CustomEvent<UiPreferencesChangedDetail>).detail;
       if (detail?.source !== 'host' || !detail.preferences) return;
       const next: UiPreferences = detail.preferences;
+      setDefaultMode(next.defaultMode);
       setDiffExpandedByDefault(next.diffExpandedByDefault);
       setHistoryCompletionEnabled(next.historyCompletionEnabled);
       setSkipCompactConfirm(next.skipCompactConfirm);
@@ -355,6 +379,12 @@ export function useSettingsBasicActions({
 
   const handleBrowseCodeFontFile = useCallback(() => {
     sendToJava('browse_code_font_file:');
+  }, []);
+
+  // Default mode change handler
+  const handleDefaultModeChange = useCallback((mode: DefaultAgentMode) => {
+    setDefaultMode(mode);
+    updateUiPreferences({ defaultMode: mode });
   }, []);
 
   // Send shortcut change handler
@@ -494,6 +524,8 @@ export function useSettingsBasicActions({
     localSendShortcut,
     setLocalSendShortcut,
     sendShortcut,
+    defaultMode,
+    handleDefaultModeChange,
     localAutoOpenFileEnabled,
     setLocalAutoOpenFileEnabled,
     autoOpenFileEnabled,

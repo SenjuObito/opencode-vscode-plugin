@@ -9,6 +9,10 @@ import {
   type AnnouncementText,
 } from '../version/announcements';
 import { openBrowser } from '../utils/bridge';
+import { requestProjectStats, useProjectStats } from '../version/projectStatsStore';
+import walletImage from '../assets/images/wallet.png';
+import walletAlipayImage from '../assets/images/wallet-alipay.png';
+import walletPaypalImage from '../assets/images/wallet-paypal.png';
 
 interface ChangelogDialogProps {
   isOpen: boolean;
@@ -184,21 +188,29 @@ const ChangelogDialog = ({
   loading = false,
   error,
   announcements = [],
-  onOpenSupportPage,
+  onOpenSupportPage: _onOpenSupportPage,
 }: ChangelogDialogProps) => {
   const { t, i18n } = useTranslation();
   const [currentPage, setCurrentPage] = useState(initialPage);
+  const [showSupportView, setShowSupportView] = useState(false);
+  const [starred, setStarred] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
+  const stats = useProjectStats();
 
   const hasAnnouncements = announcements.length > 0;
   const totalPages = entries.length + (hasAnnouncements ? 1 : 0);
 
-  // Reset page when dialog opens
+  // Reset page when dialog opens and fetch live stats for the announcement card.
   useEffect(() => {
     if (isOpen) {
       setCurrentPage(initialPage);
+      setShowSupportView(false);
+      setStarred(false);
+      if (hasAnnouncements) {
+        requestProjectStats();
+      }
     }
-  }, [isOpen, initialPage]);
+  }, [isOpen, initialPage, hasAnnouncements]);
 
   // Keep the active page inside the list. The entries array can shrink
   // asynchronously (bundled changelog replaced by a shorter releases list) or
@@ -257,26 +269,53 @@ const ChangelogDialog = ({
   const contentParts = resolveContent(entry, i18n.language);
   const hasPrev = activePage > 0;
   const hasNext = activePage >= 0 && activePage < totalPages - 1;
+  const hasLiveStats = stats.downloads !== undefined || stats.stars !== undefined;
+  const starRatioPercent = stats.downloads && stats.downloads > 0 && stats.stars !== undefined
+    ? Math.max(2, Math.min(100, (stats.stars / stats.downloads) * 100))
+    : undefined;
+  const starRateText = stats.downloads && stats.downloads > 0 && stats.stars !== undefined
+    ? `${((stats.stars / stats.downloads) * 100).toFixed(1)}%`
+    : undefined;
+  const starActionUrl = announcements
+    .flatMap((item) => item.actions ?? [])
+    .find((action) => action.kind === 'external' && action.url)?.url;
+
+  const headerTitle = showSupportView
+    ? t('changelog.supportTitle', 'Support OpenCode Buddy')
+    : showsAnnouncements
+      ? t('changelog.announcements', 'Announcements')
+      : t('changelog.title');
+  const headerSubtitle = showSupportView
+    ? t('changelog.supportSubtitle', 'Every bit of support truly matters')
+    : showsAnnouncements
+      ? t('changelog.announcementSubtitle', 'If this plugin has saved you time')
+      : undefined;
 
   return (
     <div className="changelog-overlay">
       <div className="changelog-dialog">
         {/* Header */}
         <div className="changelog-header">
+          <div className="changelog-header-glow" aria-hidden="true" />
           <div className="changelog-title-area">
-            <h3>
-              {showsAnnouncements
-                ? t('changelog.announcements', 'Announcements')
-                : t('changelog.title')}
-            </h3>
-            {entry ? (
-              <>
-                {entry.version ? (
+            <div className="changelog-hero-icon" aria-hidden="true">
+              <CodiconSvg
+                name={showSupportView ? 'heart' : showsAnnouncements ? 'info' : 'history'}
+                className={`codicon codicon-${showSupportView ? 'heart' : showsAnnouncements ? 'info' : 'history'}`}
+              />
+            </div>
+            <div className="changelog-title-stack">
+              <div className="changelog-title-row">
+                <h3>{headerTitle}</h3>
+                {!showSupportView && !showsAnnouncements && entry?.version ? (
                   <span className="changelog-version-badge">v{entry.version}</span>
                 ) : null}
-                {entry.date ? <span className="changelog-date">{entry.date}</span> : null}
-              </>
-            ) : null}
+                {!showSupportView && !showsAnnouncements && entry?.date ? (
+                  <span className="changelog-date">{entry.date}</span>
+                ) : null}
+              </div>
+              {headerSubtitle ? <p className="changelog-header-subtitle">{headerSubtitle}</p> : null}
+            </div>
           </div>
           <button className="changelog-close-btn" onClick={onClose} aria-label={t('common.close')}>
             <CodiconSvg name="close" className="codicon codicon-close" />
@@ -285,11 +324,60 @@ const ChangelogDialog = ({
 
         {/* Body */}
         <div className="changelog-body" ref={bodyRef}>
-          {showsAnnouncements ? (
+          {showSupportView ? (
+            <div className="changelog-support-view">
+              <p className="changelog-support-tip">
+                {t(
+                  'changelog.supportTip',
+                  'Scan to support anytime — also available in Settings → Support.',
+                )}
+              </p>
+              <div className="changelog-qr-grid">
+                <div className="changelog-qr-card">
+                  <img src={walletImage} alt={t('settings.communityQrAlt', 'WeChat Pay')} />
+                  <span>{t('changelog.payWechat', 'WeChat Pay')}</span>
+                </div>
+                <div className="changelog-qr-card">
+                  <img src={walletAlipayImage} alt={t('settings.communityQrAltAlipay', 'Alipay')} />
+                  <span>{t('changelog.payAlipay', 'Alipay')}</span>
+                </div>
+                <div className="changelog-qr-card">
+                  <img src={walletPaypalImage} alt={t('settings.communityQrAltPayPal', 'PayPal')} />
+                  <span>PayPal</span>
+                </div>
+              </div>
+              <div className="changelog-support-footer">
+                <button
+                  type="button"
+                  className="changelog-btn changelog-btn-secondary"
+                  onClick={() => setShowSupportView(false)}
+                >
+                  ← {t('changelog.backToAnnouncement', 'Back')}
+                </button>
+                {starActionUrl ? (
+                  <button
+                    type="button"
+                    className="changelog-btn changelog-btn-star"
+                    onClick={() => {
+                      openBrowser(starActionUrl);
+                      setStarred(true);
+                    }}
+                  >
+                    <CodiconSvg name={starred ? 'check' : 'star-full'} className={`codicon codicon-${starred ? 'check' : 'star-full'}`} />
+                    <span>
+                      {starred
+                        ? t('changelog.starOpened', 'Opened GitHub repo')
+                        : t('changelog.starButton', 'Star on GitHub')}
+                    </span>
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          ) : showsAnnouncements ? (
             <div className="changelog-announcements">
               {announcements.map((announcement) => {
                 const actions = (announcement.actions ?? []).filter(
-                  (action) => action.kind === 'external' || !!onOpenSupportPage,
+                  (action) => action.kind === 'external' || action.kind === 'support',
                 );
                 return (
                   <div className="changelog-announcement" key={announcement.id}>
@@ -297,35 +385,106 @@ const ChangelogDialog = ({
                       {resolveAnnouncementText(announcement.title, i18n.language)}
                     </div>
                     <div
-                      className="changelog-content"
+                      className="changelog-content changelog-announcement-content"
                       dangerouslySetInnerHTML={{
                         __html: renderChangelogMarkdown(
                           resolveAnnouncementText(announcement.content, i18n.language),
                         ),
                       }}
                     />
+
+                    {hasLiveStats ? (
+                      <div className="changelog-stats-card">
+                        <div className="changelog-stats-row">
+                          {stats.downloads !== undefined ? (
+                            <div className="changelog-stat-item">
+                              <span className="changelog-stat-label">
+                                {t('changelog.downloadsLabel', 'Downloads')}
+                              </span>
+                              <span className="changelog-stat-value">
+                                {stats.downloads.toLocaleString()}
+                              </span>
+                            </div>
+                          ) : null}
+                          {stats.stars !== undefined ? (
+                            <div className="changelog-stat-item align-end">
+                              <span className="changelog-stat-label">
+                                {t('changelog.starsLabel', 'GitHub Stars')}
+                              </span>
+                              <span className="changelog-stat-value is-star">
+                                <CodiconSvg name="star-full" className="codicon codicon-star-full" />
+                                {stats.stars.toLocaleString()}
+                              </span>
+                            </div>
+                          ) : null}
+                        </div>
+                        {starRatioPercent !== undefined && starRateText ? (
+                          <div className="changelog-stats-ratio">
+                            <div className="changelog-stats-track">
+                              <div
+                                className="changelog-stats-fill"
+                                style={{ width: `${starRatioPercent}%` }}
+                              />
+                            </div>
+                            <div className="changelog-stats-caption">
+                              <span>
+                                {t('changelog.starRate', {
+                                  defaultValue: 'Star rate {{rate}}',
+                                  rate: starRateText,
+                                })}
+                              </span>
+                              <span>
+                                {t('changelog.starThanks', 'Thank you for every Star')}
+                              </span>
+                            </div>
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : null}
+
                     {actions.length > 0 && (
                       <div className="changelog-announcement-actions">
-                        {actions.map((action, index) => (
-                          <button
-                            key={`${action.kind}-${index}`}
-                            type="button"
-                            className="changelog-announcement-link"
-                            onClick={() => {
-                              if (action.kind === 'support') {
-                                onOpenSupportPage?.();
-                                return;
-                              }
-                              if (action.url) {
-                                openBrowser(action.url);
-                              }
-                            }}
-                          >
-                            {resolveAnnouncementText(action.label, i18n.language)}
-                          </button>
-                        ))}
+                        {actions.map((action, index) => {
+                          const isSupport = action.kind === 'support';
+                          return (
+                            <button
+                              key={`${action.kind}-${index}`}
+                              type="button"
+                              className={`changelog-btn ${isSupport ? 'changelog-btn-primary' : 'changelog-btn-star'}`}
+                              onClick={() => {
+                                if (isSupport) {
+                                  setShowSupportView(true);
+                                  return;
+                                }
+                                if (action.url) {
+                                  openBrowser(action.url);
+                                  setStarred(true);
+                                }
+                              }}
+                            >
+                              <CodiconSvg
+                                name={isSupport ? 'heart' : (starred ? 'check' : 'star-full')}
+                                className={`codicon codicon-${isSupport ? 'heart' : (starred ? 'check' : 'star-full')}`}
+                              />
+                              <span>
+                                {!isSupport && starred
+                                  ? t('changelog.starOpened', 'Opened GitHub repo')
+                                  : resolveAnnouncementText(action.label, i18n.language)}
+                              </span>
+                            </button>
+                          );
+                        })}
                       </div>
                     )}
+
+                    {starred ? (
+                      <div className="changelog-star-feedback">
+                        {t(
+                          'changelog.starFeedback',
+                          'Opened the GitHub repository in your browser. Thank you!',
+                        )}
+                      </div>
+                    ) : null}
                   </div>
                 );
               })}
@@ -339,7 +498,7 @@ const ChangelogDialog = ({
                 </div>
               )}
               {error && !loading && (
-                <div className="changelog-error">
+                <div className={entries.length > 0 ? 'changelog-error-banner' : 'changelog-error'}>
                   {t('changelog.loadError', 'Could not load release notes')}: {error}
                 </div>
               )}
@@ -366,45 +525,90 @@ const ChangelogDialog = ({
           )}
         </div>
 
-        {/* Footer with pagination */}
-        <div className="changelog-footer">
-          <button
-            className="changelog-nav-btn"
-            onClick={handlePrev}
-            disabled={!hasPrev}
-            aria-label="Previous version"
-          >
-            <CodiconSvg name="chevron-left" className="codicon codicon-chevron-left" />
-          </button>
-
-          <div className="changelog-pagination">
-            {totalPages === 0 ? null : totalPages <= 10 ? (
-              <div className="changelog-dots">
-                {Array.from({ length: totalPages }, (_, idx) => (
-                  <button
-                    key={idx}
-                    className={`changelog-dot ${idx === activePage ? 'active' : ''}`}
-                    onClick={() => setCurrentPage(idx)}
-                    aria-label={`Page ${idx + 1}`}
-                  />
-                ))}
+        {/* Footer with tab switch & pagination */}
+        {!showSupportView ? (
+          <div className="changelog-footer">
+            {hasAnnouncements ? (
+              <div className="changelog-tabs" role="tablist">
+                <button
+                  type="button"
+                  className={`changelog-tab-btn ${showsAnnouncements ? 'active' : ''}`}
+                  onClick={() => setCurrentPage(0)}
+                >
+                  {t('changelog.announcements', 'Announcements')}
+                </button>
+                <button
+                  type="button"
+                  className={`changelog-tab-btn ${!showsAnnouncements ? 'active' : ''}`}
+                  onClick={() => setCurrentPage(entries.length > 0 ? 1 : 0)}
+                >
+                  {t('changelog.tabChangelog', 'Changelog')}
+                </button>
               </div>
             ) : (
-              <span className="changelog-page-text">
-                {t('changelog.page', { current: activePage + 1, total: totalPages })}
-              </span>
+              <button
+                className="changelog-nav-btn"
+                onClick={handlePrev}
+                disabled={!hasPrev}
+                aria-label="Previous version"
+              >
+                <CodiconSvg name="chevron-left" className="codicon codicon-chevron-left" />
+              </button>
             )}
-          </div>
 
-          <button
-            className="changelog-nav-btn"
-            onClick={handleNext}
-            disabled={!hasNext}
-            aria-label="Next version"
-          >
-            <CodiconSvg name="chevron-right" className="codicon codicon-chevron-right" />
-          </button>
-        </div>
+            <div className="changelog-pagination">
+              {!hasAnnouncements && totalPages > 0 && totalPages <= 10 ? (
+                <div className="changelog-dots">
+                  {Array.from({ length: totalPages }, (_, idx) => (
+                    <button
+                      key={idx}
+                      className={`changelog-dot ${idx === activePage ? 'active' : ''}`}
+                      onClick={() => setCurrentPage(idx)}
+                      aria-label={`Page ${idx + 1}`}
+                    />
+                  ))}
+                </div>
+              ) : !showsAnnouncements && totalPages > 0 ? (
+                <span className="changelog-page-text">
+                  {t('changelog.page', { current: activePage + 1, total: totalPages })}
+                </span>
+              ) : null}
+            </div>
+
+            <div className="changelog-footer-nav">
+              {hasAnnouncements && !showsAnnouncements ? (
+                <>
+                  <button
+                    className="changelog-nav-btn"
+                    onClick={handlePrev}
+                    disabled={!hasPrev}
+                    aria-label="Previous version"
+                  >
+                    <CodiconSvg name="chevron-left" className="codicon codicon-chevron-left" />
+                  </button>
+                  <button
+                    className="changelog-nav-btn"
+                    onClick={handleNext}
+                    disabled={!hasNext}
+                    aria-label="Next version"
+                  >
+                    <CodiconSvg name="chevron-right" className="codicon codicon-chevron-right" />
+                  </button>
+                </>
+              ) : (
+                <button
+                  className="changelog-btn changelog-btn-secondary"
+                  onClick={showsAnnouncements ? handleNext : handlePrev}
+                  disabled={showsAnnouncements ? !hasNext : !hasPrev}
+                >
+                  {showsAnnouncements
+                    ? `${t('changelog.tabChangelog', 'Changelog')} →`
+                    : `← ${t('changelog.announcements', 'Announcements')}`}
+                </button>
+              )}
+            </div>
+          </div>
+        ) : null}
       </div>
     </div>
   );

@@ -200,6 +200,17 @@ export class HandlerContext {
 		this.fontConfigPusher?.();
 	}
 
+	/** 宿主注入的项目统计/更新预取钩子（frontend_ready 时触发 SWR）。 */
+	private projectStatsPrefetcher: (() => void) | null = null;
+
+	setProjectStatsPrefetcher(prefetcher: (() => void) | null): void {
+		this.projectStatsPrefetcher = prefetcher;
+	}
+
+	prefetchProjectStats(): void {
+		this.projectStatsPrefetcher?.();
+	}
+
 	/**
 	 * 语义事件发布器（宿主注入）。
 	 *

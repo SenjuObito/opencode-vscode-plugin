@@ -147,6 +147,9 @@ export class WindowEventHandler extends BaseMessageHandler {
 
 		// 推送当前编辑器上下文（需在 webview JS 就绪后调用）。
 		this.context.pushEditorContext();
+
+		// 异步预取市场下载量 / GitHub Star 与最新更新日志（不阻塞首屏；命中持久化缓存时 0ms 回推）。
+		this.context.prefetchProjectStats();
 	}
 
 	/** bootstrap 的 get_active_provider：回推 opencode provider 配置。 */

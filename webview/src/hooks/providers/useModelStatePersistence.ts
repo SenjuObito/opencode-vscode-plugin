@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { sendBridgeEvent } from '../../utils/bridge';
+import { resolveDefaultMode } from '../../components/ChatInputBox/providers/agentProvider';
 import type {
   PermissionMode,
   ReasoningEffort,
@@ -57,7 +58,7 @@ export function useModelStatePersistence(options: UseModelStatePersistenceOption
       const pinned = readPinnedModelIds('opencode');
       const firstPinned = pinned.length > 0 ? pinned[0] : null;
 
-      let restoredOpenCodePermissionMode: PermissionMode = 'build';
+      const restoredOpenCodePermissionMode: PermissionMode = resolveDefaultMode();
 
       const applyOpenCodeModel = (modelId: unknown) => {
         if (typeof modelId === 'string' && modelId.trim().length > 0) {
@@ -69,11 +70,6 @@ export function useModelStatePersistence(options: UseModelStatePersistenceOption
 
       if (saved) {
         const state = JSON.parse(saved);
-        if (typeof state.openCodePermissionMode === 'string' && state.openCodePermissionMode.length > 0) {
-          restoredOpenCodePermissionMode = state.openCodePermissionMode === 'default'
-            ? 'build'
-            : state.openCodePermissionMode;
-        }
 
         if (isReasoningEffort(state.reasoningEffort)) {
           setReasoningEffort(state.reasoningEffort);

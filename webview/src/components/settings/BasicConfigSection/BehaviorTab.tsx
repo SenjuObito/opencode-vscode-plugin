@@ -1,11 +1,17 @@
 import { CustomSelect } from '../../CustomSelect';
 import { CodiconSvg } from '../../CodiconSvg';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import styles from './style.module.less';
 import { useTranslation } from 'react-i18next';
 import { DEFAULT_PERMISSION_DIALOG_TIMEOUT_SECONDS } from '../../../utils/permissionDialogTimeout';
 import { PermissionDialogTimeoutSetting } from './PermissionDialogTimeoutSetting';
 import { SettingInfoIcon } from './SettingInfoIcon';
+import { selectPrimaryAgents, useAgents } from '../../../store/agentStore';
+import {
+  FALLBACK_PRIMARY_AGENTS,
+  ensureAgentsLoaded,
+  resolveDefaultMode,
+} from '../../ChatInputBox/providers/agentProvider';
 
 /** Upward-opening custom select for sound selection (avoids JCEF clipping) */
 const SoundSelectUpward = ({
@@ -40,6 +46,8 @@ const SoundSelectUpward = ({
 };
 
 export interface BehaviorTabProps {
+  defaultMode?: string;
+  onDefaultModeChange?: (mode: string) => void;
   sendShortcut?: 'enter' | 'cmdEnter';
   onSendShortcutChange?: (shortcut: 'enter' | 'cmdEnter') => void;
   autoOpenFileEnabled?: boolean;
@@ -85,6 +93,8 @@ export interface BehaviorTabProps {
 }
 
 const BehaviorTab = ({
+  defaultMode = 'build',
+  onDefaultModeChange = () => {},
   sendShortcut = 'enter',
   onSendShortcutChange = () => {},
   autoOpenFileEnabled = true,
@@ -118,6 +128,32 @@ const BehaviorTab = ({
   onPermissionDialogTimeoutChange = () => {},
 }: BehaviorTabProps) => {
   const { t } = useTranslation();
+  const agentState = useAgents();
+
+  useEffect(() => {
+    ensureAgentsLoaded();
+  }, []);
+
+  const primaryAgents = useMemo(() => {
+    const primaries = selectPrimaryAgents(agentState.agents);
+    return primaries.length > 0 ? primaries : FALLBACK_PRIMARY_AGENTS;
+  }, [agentState.agents]);
+
+  const defaultModeOptions = useMemo(
+    () => primaryAgents.map((agent) => ({
+      value: agent.id,
+      label: agent.name || agent.id,
+    })),
+    [primaryAgents],
+  );
+
+  const effectiveDefaultMode = useMemo(() => {
+    const resolved = resolveDefaultMode(defaultMode);
+    if (!agentState.loaded && !primaryAgents.some((agent) => agent.id === resolved)) {
+      return 'build';
+    }
+    return resolved;
+  }, [agentState.loaded, defaultMode, primaryAgents]);
 
   const soundOptions = useMemo(() => [
     { value: 'default', label: t('settings.basic.soundNotification.soundDefault') },
@@ -137,6 +173,24 @@ const BehaviorTab = ({
     <div className={styles.tabContent}>
       {/* Card 1: Interaction & Dialogs */}
       <div className={styles.groupCard}>
+        {/* Default mode */}
+        <div className={styles.settingRow}>
+          <div className={styles.settingRowMeta}>
+            <span className={styles.settingRowLabel}>
+              {t('settings.basic.defaultMode.label')}
+              <SettingInfoIcon text={t('settings.basic.defaultMode.hint')} />
+            </span>
+          </div>
+          <div className={styles.settingRowControl}>
+            <CustomSelect
+              aria-label={t('settings.basic.defaultMode.label')}
+              value={effectiveDefaultMode}
+              options={defaultModeOptions}
+              onChange={(val) => onDefaultModeChange(val)}
+            />
+          </div>
+        </div>
+
         {/* Send shortcut */}
         <div className={styles.settingRow}>
           <div className={styles.settingRowMeta}>

@@ -28,6 +28,7 @@ import {
 } from './detailedOutputPreference';
 
 export type SessionLayout = 'default' | 'vertical';
+export type DefaultAgentMode = string;
 
 export interface UiPreferences {
   /** 'system' = follow the VS Code color theme. */
@@ -44,6 +45,8 @@ export interface UiPreferences {
   detailedOutputEnabled: boolean;
   /** Session management layout: 'default' (top horizontal tabs) | 'vertical' (collapsible left rail). */
   sessionLayout: SessionLayout;
+  /** Default mode applied on plugin startup and when creating a new session. */
+  defaultMode: DefaultAgentMode;
 }
 
 export const DEFAULT_UI_PREFERENCES: UiPreferences = {
@@ -58,6 +61,7 @@ export const DEFAULT_UI_PREFERENCES: UiPreferences = {
   skipCompactConfirm: false,
   detailedOutputEnabled: false,
   sessionLayout: 'default',
+  defaultMode: 'build',
 };
 
 export const UI_PREFERENCES_CHANGED_EVENT = 'ui-preferences-changed';
@@ -160,6 +164,12 @@ function sanitize(patch: unknown): Partial<UiPreferences> {
   if (typeof raw.sessionLayout === 'string' && SESSION_LAYOUTS.includes(raw.sessionLayout as SessionLayout)) {
     out.sessionLayout = raw.sessionLayout as SessionLayout;
   }
+  if (typeof raw.defaultMode === 'string') {
+    const trimmed = raw.defaultMode.trim();
+    if (trimmed.length > 0) {
+      out.defaultMode = trimmed === 'default' ? 'build' : trimmed;
+    }
+  }
   return out;
 }
 
@@ -196,6 +206,11 @@ function readLocalMirror(): Partial<UiPreferences> {
   if (sessionLayout !== null && SESSION_LAYOUTS.includes(sessionLayout as SessionLayout)) {
     partial.sessionLayout = sessionLayout as SessionLayout;
   }
+  const defaultMode = readString('defaultMode');
+  if (defaultMode !== null && defaultMode.trim().length > 0) {
+    const trimmed = defaultMode.trim();
+    partial.defaultMode = trimmed === 'default' ? 'build' : trimmed;
+  }
   return partial;
 }
 
@@ -228,6 +243,7 @@ function writeLocalMirror(prefs: UiPreferences): void {
   writeString('skipCompactConfirm', prefs.skipCompactConfirm ? 'true' : 'false');
   writeString('detailedOutputEnabled', prefs.detailedOutputEnabled ? 'true' : 'false');
   writeString('sessionLayout', prefs.sessionLayout);
+  writeString('defaultMode', prefs.defaultMode);
 }
 
 function emit(source: UiPreferencesChangedDetail['source']): void {

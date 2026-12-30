@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { MutableRefObject } from 'react';
 import { sendBridgeEvent, sendHostCommand } from '../utils/bridge';
+import { resolveDefaultMode } from '../components/ChatInputBox/providers/agentProvider';
 import { getTabStore } from '../store/tabStore';
 import {
   OPENCODE_DEFAULT_MODEL_ID,
@@ -71,7 +72,7 @@ export function useModelProviderState({
 }: UseModelProviderStateOptions) {
   const [currentProvider, setCurrentProvider] = useState('opencode');
   const [permissionMode, setPermissionMode] = useState<PermissionMode>(
-    () => (localStorage.getItem('opencode.permissionMode') as PermissionMode) || 'default',
+    () => resolveDefaultMode(),
   );
   // `default` (send no variant) rather than `medium`: most opencode models do not
   // offer `medium` at all, so defaulting to it picked a level that never applied.

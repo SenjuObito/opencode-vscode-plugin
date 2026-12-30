@@ -6,6 +6,7 @@ import type { TabDraftStore } from '../../store/tabDraftStore';
 import { getFirstPreferredModelId, resolveSessionModel } from '../../components/ChatInputBox/modelSelectUtils';
 import { getRecommendedReasoningEffort } from '../../components/ChatInputBox/types';
 import { sendHostCommand, sendInterrupt, sendTabCommand } from '../../utils/bridge';
+import { resolveDefaultMode } from '../../components/ChatInputBox/providers/agentProvider';
 import { ensureTranscript } from '../../store/transcriptSync';
 import { clearSessionSequenceBarrier } from '../windowCallbacks/sequenceBarrier';
 import { clearTransition } from '../windowCallbacks/tabTransition';
@@ -123,6 +124,7 @@ export function useTabLifecycle(options: UseTabLifecycleOptions) {
     );
     const defaultEffort = getRecommendedReasoningEffort(selectedModelInfo?.variants) || 'default';
 
+    const defaultMode = resolveDefaultMode();
     const newId = createTabId();
     sendTabCommand(newId, 'tab.create');
     const newTab: SessionTabData = {
@@ -137,7 +139,7 @@ export function useTabLifecycle(options: UseTabLifecycleOptions) {
       pendingQuestions: [],
       autoOpenFileEnabled: defaultAutoOpenFileEnabled ?? false,
       selectedModel: defaultModel,
-      permissionMode: 'default',
+      permissionMode: defaultMode,
       reasoningEffort: defaultEffort,
       filteredFileChanges: [],
       contextInfo: null,
@@ -168,7 +170,7 @@ export function useTabLifecycle(options: UseTabLifecycleOptions) {
     if (defaultModel) {
       setSelectedModel?.(defaultModel);
     }
-    setPermissionMode?.('default');
+    setPermissionMode?.(defaultMode);
     setReasoningEffort?.(defaultEffort);
 
     setLoadingStartTime?.(null);
@@ -349,6 +351,7 @@ export function useTabLifecycle(options: UseTabLifecycleOptions) {
       (m) => m.id === defaultModel || m.id.endsWith('/' + defaultModel) || defaultModel.endsWith('/' + m.id)
     );
     const defaultEffort = getRecommendedReasoningEffort(selectedModelInfo?.variants) || 'default';
+    const defaultMode = resolveDefaultMode();
     const freshTab: SessionTabData = {
       id: createTabId(),
       sessionId: null,
@@ -357,7 +360,7 @@ export function useTabLifecycle(options: UseTabLifecycleOptions) {
       isShared: false,
       autoOpenFileEnabled: defaultAutoOpenFileEnabled ?? false,
       selectedModel: defaultModel,
-      permissionMode: 'default',
+      permissionMode: defaultMode,
       reasoningEffort: defaultEffort,
       filteredFileChanges: [],
       contextInfo: null,
@@ -384,7 +387,7 @@ export function useTabLifecycle(options: UseTabLifecycleOptions) {
     if (defaultModel) {
       setSelectedModel?.(defaultModel);
     }
-    setPermissionMode?.('default');
+    setPermissionMode?.(defaultMode);
     setReasoningEffort?.(defaultEffort);
     setLoadingStartTime?.(null);
     window.__turnStartedAt = undefined;

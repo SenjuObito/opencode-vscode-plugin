@@ -1,17 +1,13 @@
 import { CodiconSvg } from '../../CodiconSvg';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import ChangelogDialog from '../../ChangelogDialog';
-import type { ChangelogEntry } from '../../../version/changelog';
 import {
   getActiveAnnouncements,
   markAnnouncementsSeen,
 } from '../../../version/announcements';
-import {
-  GITHUB_REPO_URL as GITHUB_URL,
-  fetchGithubReleases,
-  clearReleasesCache,
-} from '../../../version/githubReleases';
+import { GITHUB_REPO_URL as GITHUB_URL } from '../../../version/githubReleases';
+import { requestReleases, useReleases } from '../../../version/releasesStore';
 import walletImage from '../../../assets/images/wallet.png';
 import walletAlipayImage from '../../../assets/images/wallet-alipay.png';
 import walletPaypalImage from '../../../assets/images/wallet-paypal.png';
@@ -27,8 +23,8 @@ interface CommunitySectionProps {
 const CommunitySection = ({ addToast }: CommunitySectionProps) => {
   const { t } = useTranslation();
   const [showChangelog, setShowChangelog] = useState(false);
-  const [releases, setReleases] = useState<ChangelogEntry[]>([]);
-  const [loading, setLoading] = useState(false);
+  const releases = useReleases();
+  const lastToastedErrorRef = useRef<string | undefined>(undefined);
 
   // Shown while the history dialog is open; closing it marks the announcements
   // as read so the automatic startup dialog does not repeat them.
@@ -51,26 +47,28 @@ const CommunitySection = ({ addToast }: CommunitySectionProps) => {
     }
   }, [addToast, t]);
 
-  const handleOpenChangelog = useCallback(async () => {
+  const handleOpenChangelog = useCallback(() => {
+    lastToastedErrorRef.current = undefined;
     setShowChangelog(true);
-    // Refresh from network each time the user explicitly opens version history.
-    clearReleasesCache();
-    setLoading(true);
-    try {
-      const result = await fetchGithubReleases();
-      setReleases(result.entries);
-      // Only surface an error toast if we failed and got zero entries even after fallback
-      if (result.error && result.entries.length === 0) {
-        addToast(t('settings.versionHistoryLoadFailed', 'Failed to load version history'), 'error');
-      }
-    } catch {
-      if (releases.length === 0) {
-        addToast(t('settings.versionHistoryLoadFailed', 'Failed to load version history'), 'error');
-      }
-    } finally {
-      setLoading(false);
+    requestReleases(true);
+  }, []);
+
+  useEffect(() => {
+    if (!showChangelog || releases.loading || releases.source !== 'fallback' || !releases.error) {
+      return;
     }
-  }, [addToast, releases.length, t]);
+    if (lastToastedErrorRef.current === releases.error) {
+      return;
+    }
+    lastToastedErrorRef.current = releases.error;
+    addToast(
+      t(
+        'settings.versionHistoryLoadFailed',
+        'Failed to fetch latest releases, showing bundled changelog',
+      ),
+      'warning',
+    );
+  }, [addToast, releases.error, releases.loading, releases.source, showChangelog, t]);
 
   return (
     <div className={styles.configSection}>
@@ -162,7 +160,7 @@ const CommunitySection = ({ addToast }: CommunitySectionProps) => {
             <SettingInfoIcon text={t('settings.versionHistoryDesc')} />
           </div>
           <button type="button" className={styles.v2PillBtn} onClick={handleOpenChangelog}>
-            <span className={`codicon ${loading ? 'codicon-loading codicon-modifier-spin' : 'codicon-history'}`} />
+            <span className={`codicon ${releases.loading ? 'codicon-loading codicon-modifier-spin' : 'codicon-history'}`} />
             <span>{t('settings.versionHistory')}</span>
           </button>
         </div>
@@ -171,7 +169,9 @@ const CommunitySection = ({ addToast }: CommunitySectionProps) => {
       <ChangelogDialog
         isOpen={showChangelog}
         onClose={handleCloseChangelog}
-        entries={releases}
+        entries={releases.entries}
+        loading={releases.loading && releases.entries.length === 0}
+        error={releases.source === 'fallback' ? releases.error : undefined}
         announcements={announcements}
         onOpenSupportPage={handleCloseChangelog}
       />

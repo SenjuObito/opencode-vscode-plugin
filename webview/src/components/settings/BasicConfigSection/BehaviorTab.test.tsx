@@ -1,16 +1,24 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ComponentProps } from 'react';
 import BehaviorTab from './BehaviorTab';
 import {
   MAX_PERMISSION_DIALOG_TIMEOUT_SECONDS,
   MIN_PERMISSION_DIALOG_TIMEOUT_SECONDS,
 } from '../../../utils/permissionDialogTimeout';
+import {
+  __resetAgentStoreForTests,
+  handleAgentsUpdated,
+} from '../../../store/agentStore';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string) => key,
   }),
+  initReactI18next: {
+    type: '3rdParty',
+    init: () => {},
+  },
 }));
 
 function renderBehaviorTab(overrides: Partial<ComponentProps<typeof BehaviorTab>> = {}) {
@@ -240,5 +248,37 @@ describe('BehaviorTab permission dialog timeout', () => {
     fireEvent.keyDown(input, { key: 'Enter' });
 
     expect(onPermissionDialogTimeoutChange).toHaveBeenCalledWith(3600);
+  });
+});
+
+describe('BehaviorTab default mode selector', () => {
+  beforeEach(() => {
+    __resetAgentStoreForTests();
+  });
+
+  it('renders primary agents from opencode instead of a hardcoded list', () => {
+    handleAgentsUpdated([
+      { id: 'build', name: 'Build', mode: 'primary' },
+      { id: 'plan', name: 'Plan', mode: 'primary' },
+      { id: 'architect', name: 'Architect', mode: 'primary' },
+      { id: 'reviewer', name: 'Reviewer', mode: 'subagent' },
+    ]);
+
+    renderBehaviorTab({ defaultMode: 'architect' });
+
+    const trigger = screen.getByRole('button', { name: /settings.basic.defaultMode.label/i });
+    expect(trigger.textContent).toContain('Architect');
+  });
+
+  it('falls back to Build when the configured mode has been deleted from opencode', () => {
+    handleAgentsUpdated([
+      { id: 'build', name: 'Build', mode: 'primary' },
+      { id: 'plan', name: 'Plan', mode: 'primary' },
+    ]);
+
+    renderBehaviorTab({ defaultMode: 'deleted-mode' });
+
+    const trigger = screen.getByRole('button', { name: /settings.basic.defaultMode.label/i });
+    expect(trigger.textContent).toContain('Build');
   });
 });
