@@ -13,6 +13,30 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_DATA: ChangelogEntry[] = [
   {
+    version: '2.1.4',
+    date: '2026-12-30',
+    content: {
+      en: `✨ Features
+- Added a Default Mode selector in Behavior settings powered dynamically by opencode's primary agent list, automatically falling back to Build if the configured mode is removed
+- Redesigned the announcement & changelog dialog with 10-locale announcements, an inline sponsorship QR view, and light/dark theme support
+- Added live VS Code Marketplace download & GitHub star counts with host-side startup prefetching, persisted SWR caching, and concurrent racing
+
+🐛 Fixes
+- Fixed historical sessions having their mode overwritten by the configured default mode when opened
+- Moved GitHub Releases fetching to the host with automatic \`releases.atom\` / \`shields.io\` rate-limit fallbacks to handle GitHub API 403 responses
+- Fixed fallback cube icons and oversized error banner spacing in the changelog dialog`,
+      zh: `✨ 新增功能
+- 设置页「行为」新增默认模式选择，动态读取 opencode primary agent 列表；若已设置的模式被删除则自动回退为 Build
+- 重设计公告与更新日志弹窗：支持 10 种语言公告、内嵌赞赏码视图与明暗主题适配
+- 实时拉取 VS Code 市场下载量与 GitHub Star 数，支持宿主启动预取、持久化缓存（SWR）与并发竞速
+
+🐛 问题修复
+- 修复从历史会话加载时模式被默认模式覆盖的问题
+- 宿主侧统一拉取 GitHub Releases 并支持 \`releases.atom\` / \`shields.io\` 限流降级，解决 GitHub API 403 导致的更新日志与 Star 数缺失
+- 修复公告弹窗图标回退为默认图标及错误提示占位过高的问题`,
+    },
+  },
+  {
     version: '2.0.1',
     date: '2026-11-02',
     content: {
