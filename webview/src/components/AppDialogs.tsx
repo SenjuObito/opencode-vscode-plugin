@@ -14,12 +14,7 @@ import AskUserQuestionDialog from './AskUserQuestionDialog';
 import { DEFAULT_PERMISSION_DIALOG_TIMEOUT_SECONDS } from '../utils/permissionDialogTimeout';
 import { useEffect } from 'react';
 import { requestReleases, useReleases } from '../version/releasesStore';
-import {
-  getActiveAnnouncements,
-  getLastSeenChangelogVersion,
-  getUnseenAnnouncements,
-} from '../version/announcements';
-import { APP_VERSION } from '../version/version';
+import { getActiveAnnouncements } from '../version/announcements';
 
 /**
  * Wrapper that manages plugin-level custom models for the add-model dialog.
@@ -103,13 +98,13 @@ export const AppDialogs = ({
     setSettingsInitialTab('community');
   }, [closeChangelogDialog, setCurrentView, setSettingsInitialTab]);
 
-  // On a new plugin version upgrade, always show active announcements (and the
-  // Starlight Guardians wall) even if the announcement id was seen before.
-  const unseenAnnouncements = useMemo(() => {
-    if (!showChangelogDialog) return [];
-    const isVersionUpgrade = getLastSeenChangelogVersion() !== APP_VERSION;
-    return isVersionUpgrade ? getActiveAnnouncements() : getUnseenAnnouncements();
-  }, [showChangelogDialog]);
+  // Always include active announcements (and the Starlight Guardians wall) as
+  // the first page whenever the dialog is open. Auto-open gating is handled
+  // separately by `shouldAutoOpenChangelog`.
+  const activeAnnouncements = useMemo(
+    () => (showChangelogDialog ? getActiveAnnouncements() : []),
+    [showChangelogDialog],
+  );
 
   // `promptsVisible` is only the chat-view gate; the changelog must still show
   // on first start. Hide it only while an actionable prompt dialog is actually
@@ -175,7 +170,7 @@ export const AppDialogs = ({
         entries={releases.entries}
         loading={releases.loading && releases.entries.length === 0}
         error={releases.source === 'fallback' ? releases.error : undefined}
-        announcements={unseenAnnouncements}
+        announcements={activeAnnouncements}
         onOpenSupportPage={openSupportPage}
       />
       {contextUsageDialogOpen ? (
