@@ -4,7 +4,7 @@ import { CHANGELOG_DATA, type ChangelogEntry } from '../../version/changelog';
 import type { SponsorEntry } from '../../version/sponsors';
 import { requestSponsors, useSponsors } from '../../version/sponsorsStore';
 import {
-  getLatestReleaseInfo,
+  getPreviousReleaseInfo,
   getSponsorGradient,
   getSponsorInitial,
   isVipSponsor,
@@ -37,7 +37,7 @@ const SponsorsSection = ({
   }, []);
 
   const latestRelease = useMemo(
-    () => getLatestReleaseInfo(entries) ?? getLatestReleaseInfo(CHANGELOG_DATA),
+    () => getPreviousReleaseInfo(entries) ?? getPreviousReleaseInfo(CHANGELOG_DATA),
     [entries],
   );
   const { spotlight, legacy } = useMemo(

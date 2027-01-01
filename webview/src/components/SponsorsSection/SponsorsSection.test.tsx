@@ -58,18 +58,22 @@ describe('SponsorsSection', () => {
     render(<SponsorsSection entries={[]} onCelebrate={vi.fn()} />);
 
     expect(screen.getByText('Starlight Guardians')).toBeTruthy();
-    expect(screen.getByText('Since v2.1.4 (2026-12-30)')).toBeTruthy();
+    expect(screen.getByText('Since v2.0.1 (2026-11-02)')).toBeTruthy();
     expect(screen.getByText('2 lit the spark')).toBeTruthy();
   });
 
-  it('prefers GitHub release entries over bundled CHANGELOG_DATA when available', () => {
+  it('uses the previous release date from GitHub release entries when available', () => {
     render(
       <SponsorsSection
-        entries={[{ version: '2.1.3', date: '2026-12-01', content: { en: '', zh: '' } }]}
+        entries={[
+          { version: '2.1.5', date: '2027-01-01', content: { en: '', zh: '' } },
+          { version: '2.1.4', date: '2026-12-30', content: { en: '', zh: '' } },
+        ]}
         onCelebrate={vi.fn()}
       />,
     );
 
-    expect(screen.getByText('Since v2.1.3 (2026-12-01)')).toBeTruthy();
+    expect(screen.getByText('Since v2.1.4 (2026-12-30)')).toBeTruthy();
+    expect(screen.getByText('2 lit the spark')).toBeTruthy();
   });
 });

@@ -47,6 +47,32 @@ export function getLatestReleaseInfo(entries: ChangelogEntry[]): LatestReleaseIn
 }
 
 /**
+ * Find the release immediately preceding the latest release (with a valid
+ * `YYYY-MM-DD` date). When only one release exists, falls back to that release.
+ */
+export function getPreviousReleaseInfo(entries: ChangelogEntry[]): LatestReleaseInfo | null {
+  const dated = entries
+    .filter((entry) => Boolean(entry.date && /^\d{4}-\d{2}-\d{2}$/.test(entry.date)))
+    .sort((a, b) => b.date.localeCompare(a.date));
+
+  const unique: LatestReleaseInfo[] = [];
+  const seenVersions = new Set<string>();
+  for (const entry of dated) {
+    const key = entry.version || entry.date;
+    if (seenVersions.has(key)) {
+      continue;
+    }
+    seenVersions.add(key);
+    unique.push({
+      version: entry.version || '',
+      date: entry.date,
+    });
+  }
+
+  return unique[1] ?? unique[0] ?? null;
+}
+
+/**
  * Split sponsors into spotlight (`date >= cutoffDate`) and legacy groups.
  * When no cutoff date is available, all sponsors go to `legacy`.
  */

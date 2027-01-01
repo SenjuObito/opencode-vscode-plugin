@@ -4,6 +4,7 @@ import type { SponsorEntry } from './sponsors';
 import {
   formatSponsorNumber,
   getLatestReleaseInfo,
+  getPreviousReleaseInfo,
   getSponsorInitial,
   isVipSponsor,
   splitSponsorsByRelease,
@@ -30,6 +31,27 @@ describe('sponsorUtils', () => {
       date: '2026-12-30',
     });
     expect(getLatestReleaseInfo([])).toBeNull();
+  });
+
+  it('picks the previous release entry before the current latest release', () => {
+    expect(
+      getPreviousReleaseInfo([
+        { version: '2.1.5', date: '2027-01-01', content: { en: '', zh: '' } },
+        ...sampleEntries,
+      ]),
+    ).toEqual({
+      version: '2.1.4',
+      date: '2026-12-30',
+    });
+
+    expect(
+      getPreviousReleaseInfo([{ version: '2.1.4', date: '2026-12-30', content: { en: '', zh: '' } }]),
+    ).toEqual({
+      version: '2.1.4',
+      date: '2026-12-30',
+    });
+
+    expect(getPreviousReleaseInfo([])).toBeNull();
   });
 
   it('includes sponsors on or after the cutoff date in spotlight and puts earlier/undated in legacy', () => {

@@ -14,7 +14,12 @@ import AskUserQuestionDialog from './AskUserQuestionDialog';
 import { DEFAULT_PERMISSION_DIALOG_TIMEOUT_SECONDS } from '../utils/permissionDialogTimeout';
 import { useEffect } from 'react';
 import { requestReleases, useReleases } from '../version/releasesStore';
-import { getUnseenAnnouncements } from '../version/announcements';
+import {
+  getActiveAnnouncements,
+  getLastSeenChangelogVersion,
+  getUnseenAnnouncements,
+} from '../version/announcements';
+import { APP_VERSION } from '../version/version';
 
 /**
  * Wrapper that manages plugin-level custom models for the add-model dialog.
@@ -98,12 +103,13 @@ export const AppDialogs = ({
     setSettingsInitialTab('community');
   }, [closeChangelogDialog, setCurrentView, setSettingsInitialTab]);
 
-  // Read the unseen announcements only while the dialog is open; closing it
-  // marks them seen, so the list must not be recomputed on every render.
-  const unseenAnnouncements = useMemo(
-    () => (showChangelogDialog ? getUnseenAnnouncements() : []),
-    [showChangelogDialog],
-  );
+  // On a new plugin version upgrade, always show active announcements (and the
+  // Starlight Guardians wall) even if the announcement id was seen before.
+  const unseenAnnouncements = useMemo(() => {
+    if (!showChangelogDialog) return [];
+    const isVersionUpgrade = getLastSeenChangelogVersion() !== APP_VERSION;
+    return isVersionUpgrade ? getActiveAnnouncements() : getUnseenAnnouncements();
+  }, [showChangelogDialog]);
 
   // `promptsVisible` is only the chat-view gate; the changelog must still show
   // on first start. Hide it only while an actionable prompt dialog is actually
