@@ -1,5 +1,5 @@
 import { CodiconSvg } from '../../CodiconSvg';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import ChangelogDialog from '../../ChangelogDialog';
 import {
@@ -24,7 +24,6 @@ const CommunitySection = ({ addToast }: CommunitySectionProps) => {
   const { t } = useTranslation();
   const [showChangelog, setShowChangelog] = useState(false);
   const releases = useReleases();
-  const lastToastedErrorRef = useRef<string | undefined>(undefined);
 
   // Shown while the history dialog is open; closing it marks the announcements
   // as read so the automatic startup dialog does not repeat them.
@@ -48,27 +47,9 @@ const CommunitySection = ({ addToast }: CommunitySectionProps) => {
   }, [addToast, t]);
 
   const handleOpenChangelog = useCallback(() => {
-    lastToastedErrorRef.current = undefined;
     setShowChangelog(true);
     requestReleases(true);
   }, []);
-
-  useEffect(() => {
-    if (!showChangelog || releases.loading || releases.source !== 'fallback' || !releases.error) {
-      return;
-    }
-    if (lastToastedErrorRef.current === releases.error) {
-      return;
-    }
-    lastToastedErrorRef.current = releases.error;
-    addToast(
-      t(
-        'settings.versionHistoryLoadFailed',
-        'Failed to fetch latest releases, showing bundled changelog',
-      ),
-      'warning',
-    );
-  }, [addToast, releases.error, releases.loading, releases.source, showChangelog, t]);
 
   return (
     <div className={styles.configSection}>

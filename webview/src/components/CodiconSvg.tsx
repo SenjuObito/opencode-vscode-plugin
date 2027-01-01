@@ -151,6 +151,7 @@ const ICON_MAP: Record<string, LucideIcon> = {
   markdown: FileText,
   'symbol-misc': Sparkles,
   'symbol-event': Sparkles,
+  sparkle: Sparkles,
   'symbol-namespace': Layers,
   'symbol-method': Code2,
   'symbol-property': SlidersHorizontal,

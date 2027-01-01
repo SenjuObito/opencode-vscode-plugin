@@ -1704,5 +1704,35 @@
       "tooltip": "Агент plan в OpenCode",
       "description": "Анализ только для чтения: сначала план, потом код"
     }
+  },
+  "sponsors": {
+    "spotlightHeading": "Хранители звёзд",
+    "spotlightEmptyHeading": "Хранители звёзд · Место свободно",
+    "sinceReleaseWithVersion": "Начиная с v{{version}} ({{date}})",
+    "sinceReleaseDateOnly": "Начиная с {{date}}",
+    "allTimeTitle": "Все спонсоры",
+    "spotlightCount": "{{count}} зажгли искру",
+    "awaitingFirst": "В ожидании первой звезды",
+    "spotlightPoem": "После последнего релиза эти замечательные люди зажгли наше звёздное небо. Спасибо за щедрость!",
+    "spotlightEmptyPoem": "Каждая поддержка в этом цикле засияет здесь в следующем объявлении.",
+    "roleVip": "Почётный навигатор",
+    "roleGuardian": "Хранитель звёзд",
+    "rolePioneer": "Первый пионер",
+    "tierVip": "Коронованный спонсор",
+    "tierDeluxe": "Большой бабл-ти",
+    "tierRegular": "Бабл-ти ×1",
+    "plaqueHint": "Грамота",
+    "emptySeatTitle": "Почётное место уже готово",
+    "emptySeatDesc": "Ваша поддержка в этом цикле будет отмечена здесь под звёздами.",
+    "legacyDivider": "Прежние звёзды · Стена памяти ({{count}})",
+    "earlyBadge": "Ранний",
+    "totalRemembered": "Всего {{count}} спонсоров · Помним всегда",
+    "litOnDate": "Зажжено {{date}}",
+    "earlyArchive": "Архив основателей",
+    "energyMark": "Знак энергии",
+    "lightStarlight": "Зажечь звёзды",
+    "quoteVip": "Ваша щедрая поддержка — самый яркий маяк в этом небе. Спасибо, что двигаете OpenCode Buddy вперёд!",
+    "quoteGuardian": "Ваше тепло наполняет каждый коммит и обновление смыслом. Спасибо, что вы с нами!",
+    "quotePioneer": "Вы поддержали проект, когда он был совсем маленьким. Ваше доверие будет сиять вечно."
   }
 }

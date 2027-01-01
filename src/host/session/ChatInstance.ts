@@ -62,6 +62,7 @@ import { TokenTrackerHandler } from '../handlers/TokenTrackerHandler';
 import { ExportHandler } from '../handlers/ExportHandler';
 import { ReleasesHandler } from '../handlers/ReleasesHandler';
 import { ProjectStatsHandler } from '../handlers/ProjectStatsHandler';
+import { SponsorsHandler } from '../handlers/SponsorsHandler';
 import type { EditorContextTracker } from '../context/EditorContextTracker';
 
 export interface ChatInstanceDeps {
@@ -170,8 +171,10 @@ export function createChatInstance(deps: ChatInstanceDeps): ChatInstance {
 	dispatcher.registerHandler(new TokenTrackerHandler(context));
 	const releasesHandler = new ReleasesHandler(context);
 	const projectStatsHandler = new ProjectStatsHandler(context);
+	const sponsorsHandler = new SponsorsHandler(context);
 	dispatcher.registerHandler(releasesHandler);
 	dispatcher.registerHandler(projectStatsHandler);
+	dispatcher.registerHandler(sponsorsHandler);
 
 	if (deps.editorContextTracker) {
 		const tracker = deps.editorContextTracker;
@@ -182,6 +185,7 @@ export function createChatInstance(deps: ChatInstanceDeps): ChatInstance {
 	context.setProjectStatsPrefetcher(() => {
 		projectStatsHandler.prefetch();
 		releasesHandler.prefetch();
+		sponsorsHandler.prefetch();
 	});
 
 	const notificationService = new NotificationService(context);

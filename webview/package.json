@@ -6,7 +6,7 @@
   "license": "MIT",
   "scripts": {
     "dev": "vite",
-    "prebuild": "node scripts/extract-version.mjs && node scripts/extract-changelog.mjs",
+    "prebuild": "node scripts/extract-version.mjs && node scripts/extract-changelog.mjs && node scripts/extract-sponsors.mjs",
     "build": "tsc && vite build",
     "postbuild": "node scripts/copy-dist.mjs",
     "test": "node scripts/run-tests.mjs && tsc -p tsconfig.test.json --noEmit",

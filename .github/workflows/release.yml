@@ -42,8 +42,10 @@ jobs:
         run: |
           TAG="${GITHUB_REF_NAME}"
           VERSION="${TAG#v}"
+          TAG_DATE="$(TZ=Asia/Shanghai date +%Y-%m-%d)"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag_date=$TAG_DATE" >> "$GITHUB_OUTPUT"
           # Read the extension id from package.json so the VSIX filename always
           # tracks `name`. vsce's -o flag overrides its default
           # "<name>-<version>.vsix", so a hardcoded name here silently goes
@@ -85,12 +87,40 @@ jobs:
         run: pnpm run check-types
 
       - name: Install & build webview
+        env:
+          RELEASE_TAG_VERSION: ${{ steps.meta.outputs.version }}
+          RELEASE_TAG_DATE: ${{ steps.meta.outputs.tag_date }}
         run: |
           cd webview
           pnpm install --no-frozen-lockfile
           pnpm rebuild esbuild || true
           pnpm build
           cd ..
+
+      - name: Verify generated changelog and sponsors data
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          TAG_DATE: ${{ steps.meta.outputs.tag_date }}
+        run: |
+          node -e "
+            const fs = require('fs');
+            const changelog = fs.readFileSync('webview/src/version/changelog.ts', 'utf8');
+            const sponsors = fs.readFileSync('webview/src/version/sponsors.ts', 'utf8');
+            const changelogCount = (changelog.match(/version:\s*'/g) || []).length;
+            const sponsorsCount = (sponsors.match(/order:\s*\d+/g) || []).length;
+            if (changelogCount === 0) throw new Error('Generated changelog.ts has 0 entries');
+            if (sponsorsCount === 0) throw new Error('Generated sponsors.ts has 0 entries');
+            console.log('OK: changelog entries =', changelogCount, '| sponsors =', sponsorsCount);
+            const summary = [
+              '### Release Metadata',
+              '- Tag: \`' + process.env.TAG + '\`',
+              '- Tag Date (Asia/Shanghai): \`' + process.env.TAG_DATE + '\`',
+              '- Changelog entries: \`' + changelogCount + '\`',
+              '- Sponsors count: \`' + sponsorsCount + '\`',
+              ''
+            ].join('\n');
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+          "
 
       # opencode-buddy-core is the daemon kernel; its runtime deps must ship inside
       # the VSIX (the daemon does `import('@opencode-ai/sdk')` at runtime).
@@ -151,10 +181,9 @@ jobs:
           VERSION="${{ steps.meta.outputs.version }}"
           ASSET="${{ steps.meta.outputs.extname }}-$VERSION.vsix"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "Release $TAG already exists, uploading asset..."
-            gh release upload "$TAG" "$ASSET" --clobber
-          else
-            gh release create "$TAG" "$ASSET" \
-              --title "OpenCode Buddy $TAG" \
-              --notes-file release-notes.md
+            echo "Release $TAG already exists, deleting and recreating to refresh published_at and notes..."
+            gh release delete "$TAG" --yes
           fi
+          gh release create "$TAG" "$ASSET" \
+            --title "OpenCode Buddy $TAG" \
+            --notes-file release-notes.md

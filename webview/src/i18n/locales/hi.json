@@ -1677,5 +1677,35 @@
       "tooltip": "OpenCode plan एजेंट",
       "description": "केवल पढ़ने के लिए विश्लेषण, कोड लिखने से पहले योजना"
     }
+  },
+  "sponsors": {
+    "spotlightHeading": "स्टारलाइट संरक्षक",
+    "spotlightEmptyHeading": "स्टारलाइट संरक्षक · स्थान प्रतीक्षारत",
+    "sinceReleaseWithVersion": "v{{version}} ({{date}}) या उसके बाद",
+    "sinceReleaseDateOnly": "{{date}} या उसके बाद",
+    "allTimeTitle": "सभी समर्थक",
+    "spotlightCount": "{{count}} ने प्रकाश फैलाया",
+    "awaitingFirst": "पहले सितारे की प्रतीक्षा",
+    "spotlightPoem": "नवीनतम रिलीज़ के बाद इन शानदार समर्थकों ने हमारे आकाश को रोशन किया। आपकी उदारता के लिए धन्यवाद!",
+    "spotlightEmptyPoem": "इस चक्र का हर सहयोग अगली घोषणा में यहाँ चमक उठेगा।",
+    "roleVip": "मानद नेविगेटर",
+    "roleGuardian": "स्टारलाइट संरक्षक",
+    "rolePioneer": "प्रारंभिक अग्रदूत",
+    "tierVip": "क्राउन समर्थक",
+    "tierDeluxe": "डीलक्स टी बकेट",
+    "tierRegular": "बबल टी ×1",
+    "plaqueHint": "पट्टिका",
+    "emptySeatTitle": "सम्मान की सीट तैयार है",
+    "emptySeatDesc": "इस चक्र में आपका सहयोग यहाँ तारों के नीचे मनाया जाएगा।",
+    "legacyDivider": "पिछली रोशनी · शाश्वत दीवार ({{count}})",
+    "earlyBadge": "प्रारंभिक",
+    "totalRemembered": "कुल {{count}} समर्थक · सदा स्मरणीय",
+    "litOnDate": "{{date}} को प्रज्वलित",
+    "earlyArchive": "संस्थापक संग्रह",
+    "energyMark": "ऊर्जा चिह्न",
+    "lightStarlight": "रोशनी जलाएँ",
+    "quoteVip": "आपका उदार सहयोग हमारे आकाश का सबसे उज्ज्वल दीप है। OpenCode Buddy को आगे बढ़ाने के लिए धन्यवाद!",
+    "quoteGuardian": "आपका स्नेह हर अपडेट को गर्माहट देता है। हमारे साथ इस यात्रा में शामिल होने के लिए धन्यवाद!",
+    "quotePioneer": "जब यह प्रोजेक्ट एक छोटा सा बीज था, तब आपने साथ दिया। आपका विश्वास हमेशा चमकता रहेगा।"
   }
 }

@@ -1716,5 +1716,35 @@
       "tooltip": "OpenCode plan 代理",
       "description": "唯讀分析，先規劃再寫程式碼"
     }
+  },
+  "sponsors": {
+    "spotlightHeading": "星光守護者",
+    "spotlightEmptyHeading": "星光守護者 · 虛位以待",
+    "sinceReleaseWithVersion": "v{{version}}（{{date}}）當天及之後",
+    "sinceReleaseDateOnly": "{{date}} 當天及之後",
+    "allTimeTitle": "全部贊助記錄",
+    "spotlightCount": "{{count}} 位點亮星火",
+    "awaitingFirst": "等待首位星主",
+    "spotlightPoem": "自最新版本發布以來，是這些璀璨的星光點亮了這片星河，感謝你們的慷慨與偏愛！",
+    "spotlightEmptyPoem": "你在本週期的每一份心意，都會在下一次開啟公告時被星光銘記。",
+    "roleVip": "榮耀領航",
+    "roleGuardian": "星光守護者",
+    "rolePioneer": "初代星火先驅",
+    "tierVip": "璀璨冠冕贊助",
+    "tierDeluxe": "豪華奶茶桶",
+    "tierRegular": "溫暖奶茶 ×1",
+    "plaqueHint": "銘牌",
+    "emptySeatTitle": "本版 C 位聚光燈已就緒，虛位以待",
+    "emptySeatDesc": "你在本週期的每一份心意，都會在下一次開啟公告時被星光銘記。",
+    "legacyDivider": "其餘時間 · 永恆星河牆（{{count}} 位）",
+    "earlyBadge": "早期",
+    "totalRemembered": "累計 {{count}} 位贊助者 · 永遠銘記",
+    "litOnDate": "點亮於 {{date}}",
+    "earlyArchive": "初代銘記 · 未標註日期",
+    "energyMark": "能量印記",
+    "lightStarlight": "點亮星光",
+    "quoteVip": "你送出了一份沉甸甸的信任與偏愛，這束最亮的金光足以照亮整個迭代之路！",
+    "quoteGuardian": "你的支持如星辰墜入程式碼海，讓每一次敲擊鍵盤與版本迭代都充滿力量與溫度。",
+    "quotePioneer": "在專案還是一株幼苗時，你遞來了最初的溫暖。這份信任將被永久鐫刻在星河最深處。"
   }
 }

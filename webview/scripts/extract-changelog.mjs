@@ -146,6 +146,18 @@ function escapeForTS(str) {
 const entries = parseChangelog(content);
 console.log(`Parsed ${entries.length} changelog entries`);
 
+// Allow CI tag builds (including deleted & re-pushed tags) to stamp the real
+// release date into the generated changelog.ts without mutating CHANGELOG.md.
+const releaseTagVersion = (process.env.RELEASE_TAG_VERSION || '').trim().replace(/^v/, '');
+const releaseTagDate = (process.env.RELEASE_TAG_DATE || '').trim();
+if (releaseTagVersion && /^\d{4}-\d{2}-\d{2}$/.test(releaseTagDate)) {
+  const matched = entries.find((entry) => entry.version === releaseTagVersion);
+  if (matched) {
+    matched.date = releaseTagDate;
+    console.log(`Overrode date for v${releaseTagVersion} -> ${releaseTagDate}`);
+  }
+}
+
 // Generate TypeScript file
 const versionDir = path.join(__dirname, '../src/version');
 if (!fs.existsSync(versionDir)) {

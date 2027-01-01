@@ -1683,5 +1683,35 @@
       "tooltip": "OpenCode plan エージェント",
       "description": "読み取り専用で分析し、コードを書く前に計画を作成"
     }
+  },
+  "sponsors": {
+    "spotlightHeading": "星光の守護者",
+    "spotlightEmptyHeading": "星光の守護者 · 席を空けています",
+    "sinceReleaseWithVersion": "v{{version}}（{{date}}）当日以降",
+    "sinceReleaseDateOnly": "{{date}} 当日以降",
+    "allTimeTitle": "すべてのサポーター",
+    "spotlightCount": "{{count}} 名が星を点灯",
+    "awaitingFirst": "最初の星を待機中",
+    "spotlightPoem": "最新リリース以降、この星空を照らしてくれた素晴らしいサポーターの皆様に心から感謝します！",
+    "spotlightEmptyPoem": "今サイクルのご支援は、次回のお知らせでここに輝きます。",
+    "roleVip": "名誉ナビゲーター",
+    "roleGuardian": "星光の守護者",
+    "rolePioneer": "初期パイオニア",
+    "tierVip": "クラウンスポンサー",
+    "tierDeluxe": "デラックスティー",
+    "tierRegular": "ミルクティー ×1",
+    "plaqueHint": "記念銘板",
+    "emptySeatTitle": "スポットライト席の準備が整っています",
+    "emptySeatDesc": "今サイクルのご支援は、次回のお知らせで星空のもとに称えられます。",
+    "legacyDivider": "過去の星光 · 永遠の殿堂（{{count}} 名）",
+    "earlyBadge": "初期",
+    "totalRemembered": "累計 {{count}} 名のサポーター · 永遠に記憶",
+    "litOnDate": "{{date}} に点灯",
+    "earlyArchive": "創設期アーカイブ",
+    "energyMark": "エナジー印",
+    "lightStarlight": "星光を灯す",
+    "quoteVip": "大きな信頼とご支援に感謝します。その黄金の光はこれからの開発を明るく照らします！",
+    "quoteGuardian": "温かい応援がすべてのコミットと改善に力をくれます。一緒に歩んでくださりありがとうございます！",
+    "quotePioneer": "プロジェクトがまだ小さな芽だった頃に届けてくれた温かさを、私たちは永遠に忘れません。"
   }
 }

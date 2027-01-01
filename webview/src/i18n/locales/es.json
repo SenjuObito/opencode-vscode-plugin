@@ -1678,5 +1678,35 @@
       "tooltip": "Agente plan de OpenCode",
       "description": "Análisis de solo lectura, planifica antes de escribir código"
     }
+  },
+  "sponsors": {
+    "spotlightHeading": "Guardianes Estelares",
+    "spotlightEmptyHeading": "Guardianes Estelares · Lugar disponible",
+    "sinceReleaseWithVersion": "Desde v{{version}} ({{date}})",
+    "sinceReleaseDateOnly": "Desde el {{date}}",
+    "allTimeTitle": "Todos los patrocinadores",
+    "spotlightCount": "{{count}} encendieron la chispa",
+    "awaitingFirst": "Esperando la primera estrella",
+    "spotlightPoem": "Desde la última versión, estos generosos apoyos iluminaron nuestro firmamento. ¡Muchas gracias!",
+    "spotlightEmptyPoem": "Cada muestra de apoyo de este ciclo brillará aquí en el próximo anuncio.",
+    "roleVip": "Navegante de Honor",
+    "roleGuardian": "Guardián Estelar",
+    "rolePioneer": "Pionero Inicial",
+    "tierVip": "Patrocinador Coronado",
+    "tierDeluxe": "Té Deluxe",
+    "tierRegular": "Té con leche ×1",
+    "plaqueHint": "Placa",
+    "emptySeatTitle": "El puesto de honor está listo",
+    "emptySeatDesc": "Tu apoyo en este ciclo será celebrado aquí bajo las estrellas.",
+    "legacyDivider": "Estrellas anteriores · Muro eterno ({{count}})",
+    "earlyBadge": "Inicial",
+    "totalRemembered": "{{count}} patrocinadores en total · Recordados por siempre",
+    "litOnDate": "Encendido el {{date}}",
+    "earlyArchive": "Archivo fundador",
+    "energyMark": "Marca de energía",
+    "lightStarlight": "Encender estrellas",
+    "quoteVip": "Tu generoso apoyo es el faro más brillante de este cielo. ¡Gracias por impulsar OpenCode Buddy!",
+    "quoteGuardian": "Tu cariño da calidez a cada mejora y versión. ¡Gracias por acompañarnos!",
+    "quotePioneer": "Nos apoyaste cuando el proyecto apenas nacía. Tu confianza brillará siempre."
   }
 }

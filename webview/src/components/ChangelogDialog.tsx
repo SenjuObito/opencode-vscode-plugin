@@ -13,6 +13,8 @@ import { requestProjectStats, useProjectStats } from '../version/projectStatsSto
 import walletImage from '../assets/images/wallet.png';
 import walletAlipayImage from '../assets/images/wallet-alipay.png';
 import walletPaypalImage from '../assets/images/wallet-paypal.png';
+import SponsorsSection from './SponsorsSection/SponsorsSection';
+import FireworksLayer, { type FireworksHandle } from './SponsorsSection/FireworksLayer';
 
 interface ChangelogDialogProps {
   isOpen: boolean;
@@ -194,11 +196,15 @@ const ChangelogDialog = ({
   const [currentPage, setCurrentPage] = useState(initialPage);
   const [showSupportView, setShowSupportView] = useState(false);
   const [starred, setStarred] = useState(false);
+  const [isPlaqueOpen, setIsPlaqueOpen] = useState(false);
+  const [showEmptyChangelog, setShowEmptyChangelog] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
+  const fireworksRef = useRef<FireworksHandle>(null);
   const stats = useProjectStats();
 
   const hasAnnouncements = announcements.length > 0;
-  const totalPages = entries.length + (hasAnnouncements ? 1 : 0);
+  const changelogPageCount = entries.length > 0 ? entries.length : (hasAnnouncements ? 1 : 0);
+  const totalPages = changelogPageCount + (hasAnnouncements ? 1 : 0);
 
   // Reset page when dialog opens and fetch live stats for the announcement card.
   useEffect(() => {
@@ -206,6 +212,8 @@ const ChangelogDialog = ({
       setCurrentPage(initialPage);
       setShowSupportView(false);
       setStarred(false);
+      setIsPlaqueOpen(false);
+      setShowEmptyChangelog(false);
       if (hasAnnouncements) {
         requestProjectStats();
       }
@@ -236,6 +244,7 @@ const ChangelogDialog = ({
     if (!isOpen) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (isPlaqueOpen) return;
       if (e.key === 'Escape') {
         onClose();
       } else if (e.key === 'ArrowLeft') {
@@ -247,7 +256,7 @@ const ChangelogDialog = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, totalPages, onClose]);
+  }, [isOpen, totalPages, onClose, isPlaqueOpen]);
 
   const handlePrev = useCallback(() => {
     setCurrentPage(prev => Math.max(0, prev - 1));
@@ -258,12 +267,16 @@ const ChangelogDialog = ({
     setCurrentPage(prev => (totalPages > 0 ? Math.min(totalPages - 1, prev + 1) : 0));
   }, [totalPages]);
 
+  const celebrateAt = useCallback((x: number, y: number, count?: number) => {
+    fireworksRef.current?.burst(x, y, count);
+  }, []);
+
   if (!isOpen) return null;
 
   // Defensive clamp: the effect above fixes the state, but this render may still
   // see a stale page (effects run after render), so never index blindly.
   const activePage = totalPages > 0 ? Math.min(Math.max(currentPage, 0), totalPages - 1) : -1;
-  const showsAnnouncements = hasAnnouncements && activePage === 0;
+  const showsAnnouncements = hasAnnouncements && activePage === 0 && !showEmptyChangelog;
   const entryIndex = activePage < 0 ? -1 : hasAnnouncements ? activePage - 1 : activePage;
   const entry = entryIndex >= 0 ? entries[entryIndex] : undefined;
   const contentParts = resolveContent(entry, i18n.language);
@@ -292,34 +305,47 @@ const ChangelogDialog = ({
       : undefined;
 
   return (
-    <div className="changelog-overlay">
+    <div
+      className="changelog-overlay"
+      onClick={(e) => {
+        if (!showsAnnouncements || showSupportView) return;
+        const target = e.target as HTMLElement | null;
+        if (target?.closest('.changelog-footer, .changelog-header-shell, .changelog-announcement-actions')) {
+          return;
+        }
+        celebrateAt(e.clientX, e.clientY, 40);
+      }}
+    >
+      <FireworksLayer ref={fireworksRef} />
       <div className="changelog-dialog">
         {/* Header */}
-        <div className="changelog-header">
-          <div className="changelog-header-glow" aria-hidden="true" />
-          <div className="changelog-title-area">
-            <div className="changelog-hero-icon" aria-hidden="true">
-              <CodiconSvg
-                name={showSupportView ? 'heart' : showsAnnouncements ? 'info' : 'history'}
-                className={`codicon codicon-${showSupportView ? 'heart' : showsAnnouncements ? 'info' : 'history'}`}
-              />
-            </div>
-            <div className="changelog-title-stack">
-              <div className="changelog-title-row">
-                <h3>{headerTitle}</h3>
-                {!showSupportView && !showsAnnouncements && entry?.version ? (
-                  <span className="changelog-version-badge">v{entry.version}</span>
-                ) : null}
-                {!showSupportView && !showsAnnouncements && entry?.date ? (
-                  <span className="changelog-date">{entry.date}</span>
-                ) : null}
+        <div className="changelog-header-shell">
+          <div className="changelog-header">
+            <div className="changelog-title-area">
+              <div className="changelog-hero-icon" aria-hidden="true">
+                <CodiconSvg
+                  name={showSupportView ? 'heart' : showsAnnouncements ? 'sparkle' : 'history'}
+                  className={`codicon codicon-${showSupportView ? 'heart' : showsAnnouncements ? 'sparkle' : 'history'}`}
+                />
               </div>
-              {headerSubtitle ? <p className="changelog-header-subtitle">{headerSubtitle}</p> : null}
+              <div className="changelog-title-stack">
+                <div className="changelog-title-row">
+                  <h3>{headerTitle}</h3>
+                  {!showSupportView && !showsAnnouncements && entry?.version ? (
+                    <span className="changelog-version-badge">v{entry.version}</span>
+                  ) : null}
+                  {!showSupportView && !showsAnnouncements && entry?.date ? (
+                    <span className="changelog-date">{entry.date}</span>
+                  ) : null}
+                </div>
+                {headerSubtitle ? <p className="changelog-header-subtitle">{headerSubtitle}</p> : null}
+              </div>
             </div>
+            <button className="changelog-close-btn" onClick={onClose} aria-label={t('common.close')}>
+              <CodiconSvg name="close" className="codicon codicon-close" />
+            </button>
           </div>
-          <button className="changelog-close-btn" onClick={onClose} aria-label={t('common.close')}>
-            <CodiconSvg name="close" className="codicon codicon-close" />
-          </button>
+          <div className="changelog-header-hairline" aria-hidden="true" />
         </div>
 
         {/* Body */}
@@ -488,6 +514,12 @@ const ChangelogDialog = ({
                   </div>
                 );
               })}
+
+              <SponsorsSection
+                entries={entries}
+                onCelebrate={celebrateAt}
+                onPlaqueOpenChange={setIsPlaqueOpen}
+              />
             </div>
           ) : (
             <>
@@ -497,12 +529,12 @@ const ChangelogDialog = ({
                   {t('changelog.loading', 'Loading release notes…')}
                 </div>
               )}
-              {error && !loading && (
-                <div className={entries.length > 0 ? 'changelog-error-banner' : 'changelog-error'}>
+              {error && !loading && entries.length === 0 && (
+                <div className="changelog-error">
                   {t('changelog.loadError', 'Could not load release notes')}: {error}
                 </div>
               )}
-              {!loading && !error && entries.length === 0 && !hasAnnouncements && (
+              {!loading && !error && entries.length === 0 && (!hasAnnouncements || showEmptyChangelog) && (
                 <div className="changelog-empty">
                   {t('changelog.empty', 'No release notes published yet')}
                 </div>
@@ -533,14 +565,25 @@ const ChangelogDialog = ({
                 <button
                   type="button"
                   className={`changelog-tab-btn ${showsAnnouncements ? 'active' : ''}`}
-                  onClick={() => setCurrentPage(0)}
+                  onClick={() => {
+                    setShowEmptyChangelog(false);
+                    setCurrentPage(0);
+                  }}
                 >
                   {t('changelog.announcements', 'Announcements')}
                 </button>
                 <button
                   type="button"
                   className={`changelog-tab-btn ${!showsAnnouncements ? 'active' : ''}`}
-                  onClick={() => setCurrentPage(entries.length > 0 ? 1 : 0)}
+                  onClick={() => {
+                    if (entries.length > 0) {
+                      setShowEmptyChangelog(false);
+                      setCurrentPage(1);
+                    } else {
+                      setShowEmptyChangelog(true);
+                      setCurrentPage(1);
+                    }
+                  }}
                 >
                   {t('changelog.tabChangelog', 'Changelog')}
                 </button>
@@ -598,7 +641,15 @@ const ChangelogDialog = ({
               ) : (
                 <button
                   className="changelog-btn changelog-btn-secondary"
-                  onClick={showsAnnouncements ? handleNext : handlePrev}
+                  onClick={() => {
+                    if (showsAnnouncements) {
+                      setShowEmptyChangelog(entries.length === 0);
+                      handleNext();
+                    } else {
+                      setShowEmptyChangelog(false);
+                      handlePrev();
+                    }
+                  }}
                   disabled={showsAnnouncements ? !hasNext : !hasPrev}
                 >
                   {showsAnnouncements

@@ -3,6 +3,7 @@
  * Routes `type:content` messages to the first matching handler.
  */
 import { MessageHandler } from './MessageHandler';
+import { PluginFileLogger } from '../util/PluginFileLogger';
 
 export class MessageDispatcher {
 	private readonly handlers: MessageHandler[] = [];
@@ -19,6 +20,7 @@ export class MessageDispatcher {
 			}
 		}
 		console.error(`[Dispatcher] NO handler matched type=${type}`);
+		PluginFileLogger.warn('Dispatcher', `NO handler matched type=${type}`);
 		return false;
 	}
 

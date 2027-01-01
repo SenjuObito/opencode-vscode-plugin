@@ -1719,5 +1719,35 @@
       "tooltip": "OpenCode plan 에이전트",
       "description": "읽기 전용 분석, 코드 작성 전 계획 수립"
     }
+  },
+  "sponsors": {
+    "spotlightHeading": "별빛 수호자",
+    "spotlightEmptyHeading": "별빛 수호자 · 자리를 비워두었습니다",
+    "sinceReleaseWithVersion": "v{{version}} ({{date}}) 당일 및 이후",
+    "sinceReleaseDateOnly": "{{date}} 당일 및 이후",
+    "allTimeTitle": "전체 후원자 명단",
+    "spotlightCount": "{{count}}명이 불빛을 밝혔습니다",
+    "awaitingFirst": "첫 별빛을 기다리는 중",
+    "spotlightPoem": "최신 릴리스 이후 이 은하수를 밝혀준 고마운 후원자님들, 진심으로 감사드립니다!",
+    "spotlightEmptyPoem": "이번 주기의 소중한 마음은 다음 공지에서 이곳에 빛납니다.",
+    "roleVip": "명예 내비게이터",
+    "roleGuardian": "별빛 수호자",
+    "rolePioneer": "초기 개척자",
+    "tierVip": "크라운 후원",
+    "tierDeluxe": "디럭스 티 버킷",
+    "tierRegular": "따뜻한 밀크티 ×1",
+    "plaqueHint": "기념패",
+    "emptySeatTitle": "스포트라이트 자리가 준비되어 있습니다",
+    "emptySeatDesc": "이번 주기의 따뜻한 응원은 다음 공지에서 별빛 아래 기념됩니다.",
+    "legacyDivider": "이전 별빛 · 영원한 명예의 벽 ({{count}}명)",
+    "earlyBadge": "초기",
+    "totalRemembered": "누적 {{count}}명의 후원자 · 영원히 기억합니다",
+    "litOnDate": "{{date}}에 점등",
+    "earlyArchive": "초기 아카이브",
+    "energyMark": "에너지 표식",
+    "lightStarlight": "별빛 밝히기",
+    "quoteVip": "아낌없는 신뢰와 후원이 가장 밝은 등대가 되었습니다. 앞으로의 여정을 밝혀주셔서 감사합니다!",
+    "quoteGuardian": "따뜻한 응원이 모든 커밋과 개선에 힘을 줍니다. 함께 걸어주셔서 고맙습니다!",
+    "quotePioneer": "프로젝트가 작은 새싹일 때 건네주신 첫 온기를 영원히 간직하겠습니다."
   }
 }

@@ -1735,5 +1735,35 @@
       "tooltip": "Agente plan do OpenCode",
       "description": "Análise somente leitura, planeja antes de escrever código"
     }
+  },
+  "sponsors": {
+    "spotlightHeading": "Guardiões Estelares",
+    "spotlightEmptyHeading": "Guardiões Estelares · Lugar aberto",
+    "sinceReleaseWithVersion": "A partir da v{{version}} ({{date}})",
+    "sinceReleaseDateOnly": "A partir de {{date}}",
+    "allTimeTitle": "Todos os apoiadores",
+    "spotlightCount": "{{count}} acenderam a faísca",
+    "awaitingFirst": "Aguardando a primeira estrela",
+    "spotlightPoem": "Desde a última versão, esses apoiadores incríveis iluminaram nosso céu. Muito obrigado!",
+    "spotlightEmptyPoem": "Cada apoio neste ciclo vai brilhar aqui no próximo anúncio.",
+    "roleVip": "Navegador Honorário",
+    "roleGuardian": "Guardião Estelar",
+    "rolePioneer": "Pioneiro da Faísca",
+    "tierVip": "Apoiador Coroado",
+    "tierDeluxe": "Chá Deluxe",
+    "tierRegular": "Bubble tea ×1",
+    "plaqueHint": "Placa",
+    "emptySeatTitle": "O lugar de destaque está pronto",
+    "emptySeatDesc": "Seu apoio neste ciclo será celebrado aqui sob as estrelas.",
+    "legacyDivider": "Estrelas anteriores · Mural eterno ({{count}})",
+    "earlyBadge": "Início",
+    "totalRemembered": "{{count}} apoiadores no total · Lembrados para sempre",
+    "litOnDate": "Aceso em {{date}}",
+    "earlyArchive": "Arquivo fundador",
+    "energyMark": "Marca de energia",
+    "lightStarlight": "Acender estrelas",
+    "quoteVip": "Seu apoio generoso é o farol mais brilhante deste céu. Obrigado por impulsionar o OpenCode Buddy!",
+    "quoteGuardian": "Seu carinho traz calor para cada melhoria. Obrigado por caminhar conosco!",
+    "quotePioneer": "Você trouxe apoio quando o projeto era apenas uma semente. Sua confiança brilhará para sempre."
   }
 }

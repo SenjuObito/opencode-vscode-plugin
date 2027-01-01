@@ -1678,5 +1678,35 @@
       "tooltip": "Agent plan d'OpenCode",
       "description": "Analyse en lecture seule, planifie avant d'écrire du code"
     }
+  },
+  "sponsors": {
+    "spotlightHeading": "Gardiens de Lumière",
+    "spotlightEmptyHeading": "Gardiens de Lumière · Place libre",
+    "sinceReleaseWithVersion": "À partir de v{{version}} ({{date}})",
+    "sinceReleaseDateOnly": "À partir du {{date}}",
+    "allTimeTitle": "Tous les soutiens",
+    "spotlightCount": "{{count}} étoile(s) allumée(s)",
+    "awaitingFirst": "En attente de la première étoile",
+    "spotlightPoem": "Depuis la dernière version, ces généreux soutiens illuminent notre ciel. Merci infiniment !",
+    "spotlightEmptyPoem": "Chaque soutien de ce cycle brillera ici lors de la prochaine annonce.",
+    "roleVip": "Navigateur d’honneur",
+    "roleGuardian": "Gardien de Lumière",
+    "rolePioneer": "Pionnier de la première heure",
+    "tierVip": "Mécène Couronné",
+    "tierDeluxe": "Thé Deluxe",
+    "tierRegular": "Bubble tea ×1",
+    "plaqueHint": "Plaque",
+    "emptySeatTitle": "La place d’honneur est prête",
+    "emptySeatDesc": "Votre soutien de ce cycle sera célébré ici sous les étoiles.",
+    "legacyDivider": "Lumières précédentes · Mur éternel ({{count}})",
+    "earlyBadge": "Début",
+    "totalRemembered": "{{count}} soutiens au total · À jamais gravés",
+    "litOnDate": "Allumé le {{date}}",
+    "earlyArchive": "Archives fondatrices",
+    "energyMark": "Marque d’énergie",
+    "lightStarlight": "Allumer les étoiles",
+    "quoteVip": "Votre généreux soutien brille comme le phare le plus lumineux de notre galaxie. Merci de faire avancer OpenCode Buddy !",
+    "quoteGuardian": "Votre bienveillance réchauffe chaque mise à jour. Merci de partager cette aventure open source !",
+    "quotePioneer": "Vous étiez là dès les tout débuts. Votre confiance initiale brillera pour toujours."
   }
 }

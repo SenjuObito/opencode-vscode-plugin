@@ -8,6 +8,7 @@ import { BaseMessageHandler } from '../router/MessageHandler';
 import { HandlerContext } from '../router/HandlerContext';
 import { PluginFileLogger } from '../util/PluginFileLogger';
 import { isGithubApiRateLimited, recordGithubApiRateLimit } from '../util/githubRateLimit';
+import { httpRequest } from '../net/httpClient';
 import type { ProjectStatsCache } from '../settings/SettingsService';
 
 const SUPPORTED_TYPES = ['get_project_stats'];
@@ -92,7 +93,7 @@ export class ProjectStatsHandler extends BaseMessageHandler {
 
 	private async fetchMarketplaceStats(): Promise<{ downloads?: number; installs?: number }> {
 		try {
-			const resp = await fetch(VSCODE_MARKETPLACE_API, {
+			const resp = await httpRequest(VSCODE_MARKETPLACE_API, {
 				method: 'POST',
 				headers: {
 					'Content-Type': 'application/json',
@@ -102,18 +103,18 @@ export class ProjectStatsHandler extends BaseMessageHandler {
 					filters: [{ criteria: [{ filterType: 7, value: EXTENSION_ID }] }],
 					flags: 914,
 				}),
-				signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+				timeoutMs: REQUEST_TIMEOUT_MS,
 			});
 			if (!resp.ok) {
 				throw new Error(`Marketplace API ${resp.status}`);
 			}
-			const data = (await resp.json()) as {
+			const data = resp.json<{
 				results?: Array<{
 					extensions?: Array<{
 						statistics?: Array<{ statisticName?: string; value?: number }>;
 					}>;
 				}>;
-			};
+			}>();
 			const stats = data.results?.[0]?.extensions?.[0]?.statistics ?? [];
 			const readStat = (name: string): number | undefined => {
 				const item = stats.find((s) => s.statisticName === name);
@@ -139,12 +140,11 @@ export class ProjectStatsHandler extends BaseMessageHandler {
 			if (isGithubApiRateLimited()) {
 				throw new Error('GitHub API rate-limited');
 			}
-			const resp = await fetch(GITHUB_REPO_API, {
+			const resp = await httpRequest(GITHUB_REPO_API, {
 				headers: {
 					Accept: 'application/vnd.github+json',
-					'User-Agent': 'opencode-vscode-plugin',
 				},
-				signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+				timeoutMs: REQUEST_TIMEOUT_MS,
 			});
 			if (!resp.ok) {
 				if (resp.status === 403) {
@@ -152,7 +152,7 @@ export class ProjectStatsHandler extends BaseMessageHandler {
 				}
 				throw new Error(`GitHub API ${resp.status}`);
 			}
-			const data = (await resp.json()) as { stargazers_count?: unknown };
+			const data = resp.json<{ stargazers_count?: unknown }>();
 			if (typeof data.stargazers_count === 'number' && Number.isFinite(data.stargazers_count)) {
 				return data.stargazers_count;
 			}
@@ -160,17 +160,17 @@ export class ProjectStatsHandler extends BaseMessageHandler {
 		};
 
 		const fetchFromShields = async (): Promise<number> => {
-			const resp = await fetch(
+			const resp = await httpRequest(
 				'https://img.shields.io/github/stars/SenjuObito/opencode-vscode-plugin.json',
 				{
-					headers: { Accept: 'application/json', 'User-Agent': 'opencode-vscode-plugin' },
-					signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+					headers: { Accept: 'application/json' },
+					timeoutMs: REQUEST_TIMEOUT_MS,
 				},
 			);
 			if (!resp.ok) {
 				throw new Error(`shields.io ${resp.status}`);
 			}
-			const data = (await resp.json()) as { value?: unknown; message?: unknown };
+			const data = resp.json<{ value?: unknown; message?: unknown }>();
 			const raw = typeof data.value === 'string'
 				? data.value.trim()
 				: (typeof data.message === 'string' ? data.message.trim() : '');

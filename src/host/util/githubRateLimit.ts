@@ -12,9 +12,22 @@ export function isGithubApiRateLimited(now = Date.now()): boolean {
 	return now < rateLimitedUntilMs;
 }
 
-export function recordGithubApiRateLimit(headers: Headers): void {
-	const remaining = headers.get('x-ratelimit-remaining');
-	const resetRaw = headers.get('x-ratelimit-reset');
+type HeaderLike = Headers | Record<string, string | string[] | undefined>;
+
+function readHeader(headers: HeaderLike, name: string): string | null {
+	if (typeof (headers as Headers).get === 'function') {
+		return (headers as Headers).get(name);
+	}
+	const value = (headers as Record<string, string | string[] | undefined>)[name.toLowerCase()];
+	if (Array.isArray(value)) {
+		return value[0] ?? null;
+	}
+	return typeof value === 'string' ? value : null;
+}
+
+export function recordGithubApiRateLimit(headers: HeaderLike): void {
+	const remaining = readHeader(headers, 'x-ratelimit-remaining');
+	const resetRaw = readHeader(headers, 'x-ratelimit-reset');
 	const resetSec = resetRaw ? Number(resetRaw) : NaN;
 	if (Number.isFinite(resetSec) && resetSec > 0) {
 		rateLimitedUntilMs = Math.max(rateLimitedUntilMs, resetSec * 1000);

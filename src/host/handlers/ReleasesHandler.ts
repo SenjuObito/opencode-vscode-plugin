@@ -9,6 +9,7 @@ import { BaseMessageHandler } from '../router/MessageHandler';
 import { HandlerContext } from '../router/HandlerContext';
 import { PluginFileLogger } from '../util/PluginFileLogger';
 import { isGithubApiRateLimited, recordGithubApiRateLimit } from '../util/githubRateLimit';
+import { httpRequest } from '../net/httpClient';
 
 const SUPPORTED_TYPES = ['get_github_releases'];
 const GITHUB_RELEASES_API = 'https://api.github.com/repos/SenjuObito/opencode-vscode-plugin/releases?per_page=30';
@@ -91,15 +92,14 @@ export class ReleasesHandler extends BaseMessageHandler {
 		try {
 			if (!isGithubApiRateLimited()) {
 				try {
-					const resp = await fetch(GITHUB_RELEASES_API, {
+					const resp = await httpRequest(GITHUB_RELEASES_API, {
 						headers: {
 							Accept: 'application/vnd.github+json',
-							'User-Agent': 'opencode-vscode-plugin',
 						},
-						signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+						timeoutMs: REQUEST_TIMEOUT_MS,
 					});
 					if (resp.ok) {
-						const data = (await resp.json()) as unknown;
+						const data = resp.json<unknown>();
 						const releases = Array.isArray(data) ? data : [];
 						PluginFileLogger.info('ReleasesHandler', `Fetched ${releases.length} GitHub releases via API`);
 						this.callJavaScript(
@@ -121,15 +121,13 @@ export class ReleasesHandler extends BaseMessageHandler {
 
 			// API 被限流（403）或异常时，降级到公开的 releases.atom feed。
 			try {
-				const atomResp = await fetch(GITHUB_RELEASES_ATOM, {
-					headers: { 'User-Agent': 'opencode-vscode-plugin' },
-					signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+				const atomResp = await httpRequest(GITHUB_RELEASES_ATOM, {
+					timeoutMs: REQUEST_TIMEOUT_MS,
 				});
 				if (!atomResp.ok) {
 					throw new Error(`releases.atom ${atomResp.status}`);
 				}
-				const xml = await atomResp.text();
-				const releases = parseReleasesAtom(xml);
+				const releases = parseReleasesAtom(atomResp.text);
 				if (releases.length > 0) {
 					PluginFileLogger.info('ReleasesHandler', `Fetched ${releases.length} GitHub releases via atom feed`);
 					this.callJavaScript(
